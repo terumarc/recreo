@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Lockup — WORD [ carousel ] WORD
+   Shared by Team (THE · TEAM) and Works (OUR · WORKS).
+   One card at a time, dead centre; the two words close in on a narrow card and
+   step back for a wide one. Logic lives in lockup.js.
+
+   Tune per use on the .lockup element:
+     --lockup-u     long side of a card (portrait cards are this tall)
+     --lockup-wide  landscape cards are this × --lockup-u wide
+     --lockup-font  size of the two words
+   ========================================================================== */
+
+.lockup {
+  --lockup-u: min(58vh, 34vw);
+  --lockup-wide: 1.1;
+  --lockup-font: min(9.4vw, 34vh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(1rem, 2.6vw, 3.25rem);
+  width: 100%;
+}
+
+.lockup__word {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--lockup-font);
+  font-weight: 700;
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.lockup__word--start {
+  justify-self: end;
+}
+
+.lockup__word--end {
+  justify-self: start;
+}
+
+.lockup-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Carousel: the box takes the active card's width ---- */
+.lockup-carousel {
+  --ar: 0.7; /* active card's width / height — set from lockup.js */
+  position: relative;
+  height: var(--lockup-u);
+  width: calc(
+    min(var(--lockup-u), var(--lockup-u) * var(--lockup-wide) / var(--ar)) *
+      var(--ar)
+  );
+  transition: width 0.85s var(--ease-expo-out);
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.lockup-carousel.is-dragging {
+  cursor: grabbing;
+}
+
+/* Keyboard focus hugs the card, not the (taller) box around it */
+.lockup-carousel:focus-visible {
+  outline: none;
+}
+
+.lockup-carousel:focus-visible .lockup-card.is-active {
+  outline: 1.5px solid #ffffff;
+  outline-offset: 0.6rem;
+}
+
+/* Every card shares one centred cell. Centring is done by the grid, not by a
+   transform, so GSAP owns each card's transform outright. */
+.lockup-carousel__track {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lockup-card {
+  --ar: 0.7; /* this card's width / height — set from lockup.js */
+  grid-area: 1 / 1;
+  position: relative;
+  height: min(var(--lockup-u), var(--lockup-u) * var(--lockup-wide) / var(--ar));
+  aspect-ratio: var(--ar);
+  visibility: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lockup-card.is-active {
+  visibility: visible;
+  opacity: 1;
+}
+
+.lockup-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+body.has-cursor .lockup-carousel,
+body.has-cursor .lockup-carousel.is-dragging {
+  cursor: none;
+}
+
+/* ---- Small screens: stack — first word top-left, card, second word bottom-right ---- */
+@media (max-width: 799px) {
+  .lockup {
+    --lockup-u: min(44vh, 84vw);
+    --lockup-wide: 1;
+    --lockup-font: min(27vw, 14vh);
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(0.85rem, 2.4vh, 1.5rem);
+    justify-items: center;
+  }
+
+  .lockup__word--start {
+    justify-self: start;
+  }
+
+  .lockup__word--end {
+    justify-self: end;
+  }
+}
+
+@supports (height: 1svh) {
+  .lockup {
+    --lockup-u: min(58svh, 34vw);
+  }
+
+  @media (max-width: 799px) {
+    .lockup {
+      --lockup-u: min(44svh, 84vw);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lockup-carousel {
+    transition: none;
+  }
+}

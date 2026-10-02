@@ -1,0 +1,164 @@
+/* ==========================================================================
+   Team — THE [ carousel ] TEAM
+   Same overlay grammar as Works: corner chrome, one centred statement.
+   This file is the overlay and its chrome; the lockup itself is lockup.css.
+   Tokens (--font-display, --chrome-edge, --topbar-ui, eases) come from style.css.
+   ========================================================================== */
+
+.team {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 110;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  color: #ffffff;
+  font-family: var(--font-body);
+  background: #000000;
+  overflow: hidden;
+}
+
+.team:not([hidden]) {
+  pointer-events: auto;
+}
+
+/* ---- Corner chrome: name top-left, Close top-right, controls at the bottom ---- */
+.team__bar,
+.team__dock {
+  position: absolute;
+  left: var(--chrome-edge);
+  right: var(--chrome-edge);
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+  font-family: var(--font-display);
+  color: #ffffff;
+}
+
+.team__bar {
+  top: var(--chrome-edge);
+  align-items: center;
+}
+
+.team__dock {
+  bottom: var(--chrome-edge);
+  align-items: flex-end;
+}
+
+.team__bar > *,
+.team__dock > * {
+  pointer-events: auto;
+}
+
+.team__name {
+  margin: 0;
+  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.team__name-count {
+  margin-left: 0.14em;
+  font-size: 0.4em;
+  letter-spacing: -0.02em;
+  vertical-align: top;
+  position: relative;
+  top: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+.team__close,
+.team__step {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.team__close:hover,
+.team__step:hover {
+  opacity: 0.55;
+}
+
+.team__close:focus-visible,
+.team__step:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+.team__steps {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1em 0.7em;
+}
+
+/* Bottom-right — same register as the home hint */
+.team__counter {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Stage: holds the lockup (THE · card · TEAM — see lockup.css), card dead centre ---- */
+.team__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(5rem, 13vh, 7.5rem) var(--chrome-edge);
+}
+
+/* ---- Chrome: same hide pattern as Works — keep (Menu) usable ---- */
+body.team-open .corners__brand,
+body.team-open .contact,
+body.team-open .corners__services,
+body.team-open .corners__statement,
+body.team-open .corners__mark,
+body.team-open .corners__tagline,
+body.team-open .motto-verb-layer {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease-expo-out),
+    visibility 0.45s var(--ease-expo-out);
+}
+
+body.team-open .nav {
+  z-index: 120;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+body.team-open .patio {
+  pointer-events: none;
+}
+
+/* ---- Small screens ---- */
+@media (max-width: 799px) {
+  .team__stage {
+    padding-block: clamp(4.25rem, 11vh, 6rem) clamp(4rem, 10vh, 5.5rem);
+  }
+}

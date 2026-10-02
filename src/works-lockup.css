@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Works intro — OUR [ carousel of every work ] WORKS
+   The lockup itself is lockup.css (shared with Team); this file is what is
+   particular to Works: sizes, the video card, its caption and the stepper.
+   ========================================================================== */
+
+/* Sizes live on the intro so the hint below can be placed from them too */
+.works__intro {
+  --works-u: min(54vh, 31vw);
+  position: relative;
+}
+
+.lockup.works-lockup {
+  /* WORKS is a wider word than TEAM and most films are 16:9, so the type gives a little */
+  --lockup-u: var(--works-u);
+  --lockup-wide: 1.22;
+  --lockup-font: min(7.6vw, 30vh);
+}
+
+/* Middle column: the carousel, with the stepper hung below it (out of flow, so
+   the two words stay centred on the card) */
+.works-lockup__mid {
+  position: relative;
+}
+
+/* ---- The card: cover first, the film (muted) on top once it plays ---- */
+.works-card__hit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.works-card__hit:focus-visible {
+  outline: 1.5px solid #ffffff;
+  outline-offset: 0.6rem;
+}
+
+.works-card__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #161616;
+}
+
+.works-card__img,
+.works-card__video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.works-card__video {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-expo-out);
+}
+
+.works-card__video.is-ready {
+  opacity: 1;
+}
+
+/* Title rides with its card, just under it — same register as the home hint */
+.works-card__caption,
+.works-lockup__steps {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.works-card__caption {
+  top: calc(100% + 0.7rem);
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.works-card__meta {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Stepper: fixed under the carousel box so Prev / Next never move */
+.works-lockup__steps {
+  top: calc(100% + 2.5rem);
+  display: flex;
+  align-items: baseline;
+  gap: 1.1em;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.works-lockup__step {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+/* Small type, full-size target */
+.works-lockup__step::before {
+  content: "";
+  position: absolute;
+  inset: -0.9rem -0.7rem;
+}
+
+.works-lockup__step:hover {
+  opacity: 0.55;
+}
+
+.works-lockup__step:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+/* The hint sits below the caption and the stepper — out of flow, so the card
+   stays at the exact centre of the view */
+.works__intro .works-lockup + .works__hint {
+  position: absolute;
+  top: calc(50% + var(--works-u) / 2 + 5.2rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+}
+
+@media (max-width: 799px) {
+  .works__intro {
+    --works-u: min(36vh, 84vw);
+  }
+
+  .lockup.works-lockup {
+    --lockup-wide: 1;
+    --lockup-font: min(22vw, 11vh);
+    /* Room under the card for its caption and the stepper */
+    row-gap: 1.1rem;
+  }
+
+  .works-lockup .lockup__word--end {
+    margin-top: 3.6rem;
+  }
+
+  /* Stacked: the hint goes back under WORKS */
+  .works__intro .works-lockup + .works__hint {
+    position: static;
+    margin-top: 1.4rem;
+  }
+}
+
+/* Short, wide views (a phone on its side): smaller card, and the dock already says (Scroll) */
+@media (min-width: 800px) and (max-height: 560px) {
+  .works__intro {
+    --works-u: min(40vh, 31vw);
+  }
+
+  .works__intro .works-lockup + .works__hint {
+    display: none;
+  }
+}
+
+@supports (height: 1svh) {
+  .works__intro {
+    --works-u: min(54svh, 31vw);
+  }
+
+  @media (max-width: 799px) {
+    .works__intro {
+      --works-u: min(36svh, 84vw);
+    }
+  }
+
+  @media (min-width: 800px) and (max-height: 560px) {
+    .works__intro {
+      --works-u: min(40svh, 31vw);
+    }
+  }
+}
