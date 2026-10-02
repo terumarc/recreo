@@ -1,26 +1,105 @@
 /* ==========================================================================
-   Works intro — OUR [ carousel of every work ] WORKS
-   The lockup itself is lockup.css (shared with Team); this file is what is
-   particular to Works: sizes, the video card, its caption and the stepper.
+   Works — OUR [ wheel ] WORKS
+   One screen: a vertical 3D drum of every work between the two words.
+   The words are the shared lockup (lockup.css, also used by Team); this file is
+   the wheel itself. Its motion and the drum's curve live in works-lockup.js.
+
+   Tune on .works-wheel:
+     --wheel-w     width of the widest (landscape) card
+     --wheel-maxh  height of the tallest (portrait) card
+     --wheel-depth perspective: smaller = more dramatic
    ========================================================================== */
 
-/* Sizes live on the intro so the hint below can be placed from them too */
-.works__intro {
-  --works-u: min(54vh, 31vw);
+/* Works is a single view now: the wheel takes the scroll, nothing scrolls */
+.works .works__scroll {
+  overflow: hidden;
+  scroll-snap-type: none;
+}
+
+.works .works__intro {
   position: relative;
+  display: block;
+  height: 100%;
+  padding: 0 var(--chrome-edge);
+  /* Dragging anywhere on the screen turns the wheel */
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.works .works__intro.is-dragging {
+  cursor: grabbing;
+}
+
+body.has-cursor .works .works__intro,
+body.has-cursor .works .works__intro.is-dragging {
+  cursor: none;
 }
 
 .lockup.works-lockup {
-  /* WORKS is a wider word than TEAM and most films are 16:9, so the type gives a little */
-  --lockup-u: var(--works-u);
-  --lockup-wide: 1.22;
-  --lockup-font: min(7.6vw, 30vh);
+  --lockup-font: min(7vw, 30vh);
+  height: 100%;
+  grid-template-rows: 100%;
 }
 
-/* Middle column: the carousel, with the stepper hung below it (out of flow, so
-   the two words stay centred on the card) */
-.works-lockup__mid {
+.works-lockup .lockup__word {
+  pointer-events: none;
+}
+
+/* ---- The wheel ---- */
+.works-wheel {
+  --wheel-w: min(38vw, 76vh);
+  --wheel-maxh: 52vh;
+  --wheel-depth: 135vh;
   position: relative;
+  width: var(--wheel-w);
+  height: 100%;
+}
+
+.works-wheel[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* Only measured: the height a portrait card may take */
+.works-wheel__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: var(--wheel-maxh);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.works-wheel__drum {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: var(--wheel-depth);
+  perspective-origin: 50% 50%;
+}
+
+/* Every card is pinned to the centre; works-lockup.js turns it round the drum */
+.works-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.works-card.is-near {
+  visibility: visible;
+}
+
+.works-card.is-active {
+  z-index: 1;
 }
 
 /* ---- The card: cover first, the film (muted) on top once it plays ---- */
@@ -35,11 +114,16 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  touch-action: none;
+}
+
+body.has-cursor .works-card__hit {
+  cursor: none;
 }
 
 .works-card__hit:focus-visible {
   outline: 1.5px solid #ffffff;
-  outline-offset: 0.6rem;
+  outline-offset: 0.5rem;
 }
 
 .works-card__frame {
@@ -74,129 +158,121 @@
   opacity: 1;
 }
 
-/* Title rides with its card, just under it — same register as the home hint */
-.works-card__caption,
-.works-lockup__steps {
+/* ---- Under each word: how to move (OUR), and the work in front (WORKS) ----
+   Out of flow, so the two words stay level with the middle of the wheel. */
+.works-lockup__side {
+  position: relative;
+  pointer-events: none;
+}
+
+.works-lockup__side--start {
+  justify-self: end;
+}
+
+.works-lockup__side--end {
+  justify-self: start;
+}
+
+.works__note {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
+  top: calc(100% + 1.1rem);
   margin: 0;
   font-family: var(--font-body);
   font-size: clamp(0.7rem, 1.35vw, 0.875rem);
   font-weight: 400;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
-.works-card__caption {
-  top: calc(100% + 0.7rem);
-  color: #ffffff;
-  pointer-events: none;
-}
-
-.works-card__meta {
+.works__note--hint {
+  right: 0;
+  text-align: right;
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* Stepper: fixed under the carousel box so Prev / Next never move */
-.works-lockup__steps {
-  top: calc(100% + 2.5rem);
-  display: flex;
-  align-items: baseline;
-  gap: 1.1em;
-  color: rgba(255, 255, 255, 0.7);
-  font-variant-numeric: tabular-nums;
-}
-
-.works-lockup__step {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: #ffffff;
-  cursor: pointer;
-  transition: opacity 0.35s var(--ease-expo-out);
-}
-
-/* Small type, full-size target */
-.works-lockup__step::before {
-  content: "";
-  position: absolute;
-  inset: -0.9rem -0.7rem;
-}
-
-.works-lockup__step:hover {
-  opacity: 0.55;
-}
-
-.works-lockup__step:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.2em;
-}
-
-/* The hint sits below the caption and the stepper — out of flow, so the card
-   stays at the exact centre of the view */
-.works__intro .works-lockup + .works__hint {
-  position: absolute;
-  top: calc(50% + var(--works-u) / 2 + 5.2rem);
+.works__note--caption {
   left: 0;
-  right: 0;
-  margin: 0;
+  text-align: left;
+  color: #ffffff;
 }
 
+.works__caption-meta {
+  display: block;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ---- Small screens: the wheel takes the whole view, the words sit over it ---- */
 @media (max-width: 799px) {
-  .works__intro {
-    --works-u: min(36vh, 84vw);
-  }
-
   .lockup.works-lockup {
-    --lockup-wide: 1;
-    --lockup-font: min(22vw, 11vh);
-    /* Room under the card for its caption and the stepper */
-    row-gap: 1.1rem;
+    --lockup-font: min(25vw, 13vh);
+    position: relative;
+    display: block;
   }
 
-  .works-lockup .lockup__word--end {
-    margin-top: 3.6rem;
+  .works-wheel {
+    --wheel-w: 74vw;
+    --wheel-maxh: 46vh;
+    --wheel-depth: 120vh;
+    margin: 0 auto;
   }
 
-  /* Stacked: the hint goes back under WORKS */
-  .works__intro .works-lockup + .works__hint {
-    position: static;
-    margin-top: 1.4rem;
+  /* Set over the cards — the ones behind the words are the dimmed neighbours */
+  .works-lockup__side {
+    position: absolute;
+    z-index: 2;
+  }
+
+  .works-lockup__side--start {
+    top: clamp(4.6rem, 11vh, 6.5rem);
+    left: 0;
+  }
+
+  .works-lockup__side--end {
+    right: 0;
+    bottom: clamp(7.2rem, 17vh, 9.5rem);
+  }
+
+  .works__note {
+    top: calc(100% + 0.6rem);
+  }
+
+  .works__note--hint {
+    display: none;
+  }
+
+  .works__note--caption {
+    left: auto;
+    right: 0;
+    text-align: right;
   }
 }
 
-/* Short, wide views (a phone on its side): smaller card, and the dock already says (Scroll) */
+/* Short, wide views (a phone on its side): the words shrink, the hint goes */
 @media (min-width: 800px) and (max-height: 560px) {
-  .works__intro {
-    --works-u: min(40vh, 31vw);
-  }
-
-  .works__intro .works-lockup + .works__hint {
+  .works__note--hint {
     display: none;
   }
 }
 
 @supports (height: 1svh) {
-  .works__intro {
-    --works-u: min(54svh, 31vw);
+  .works-wheel {
+    --wheel-w: min(38vw, 76svh);
+    --wheel-maxh: 52svh;
+    --wheel-depth: 135svh;
   }
 
   @media (max-width: 799px) {
-    .works__intro {
-      --works-u: min(36svh, 84vw);
+    .works-wheel {
+      --wheel-w: 74vw;
+      --wheel-maxh: 46svh;
+      --wheel-depth: 120svh;
     }
   }
+}
 
-  @media (min-width: 800px) and (max-height: 560px) {
-    .works__intro {
-      --works-u: min(40svh, 31vw);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .works-card__video {
+    transition: none;
   }
 }

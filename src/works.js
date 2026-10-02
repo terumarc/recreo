@@ -6,45 +6,28 @@ import {
   orientationFromAspect,
 } from "./data/works-api.js";
 import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
-import { bindBrandFooter, unbindBrandFooter } from "./brand-footer.js";
 import { initWorksLockup } from "./works-lockup.js";
 
 /**
- * Works — one project per screen.
- * Same language as the home: corner chrome in bold display type and a centred
- * statement (OUR [ carousel of every work ] WORKS — see works-lockup.js); then
- * every project takes the whole view, with its title set on top
- * like the home motto. Scrolling brings the next one up from below as a card
- * that grows into place while the current one recedes. Clicking opens the
- * existing detail/player through the ghost tile.
+ * Works — one screen: OUR [ wheel ] WORKS.
+ * Same language as the home: corner chrome in bold display type (name and Close
+ * on top, filters and counter at the bottom) around a vertical 3D wheel of
+ * every work (works-lockup.js). Scrolling, dragging or the arrow keys turn it;
+ * clicking the work in front opens the existing detail/player through the
+ * ghost tile.
  */
 
 let worksEl = null;
 let scrollEl = null;
-let wallEl = null;
-let stageEl = null;
 let ghostTile = null;
-let progressEl = null;
 let scopeEl = null;
-/** Intro carousel (OUR · WORKS) — see works-lockup.js */
+/** The wheel — see works-lockup.js */
 let lockup = null;
 let isOpen = false;
 let openTween = null;
+let filterTween = null;
 let activeFilter = "all";
 let reducedMotion = false;
-let stageRaf = 0;
-let settleTimer = 0;
-/** @type {{ el: HTMLElement, hit: HTMLElement, frame: HTMLElement, shade: HTMLElement, info: HTMLElement, backdrop: HTMLElement, project: object }[]} */
-let slides = [];
-/** @type {{ index: number, video: HTMLVideoElement } | null} */
-let activePreview = null;
-
-/* Entering card: starts this small and this rounded, grows to the full view. */
-const ENTER_SCALE = 0.8;
-const ENTER_RADIUS_PX = 28;
-/* A cover fills the view only if cropping stays moderate; otherwise it is shown whole. */
-const COVER_RATIO_MIN = 0.72;
-const COVER_RATIO_MAX = 1.4;
 
 const FILTERS = [
   { id: "all", label: "All", scope: "(all of it)" },
@@ -58,9 +41,7 @@ export function initWorks() {
   guardBrokenCovers(worksEl);
 
   scrollEl = worksEl.querySelector("[data-works-scroll]");
-  wallEl = worksEl.querySelector("[data-works-wall]");
   ghostTile = worksEl.querySelector("[data-works-ghost]");
-  progressEl = worksEl.querySelector("[data-works-progress]");
   scopeEl = worksEl.querySelector("[data-works-scope]");
 
   reducedMotion = window.matchMedia(
@@ -70,18 +51,10 @@ export function initWorks() {
   bindCursorTargets(worksEl);
   lockup = initWorksLockup(worksEl, {
     formatName: displayName,
-    onOpen: (project, sourceEl) => openProject(project, -1, sourceEl),
+    onOpen: (project, sourceEl) => openProject(project, sourceEl),
   });
   buildFilters();
-  renderWall(activeFilter);
-  watchFooter();
-
-  scrollEl?.addEventListener("scroll", requestStageUpdate, { passive: true });
-  window.addEventListener("resize", () => {
-    if (!isOpen) return;
-    layoutSlides();
-    updateStage();
-  });
+  showProjects(activeFilter);
 
   worksEl.querySelectorAll("[data-works-close]").forEach((el) => {
     el.addEventListener("click", () => closeWorks());
@@ -91,16 +64,14 @@ export function initWorks() {
     if (e.key === "Escape" && isOpen && !isDetailOpen()) closeWorks();
   });
 
-  /* After detail closes, keep ghost measurement tile invisible */
+  /* The wheel rests while a work is open on top; afterwards the ghost
+     measurement tile goes back to being invisible */
   const bodyMo = new MutationObserver(() => {
     if (document.body.classList.contains("detail-open")) {
-      window.clearTimeout(settleTimer);
-      stopPreview();
       lockup?.hold(true);
       return;
     }
     lockup?.hold(false);
-    if (isOpen) requestStageUpdate();
     if (!ghostTile) return;
     gsap.set(ghostTile, {
       autoAlpha: 0,
@@ -145,37 +116,35 @@ function setFilter(id) {
   if (id === activeFilter) return;
   activeFilter = id;
   buildFilters();
-  stopPreview();
 
-  const rebuild = () => {
-    renderWall(activeFilter);
-    if (scrollEl) scrollEl.scrollTop = 0;
-  };
+  const wheel = lockup?.wheel;
+  filterTween?.kill();
 
-  if (!slides.length || reducedMotion) {
-    rebuild();
+  if (!wheel || reducedMotion) {
+    showProjects(activeFilter);
     return;
   }
 
-  gsap.to(wallEl, {
-    autoAlpha: 0,
-    duration: 0.24,
-    ease: "power3.in",
-    onComplete: () => {
-      rebuild();
-      gsap.to(wallEl, { autoAlpha: 1, duration: 0.5, ease: "expo.out" });
-    },
-  });
+  /* The wheel dips out, comes back loaded with the new set */
+  filterTween = gsap
+    .timeline()
+    .to(wheel, { autoAlpha: 0, scale: 0.94, duration: 0.24, ease: "power3.in" })
+    .add(() => showProjects(activeFilter))
+    .to(wheel, {
+      autoAlpha: 1,
+      scale: 1,
+      duration: 0.6,
+      ease: "expo.out",
+      clearProps: "transform,opacity,visibility",
+    });
 }
 
-/* ---------- The wall: a pinned stage, one project per screen ---------- */
+/* ---------- The works on the wheel ---------- */
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+function showProjects(channel) {
+  const projects = getProjects({ channel });
+  lockup?.setProjects(projects);
+  updateCount(projects.length);
 }
 
 /** "ALFIE'S MISSION" → "Alfie's Mission" — the home speaks in sentence case, not caps. */
@@ -192,99 +161,6 @@ function displayName(name) {
     .join("");
 }
 
-function clamp01(n) {
-  return Math.min(1, Math.max(0, n));
-}
-
-function viewHeight() {
-  return scrollEl?.clientHeight || window.innerHeight;
-}
-
-function slideHTML(project) {
-  const name = displayName(project.name);
-  const alt = project.name ? `Fotograma de ${project.name}` : "Trabajo Recreo";
-  const meta = project.meta ? `(${project.meta})` : "";
-
-  return `
-    <button type="button" class="works-slide__hit" data-cursor="Ver" aria-label="${escapeHtml(name || "Ver trabajo")}">
-      <span class="works-slide__backdrop" aria-hidden="true"></span>
-      <span class="works-slide__frame">
-        <img
-          class="works-slide__img"
-          src="${escapeHtml(project.img || COVER_PLACEHOLDER)}"
-          alt="${escapeHtml(alt)}"
-          decoding="async"
-          draggable="false"
-        />
-      </span>
-      <span class="works-slide__shade" aria-hidden="true"></span>
-      <span class="works-slide__info">
-        <span class="works-slide__title">${escapeHtml(name)}</span>
-        <span class="works-slide__meta">${escapeHtml(meta)}</span>
-      </span>
-    </button>
-  `;
-}
-
-/**
- * Structure: a sticky full-view stage holds every slide stacked; below it, one
- * empty "stop" per project gives the scroller its length and its snap points.
- */
-function renderWall(channel) {
-  if (!wallEl) return;
-  stopPreview();
-
-  const projects = getProjects({ channel });
-  lockup?.setProjects(projects);
-  wallEl.innerHTML = "";
-
-  stageEl = document.createElement("div");
-  stageEl.className = "works__stage";
-
-  const stops = document.createDocumentFragment();
-
-  slides = projects.map((project, index) => {
-    const el = document.createElement("article");
-    el.className = "works-slide";
-    el.dataset.id = String(project.id);
-    el.dataset.channel = project.channel || "film";
-    el.style.zIndex = String(index + 1);
-    el.innerHTML = slideHTML(project);
-
-    const hit = el.querySelector(".works-slide__hit");
-    hit.addEventListener("click", () => openProject(project, index));
-    /* Keyboard: tabbing to a project brings it into view. */
-    hit.addEventListener("focus", () => {
-      if (!isOpen || currentIndex() === index) return;
-      scrollToSlide(index);
-    });
-
-    stageEl.appendChild(el);
-
-    const stop = document.createElement("div");
-    stop.className = "works__stop";
-    stop.setAttribute("aria-hidden", "true");
-    stops.appendChild(stop);
-
-    return {
-      el,
-      hit,
-      frame: el.querySelector(".works-slide__frame"),
-      shade: el.querySelector(".works-slide__shade"),
-      info: el.querySelector(".works-slide__info"),
-      backdrop: el.querySelector(".works-slide__backdrop"),
-      project,
-    };
-  });
-
-  wallEl.appendChild(stageEl);
-  wallEl.appendChild(stops);
-  bindCursorTargets(wallEl);
-  updateCount(projects.length);
-  layoutSlides();
-  updateStage();
-}
-
 function updateCount(n) {
   const countEl = worksEl.querySelector("[data-works-count]");
   if (countEl) countEl.textContent = String(n);
@@ -292,188 +168,7 @@ function updateCount(n) {
   if (scopeEl && filter) scopeEl.textContent = filter.scope;
 }
 
-/** Size each cover: fill the view when the crop is moderate, otherwise show it whole. */
-function layoutSlides() {
-  if (!wallEl) return;
-  const vw = scrollEl?.clientWidth || window.innerWidth;
-  const vh = viewHeight();
-  if (!vw || !vh) return;
-  worksEl.style.setProperty("--works-vh", `${vh}px`);
-  const viewAspect = vw / vh;
-
-  for (const s of slides) {
-    const aspect = s.project.aspect > 0 ? s.project.aspect : 16 / 9;
-    const ratio = aspect / viewAspect;
-    const cover = ratio >= COVER_RATIO_MIN && ratio <= COVER_RATIO_MAX;
-    s.el.classList.toggle("works-slide--cover", cover);
-    s.el.classList.toggle("works-slide--contain", !cover);
-
-    let w = vw;
-    let h = vh;
-    if (!cover) {
-      if (aspect > viewAspect) h = vw / aspect;
-      else w = vh * aspect;
-    }
-    s.frame.style.width = `${Math.round(w)}px`;
-    s.frame.style.height = `${Math.round(h)}px`;
-  }
-}
-
-/** Scroll position in "projects": 0 = first project in place, 1 = second… (negative = still on the intro). */
-function stageOffset() {
-  if (!scrollEl || !wallEl) return 0;
-  return (scrollEl.scrollTop - wallEl.offsetTop) / viewHeight();
-}
-
-function currentIndex() {
-  if (!slides.length) return -1;
-  return Math.min(slides.length - 1, Math.max(0, Math.round(stageOffset())));
-}
-
-function scrollToSlide(index) {
-  if (!scrollEl || !wallEl) return;
-  scrollEl.scrollTo({
-    top: wallEl.offsetTop + index * viewHeight(),
-    behavior: reducedMotion ? "auto" : "smooth",
-  });
-}
-
-function requestStageUpdate() {
-  if (stageRaf) return;
-  stageRaf = requestAnimationFrame(() => {
-    stageRaf = 0;
-    updateStage();
-  });
-}
-
-/**
- * Scroll-driven choreography.
- *  - the next project rides up from below as a smaller, rounded card and grows to full view
- *  - its title fades up once the card is nearly in place
- *  - the project being covered darkens and eases back
- */
-function updateStage() {
-  if (!scrollEl || !wallEl) return;
-  const offset = stageOffset();
-  const n = slides.length;
-
-  slides.forEach((s, i) => {
-    const near = Math.abs(i - offset) <= 2;
-    s.el.classList.toggle("is-near", near);
-    if (!near) return;
-
-    /* Lazy: only nearby contained covers carry their blurred backdrop. */
-    if (!s.backdrop.dataset.set && s.el.classList.contains("works-slide--contain")) {
-      s.backdrop.dataset.set = "1";
-      s.backdrop.style.backgroundImage = `url("${String(s.project.img || "").replaceAll('"', "%22")}")`;
-    }
-
-    /* d > 0: still below the view · d ≤ 0: in place (and being covered as it goes negative) */
-    let d = i - Math.max(offset, 0);
-    let enter = clamp01(1 - d);
-    if (i === 0 && offset < 0) {
-      /* The first project arrives with the stage itself, right after the intro. */
-      d = 0;
-      enter = clamp01(1 + offset);
-    }
-    const covered = clamp01(-d);
-
-    if (reducedMotion) {
-      s.el.style.transform = d >= 0.5 ? "translate3d(0, 100%, 0)" : "none";
-      s.hit.style.transform = "none";
-      s.hit.style.borderRadius = "0";
-      s.shade.style.setProperty("--shade", "0.28");
-      s.info.style.opacity = "1";
-      s.info.style.transform = "none";
-      return;
-    }
-
-    const eased = 1 - Math.pow(1 - enter, 2);
-    const scale = (ENTER_SCALE + (1 - ENTER_SCALE) * eased) * (1 - 0.06 * covered);
-    const reveal = clamp01((enter - 0.55) / 0.45);
-
-    s.el.style.transform = `translate3d(0, ${(Math.max(d, 0) * 100).toFixed(3)}%, 0)`;
-    s.hit.style.transform = `scale(${scale.toFixed(4)})`;
-    s.hit.style.borderRadius = `${((1 - eased) * ENTER_RADIUS_PX).toFixed(1)}px`;
-    s.shade.style.setProperty("--shade", (0.28 + 0.5 * covered).toFixed(3));
-    s.info.style.opacity = (reveal * (1 - covered)).toFixed(3);
-    s.info.style.transform = `translate3d(0, ${((1 - reveal) * 2.5 - covered * 3).toFixed(2)}rem, 0)`;
-  });
-
-  if (progressEl) {
-    const pad = (v) => String(v).padStart(2, "0");
-    progressEl.textContent =
-      n && offset > -0.5 ? `(${pad(currentIndex() + 1)} / ${pad(n)})` : "(Scroll)";
-  }
-
-  /* Once the scroll settles on a project, its film plays (muted) in place. */
-  window.clearTimeout(settleTimer);
-  if (activePreview && activePreview.index !== currentIndex()) stopPreview();
-  settleTimer = window.setTimeout(() => {
-    if (!isOpen || isDetailOpen()) return;
-    const off = stageOffset();
-    const idx = currentIndex();
-    if (idx < 0 || Math.abs(off - idx) > 0.06) return;
-    startPreview(idx);
-  }, 320);
-}
-
-/* ---------- Preview: the settled project's film plays inside its cover (muted, one at a time) ---------- */
-
-function startPreview(index) {
-  const s = slides[index];
-  if (!s || !s.project.video || reducedMotion) return;
-  if (activePreview?.index === index) return;
-  stopPreview();
-
-  const video = document.createElement("video");
-  video.className = "works-slide__video";
-  video.muted = true;
-  video.defaultMuted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.setAttribute("playsinline", "");
-  video.setAttribute("webkit-playsinline", "");
-  video.setAttribute("aria-hidden", "true");
-  video.preload = "auto";
-  video.src = s.project.video;
-
-  video.addEventListener(
-    "playing",
-    () => {
-      if (activePreview?.video === video) video.classList.add("is-ready");
-    },
-    { once: true }
-  );
-  video.addEventListener("error", () => stopPreview(index), { once: true });
-
-  s.frame.appendChild(video);
-  activePreview = { index, video };
-  video.play().catch(() => {});
-}
-
-function stopPreview(index) {
-  if (!activePreview) return;
-  if (index != null && activePreview.index !== index) return;
-  const { video } = activePreview;
-  activePreview = null;
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
-  video.remove();
-}
-
-/** The bottom dock (filters + progress) steps aside once the footer scrolls in. */
-function watchFooter() {
-  const footer = worksEl.querySelector(".brand-footer");
-  if (!footer || !scrollEl || typeof IntersectionObserver === "undefined") return;
-  new IntersectionObserver(
-    ([entry]) => {
-      worksEl.classList.toggle("works--at-footer", entry.isIntersecting);
-    },
-    { root: scrollEl, rootMargin: "0px 0px -12% 0px" }
-  ).observe(footer);
-}
+/* ---------- Opening a work: the detail grows out of its card ---------- */
 
 function hydrateGhost(project, sourceRect) {
   if (!ghostTile) return ghostTile;
@@ -532,10 +227,9 @@ function hydrateGhost(project, sourceRect) {
   return ghostTile;
 }
 
-/** @param {HTMLElement} [sourceEl] element the detail grows from (defaults to the project's slide) */
-function openProject(project, index, sourceEl) {
-  const s = slides[index];
-  const rect = (sourceEl || s?.frame || s?.hit)?.getBoundingClientRect();
+/** @param {HTMLElement} [sourceEl] the card the detail grows from */
+function openProject(project, sourceEl) {
+  const rect = sourceEl?.getBoundingClientRect();
   const sourceRect = {
     top: rect?.top ?? 0,
     left: rect?.left ?? 0,
@@ -546,12 +240,12 @@ function openProject(project, index, sourceEl) {
     sourceRect.height = sourceRect.width / (project.aspect || 16 / 9);
   }
 
-  window.clearTimeout(settleTimer);
-  stopPreview();
   const tile = hydrateGhost(project, sourceRect);
   if (!tile) return;
   openDetail(tile);
 }
+
+/* ---------- Open / close ---------- */
 
 export function openWorks() {
   if (!worksEl || isOpen) return;
@@ -561,65 +255,50 @@ export function openWorks() {
   worksEl.setAttribute("aria-hidden", "false");
   document.body.classList.add("works-open");
 
-  if (scrollEl) scrollEl.scrollTop = 0;
-  /* Sizes are only known once the overlay is displayed. */
-  layoutSlides();
-  updateStage();
-  lockup?.prepare();
-
   const bar = worksEl.querySelector(".works__bar");
   const dock = worksEl.querySelector(".works__dock");
-  const lines = lockup?.words ?? [];
-  const card = lockup?.mid ?? [];
-  const hint = worksEl.querySelector(".works__hint");
+  const foot = worksEl.querySelectorAll(".works__note");
+  const words = lockup?.words ?? [];
+  const wheel = lockup?.wheel ?? [];
 
   openTween?.kill();
-  gsap.killTweensOf([worksEl, bar, dock, lines, card, hint, wallEl]);
+  filterTween?.kill();
+  gsap.killTweensOf([worksEl, bar, dock, foot, words, wheel]);
+  gsap.set(wheel, { clearProps: "transform,opacity,visibility" });
   gsap.set(worksEl, { autoAlpha: 1 });
 
-  const onDone = () => {
-    scrollEl?.focus({ preventScroll: true });
-    bindBrandFooter(scrollEl);
-    lockup?.start();
-  };
+  /* Sizes are only known once the overlay is displayed */
+  const roll = lockup?.prepare();
 
-  if (reducedMotion) {
-    gsap.set([lines, hint, wallEl], { autoAlpha: 1, y: 0 });
-    gsap.set([bar, dock, card], { clearProps: "all" });
-    onDone();
-    window.dispatchEvent(new CustomEvent("recreo:works-open"));
+  scrollEl?.focus({ preventScroll: true });
+  window.dispatchEvent(new CustomEvent("recreo:works-open"));
+
+  if (reducedMotion || !roll) {
+    gsap.set([bar, dock, foot, words], { clearProps: "all" });
+    lockup?.start();
     return;
   }
 
-  /* Same entrance grammar as the home intro: chrome drops in, statement rises, card is set down. */
+  /* Same entrance grammar as the home intro: chrome drops in, the statement
+     rises, and the wheel rolls up into place between the two words. */
   gsap.set(bar, { autoAlpha: 0, y: -14 });
   gsap.set(dock, { autoAlpha: 0, y: 16 });
-  gsap.set(lines, { autoAlpha: 0, y: 18 });
-  gsap.set(card, { autoAlpha: 0, scale: 0.92, rotation: -6 });
-  gsap.set(hint, { autoAlpha: 0 });
-  gsap.set(wallEl, { autoAlpha: 0, y: 36 });
+  gsap.set(foot, { autoAlpha: 0 });
+  gsap.set(words, { autoAlpha: 0, y: 18 });
+  gsap.set(wheel, { autoAlpha: 0 });
 
-  openTween = gsap.timeline({
-    defaults: { ease: "expo.out" },
-    onComplete: onDone,
-  });
+  openTween = gsap.timeline({ defaults: { ease: "expo.out" } });
 
   openTween
     .fromTo(worksEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 0)
-    /* clearProps: the dock's own CSS (it hides at the footer) must win again afterwards */
     .to(bar, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, 0.08)
-    .to(lines, { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.09, clearProps: "all" }, 0.14)
-    .to(
-      card,
-      { autoAlpha: 1, scale: 1, rotation: 0, duration: 1, clearProps: "transform,opacity,visibility" },
-      0.22
-    )
+    .to(words, { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.09, clearProps: "all" }, 0.14)
+    .to(wheel, { autoAlpha: 1, duration: 0.7, clearProps: "opacity,visibility" }, 0.16)
+    .add(roll, 0.16)
+    /* The wheel answers as soon as it is on screen — input takes over from the roll */
+    .add(() => lockup?.start(), 0.3)
     .to(dock, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, 0.3)
-    .to(hint, { autoAlpha: 1, duration: 0.6 }, 0.42)
-    .to(wallEl, { autoAlpha: 1, y: 0, duration: 0.9, clearProps: "transform" }, 0.34)
-    .add(() => updateStage(), 0.36);
-
-  window.dispatchEvent(new CustomEvent("recreo:works-open"));
+    .to(foot, { autoAlpha: 1, duration: 0.6, clearProps: "opacity,visibility" }, 0.5);
 }
 
 export function closeWorks() {
@@ -627,10 +306,8 @@ export function closeWorks() {
   isOpen = false;
 
   openTween?.kill();
-  window.clearTimeout(settleTimer);
-  stopPreview();
+  filterTween?.kill();
   lockup?.stop();
-  unbindBrandFooter(scrollEl);
 
   gsap.killTweensOf(worksEl);
 
@@ -641,7 +318,6 @@ export function closeWorks() {
         worksEl.setAttribute("hidden", "");
         worksEl.setAttribute("aria-hidden", "true");
         document.body.classList.remove("works-open");
-        if (scrollEl) scrollEl.scrollTop = 0;
         if (ghostTile) {
           gsap.set(ghostTile, {
             autoAlpha: 0,
