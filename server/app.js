@@ -1,0 +1,50 @@
+import { Hono } from "hono";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { cors } from "hono/cors";
+import { contactRoutes } from "./routes/contact.js";
+import { worksRoutes } from "./routes/works.js";
+import { adminRoutes } from "./routes/admin.js";
+import { UPLOADS_DIR } from "./config.js";
+
+export function createApp() {
+  const app = new Hono();
+
+  app.use(
+    "*",
+    cors({
+      origin: (origin) => origin || "*",
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Admin-Token",
+      ],
+    })
+  );
+
+  app.get("/api/health", (c) =>
+    c.json({ ok: true, service: "recreo-api", ts: new Date().toISOString() })
+  );
+
+  app.route("/api/contact", contactRoutes);
+  app.route("/api/works", worksRoutes);
+  app.route("/api/admin", adminRoutes);
+
+  /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume) */
+  app.use(
+    "/uploads/*",
+    serveStatic({
+      root: UPLOADS_DIR,
+      rewriteRequestPath: (path) => path.replace(/^\/uploads/, ""),
+    })
+  );
+
+  app.notFound((c) => c.json({ ok: false, error: "Not found" }, 404));
+
+  app.onError((err, c) => {
+    console.error("[api]", err);
+    return c.json({ ok: false, error: "Internal error" }, 500);
+  });
+
+  return app;
+}
