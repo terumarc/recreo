@@ -7,6 +7,18 @@ import {
 } from "./data/works-api.js";
 import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
 import { initWorksLockup } from "./works-lockup.js";
+import {
+  HANDOVER_IN_AT,
+  HANDOVER_OUT_S,
+  handoverClear,
+  handoverIn,
+  homeLeave,
+  curtainIn,
+  curtainOut,
+  holdLayer,
+  homeReturn,
+  releaseLayer,
+} from "./screens.js";
 
 /**
  * Works — one screen: OUR [ wheel ] WORKS.
@@ -25,6 +37,7 @@ let scopeEl = null;
 let lockup = null;
 let isOpen = false;
 let openTween = null;
+let closeTween = null;
 let filterTween = null;
 let activeFilter = "all";
 let reducedMotion = false;
@@ -61,7 +74,9 @@ export function initWorks() {
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen && !isDetailOpen()) closeWorks();
+    /* (Menu) takes Escape first when it is open */
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (isOpen && !isDetailOpen()) closeWorks();
   });
 
   /* The wheel rests while a work is open on top; afterwards the ghost
@@ -245,27 +260,46 @@ function openProject(project, sourceEl) {
   openDetail(tile);
 }
 
-/* ---------- Open / close ---------- */
+/* ---------- Open / close (the shared moves are in screens.js) ---------- */
 
-export function openWorks() {
+/** What the transitions move: corner chrome, the two words, the wheel, the notes. */
+function parts() {
+  return {
+    name: worksEl.querySelector(".works__name"),
+    close: worksEl.querySelector(".works__close"),
+    dock: worksEl.querySelector(".works__dock"),
+    notes: [...worksEl.querySelectorAll(".works__note")],
+    words: lockup?.words ?? [],
+    wheel: lockup?.wheel ?? null,
+  };
+}
+
+function resetParts() {
+  const { name, close, dock, notes, words, wheel } = parts();
+  const all = [name, close, dock, ...notes, ...words, wheel, scrollEl].filter(Boolean);
+  gsap.killTweensOf([worksEl, ...all]);
+  gsap.set(all, { clearProps: "transform,opacity,visibility" });
+}
+
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.swap] another screen is handing over (no curtain: the black stays)
+ */
+export function openWorks({ swap = false } = {}) {
   if (!worksEl || isOpen) return;
   isOpen = true;
+
+  holdLayer("works");
+  handoverClear(worksEl);
+  openTween?.kill();
+  closeTween?.kill();
+  filterTween?.kill();
+  resetParts();
 
   worksEl.removeAttribute("hidden");
   worksEl.setAttribute("aria-hidden", "false");
   document.body.classList.add("works-open");
-
-  const bar = worksEl.querySelector(".works__bar");
-  const dock = worksEl.querySelector(".works__dock");
-  const foot = worksEl.querySelectorAll(".works__note");
-  const words = lockup?.words ?? [];
-  const wheel = lockup?.wheel ?? [];
-
-  openTween?.kill();
-  filterTween?.kill();
-  gsap.killTweensOf([worksEl, bar, dock, foot, words, wheel]);
-  gsap.set(wheel, { clearProps: "transform,opacity,visibility" });
-  gsap.set(worksEl, { autoAlpha: 1 });
+  gsap.set(worksEl, { autoAlpha: 1, clearProps: "clipPath" });
 
   /* Sizes are only known once the overlay is displayed */
   const roll = lockup?.prepare();
@@ -274,59 +308,108 @@ export function openWorks() {
   window.dispatchEvent(new CustomEvent("recreo:works-open"));
 
   if (reducedMotion || !roll) {
-    gsap.set([bar, dock, foot, words], { clearProps: "all" });
+    handoverClear(worksEl);
     lockup?.start();
     return;
   }
 
-  /* Same entrance grammar as the home intro: chrome drops in, the statement
-     rises, and the wheel rolls up into place between the two words. */
-  gsap.set(bar, { autoAlpha: 0, y: -14 });
+  const { name, close, dock, notes, words, wheel } = parts();
+  /* Handover: Close is already there (the other screen's, same place) */
+  const top = swap ? [name] : [name, close];
+  const at = swap ? HANDOVER_IN_AT : 0.3;
+
+  gsap.set(top, { autoAlpha: 0, y: -14 });
   gsap.set(dock, { autoAlpha: 0, y: 16 });
-  gsap.set(foot, { autoAlpha: 0 });
+  gsap.set(notes, { autoAlpha: 0 });
   gsap.set(words, { autoAlpha: 0, y: 18 });
   gsap.set(wheel, { autoAlpha: 0 });
 
   openTween = gsap.timeline({ defaults: { ease: "expo.out" } });
 
+  if (swap) {
+    openTween.add(handoverIn(worksEl), 0);
+  } else {
+    homeLeave();
+    openTween.add(curtainIn(worksEl), 0);
+  }
+
+  /* Same grammar as the home intro: the statement rises, the wheel rolls up
+     into place between the two words, the chrome drops in last. */
   openTween
-    .fromTo(worksEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 0)
-    .to(bar, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, 0.08)
-    .to(words, { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.09, clearProps: "all" }, 0.14)
-    .to(wheel, { autoAlpha: 1, duration: 0.7, clearProps: "opacity,visibility" }, 0.16)
-    .add(roll, 0.16)
+    .to(words, { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.09, clearProps: "all" }, at)
+    .to(wheel, { autoAlpha: 1, duration: 0.7, clearProps: "opacity,visibility" }, at)
+    .add(roll, at)
     /* The wheel answers as soon as it is on screen — input takes over from the roll */
-    .add(() => lockup?.start(), 0.3)
-    .to(dock, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, 0.3)
-    .to(foot, { autoAlpha: 1, duration: 0.6, clearProps: "opacity,visibility" }, 0.5);
+    .add(() => lockup?.start(), at + 0.15)
+    .to(dock, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.12)
+    .to(top, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.2)
+    .to(notes, { autoAlpha: 1, duration: 0.6, clearProps: "opacity,visibility" }, at + 0.4);
 }
 
-export function closeWorks() {
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.swap] another screen takes over: only the content leaves, the black stays
+ */
+export function closeWorks({ swap = false } = {}) {
   if (!worksEl || !isOpen) return;
   isOpen = false;
 
   openTween?.kill();
+  closeTween?.kill();
   filterTween?.kill();
   lockup?.stop();
+  handoverClear(worksEl);
 
-  gsap.killTweensOf(worksEl);
+  const finish = () => {
+    closeTween = null;
+    worksEl.setAttribute("hidden", "");
+    worksEl.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("works-open");
+    resetParts();
+    gsap.set(worksEl, { clearProps: "opacity,visibility,clipPath" });
+    if (ghostTile) {
+      gsap.set(ghostTile, {
+        autoAlpha: 0,
+        visibility: "hidden",
+        clearProps: "top,left,width,height,zIndex",
+      });
+    }
+    releaseLayer("works");
+    window.dispatchEvent(new CustomEvent("recreo:works-close"));
+  };
 
-  gsap
-    .timeline({
-      defaults: { ease: "power4.in" },
-      onComplete: () => {
-        worksEl.setAttribute("hidden", "");
-        worksEl.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("works-open");
-        if (ghostTile) {
-          gsap.set(ghostTile, {
-            autoAlpha: 0,
-            visibility: "hidden",
-            clearProps: "top,left,width,height,zIndex",
-          });
-        }
-        window.dispatchEvent(new CustomEvent("recreo:works-close"));
-      },
-    })
-    .to(worksEl, { autoAlpha: 0, duration: 0.32 }, 0);
+  const { name, close, dock, notes, words, wheel } = parts();
+  gsap.killTweensOf([worksEl, name, close, dock, ...notes, ...words, wheel, scrollEl]);
+
+  if (reducedMotion) {
+    finish();
+    return;
+  }
+
+  if (swap) {
+    /* The statement leaves upwards; Close stays put for the next screen */
+    closeTween = gsap
+      .timeline({
+        defaults: { duration: HANDOVER_OUT_S, ease: "power3.in" },
+        onComplete: finish,
+      })
+      .to(name, { autoAlpha: 0, y: -14 }, 0)
+      .to(dock, { autoAlpha: 0, y: 16 }, 0)
+      .to(notes, { autoAlpha: 0 }, 0)
+      .to(words, { autoAlpha: 0, y: -18, stagger: 0.03 }, 0)
+      .to(wheel, { autoAlpha: 0, scale: 0.94 }, 0)
+      /* Stay put (black) a moment longer: the next screen is already in front */
+      .to({}, { duration: 0.15 });
+    return;
+  }
+
+  /* Back home: chrome lets go, the curtain carries on upwards with the
+     statement riding on it, and home settles back as it is uncovered. */
+  document.body.classList.remove("works-open");
+  closeTween = gsap
+    .timeline({ onComplete: finish })
+    .to([name, close, dock, ...notes], { autoAlpha: 0, duration: 0.22, ease: "power2.in" }, 0)
+    .add(curtainOut(worksEl), 0)
+    .to(scrollEl, { y: () => -0.12 * window.innerHeight, duration: 0.8, ease: "expo.inOut" }, 0);
+  homeReturn();
 }

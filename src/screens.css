@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Screens — what Works and Team share when one opens, closes or hands over
+   to the other. The choreography itself is in screens.js.
+   ========================================================================== */
+
+/* While a screen is up the home chrome sits above it, so (Menu) stays in reach
+   (everything else in that layer is hidden by the screen's own *-open rules) */
+body.screen-open .corners {
+  z-index: 115;
+}
+
+/* The home chrome leaves and returns under screens.js (homeLeave / homeReturn),
+   in step with the curtain — not on the *-open rules' own fade */
+html body.screen-open .corners__brand,
+html body.screen-open .contact,
+html body.screen-open .corners__services,
+html body.screen-open .corners__statement,
+html body.screen-open .corners__mark,
+html body.screen-open .corners__tagline,
+html body.screen-open .motto-verb-layer {
+  transition: none;
+}
+
+/* Handover: the incoming screen stands in front of the outgoing one, with no
+   ground of its own until that one's statement has left — the black never
+   breaks between the two */
+.works.is-front,
+.team.is-front {
+  z-index: 111;
+}
+
+.works.is-over,
+.team.is-over {
+  background: transparent;
+}
+
+.works.is-over::before,
+.works.is-over::after {
+  opacity: 0;
+}
+
+/* (Menu) open over a screen: the statement steps back so the links read */
+.works__scroll,
+.team__stage {
+  transition: opacity 0.45s var(--ease-expo-out);
+}
+
+body.screen-open:has(.nav.is-open) .works__scroll,
+body.screen-open:has(.nav.is-open) .team__stage {
+  opacity: 0.24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .works__scroll,
+  .team__stage {
+    transition: none;
+  }
+}

@@ -156,9 +156,11 @@ export function initNav() {
         e.preventDefault();
         closeMenu();
         if (isAboutOpen()) closeAbout();
-        if (isTeamOpen()) closeTeam();
+        /* Team → Works hands over without going through home (see screens.js) */
+        const swap = isTeamOpen();
+        if (swap) closeTeam({ swap });
         closeContact();
-        openWorks();
+        openWorks({ swap });
         setActive("works");
         return;
       }
@@ -167,9 +169,10 @@ export function initNav() {
         e.preventDefault();
         closeMenu();
         if (isAboutOpen()) closeAbout();
-        if (isWorksOpen()) closeWorks();
+        const swap = isWorksOpen();
+        if (swap) closeWorks({ swap });
         closeContact();
-        openTeam();
+        openTeam({ swap });
         setActive("team");
         return;
       }
