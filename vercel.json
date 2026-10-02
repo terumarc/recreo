@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "${VITE_API_ORIGIN}/api/$1",
+      "env": ["VITE_API_ORIGIN"]
+    },
+    {
+      "src": "/uploads/(.*)",
+      "dest": "${VITE_API_ORIGIN}/uploads/$1",
+      "env": ["VITE_API_ORIGIN"]
+    },
+    { "src": "/(cms|admin)/?", "dest": "/cms.html" }
+  ]
+}

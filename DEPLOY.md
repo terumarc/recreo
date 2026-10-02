@@ -1,0 +1,67 @@
+# Publicar Recreo
+
+La web se publica en dos mitades que salen del mismo repositorio:
+
+| Parte | Dónde | Qué hace |
+|---|---|---|
+| **Web** (páginas, Works, Team, `/cms`) | Vercel | Construye con `npm run build` y sirve `dist/` |
+| **API** (contacto, catálogo, subidas del CMS) | Un host con servidor y disco, p. ej. Railway | Ejecuta `npm start` (`server/index.js`) |
+
+El dominio apunta solo a Vercel. Vercel reenvía `/api/*` y `/uploads/*` a la API (`vercel.json`), así que el visitante siempre ve tu dominio.
+
+## 0. Antes de subir nada
+
+1. **Portadas de Film.** Arranca la web una vez en local (`iniciar-web.bat` o `npm run dev`). Al arrancar, el servidor copia las portadas a `public/works/<trabajo>/poster.jpg`. Comprueba que hay 15 carpetas en `public/works/`; si falta alguna, la consola dice cuál y lo reintenta en el siguiente arranque. Esas carpetas **sí** van a git: sin ellas los trabajos de Film salen en gris.
+2. **Contraseña del CMS.** Elige una nueva, larga y aleatoria. No la escribas en ningún archivo del repositorio: va en `.env` en tu ordenador (ese archivo no se sube) y en las variables del host de la API.
+3. El repositorio es la carpeta `recreo/` (donde está `package.json`), no la carpeta que la contiene.
+
+## 1. GitHub
+
+Crea un repositorio **privado** y sube la carpeta `recreo/`. Qué no se sube, por `.gitignore`: `.env`, `node_modules`, `dist`, `server/data/*.json` y `server/uploads/*`.
+
+## 2. API (Railway u otro host con disco)
+
+1. Nuevo proyecto desde el repositorio de GitHub. Arranque: `npm start`.
+2. Añade un **volumen** (disco persistente) al servicio, montado por ejemplo en `/data`.
+3. Variables de entorno del servicio:
+
+   | Variable | Valor |
+   |---|---|
+   | `STORAGE_DIR` | La ruta donde montaste el volumen, p. ej. `/data` |
+   | `ADMIN_TOKEN` | La contraseña nueva del CMS |
+   | `RESEND_API_KEY` | Clave de Resend (sin ella los mensajes se guardan pero no llega correo) |
+   | `CONTACT_TO` | Dirección que recibe los mensajes |
+   | `CONTACT_FROM` | Remitente verificado en Resend, p. ej. `Recreo <hola@tudominio.com>` |
+
+   `PORT` lo pone el host; no hace falta definirlo.
+4. Genera una dirección pública para el servicio y comprueba que `https://<dirección>/api/health` responde `{"ok":true,…}`.
+
+Sin `STORAGE_DIR` la API escribe dentro del contenedor y **se pierde todo en cada despliegue**.
+
+## 3. Web (Vercel)
+
+1. Importa el mismo repositorio. Vercel lee `vercel.json`; no hay que tocar nada más.
+2. Antes de desplegar, añade la variable de entorno:
+
+   | Variable | Valor |
+   |---|---|
+   | `VITE_API_ORIGIN` | La dirección pública de la API, **sin barra final**, p. ej. `https://recreo-api.up.railway.app` |
+
+   Se usa para dos cosas: el reenvío de `/api` y `/uploads`, y que el CMS suba los vídeos directamente a la API (no pasan por Vercel). Si cambias su valor hay que volver a desplegar.
+
+## 4. Comprobar en la dirección provisional de Vercel
+
+- La home y Works cargan con portadas y vídeos.
+- El formulario de contacto responde y llega el correo.
+- `/cms` se desbloquea con la contraseña nueva; subir un vídeo y guardar funciona; tras volver a desplegar la API, el vídeo sigue ahí.
+
+## 5. Dominio
+
+En Vercel, proyecto → Domains → añade el dominio y copia en tu proveedor los registros DNS que te indique. El certificado HTTPS es automático.
+
+## Qué tener en cuenta
+
+- **El catálogo de producción empieza desde `src/data/`** (los archivos de siembra). Lo que hayas editado en el CMS local vive en `server/data/works.json`, que no se sube.
+- **Los cambios hechos en el CMS de producción viven en el volumen**, no en git. Conviene descargar una copia de `works.json` de vez en cuando.
+- **Los vídeos pesan.** Vigila el tamaño del volumen según crezca el catálogo.
+- **CMS bloqueado.** Tras 10 contraseñas incorrectas desde una misma dirección, esa dirección espera 15 minutos.

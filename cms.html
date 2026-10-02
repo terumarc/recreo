@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recreo — CMS</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="cms-app" class="cms">
+      <!-- Gate -->
+      <section class="cms-gate" data-view="gate" hidden>
+        <div class="cms-gate__inner">
+          <p class="cms-eyebrow">Recreo®</p>
+          <h1 class="cms-gate__title">Works CMS</h1>
+          <p class="cms-gate__hint">Enter your admin token to continue.</p>
+          <form class="cms-gate__form" data-gate-form>
+            <label class="cms-field">
+              <span class="cms-label">Admin token</span>
+              <input
+                class="cms-input"
+                type="password"
+                name="token"
+                autocomplete="current-password"
+                required
+                data-gate-token
+              />
+            </label>
+            <p class="cms-gate__error" data-gate-error hidden></p>
+            <button type="submit" class="cms-btn cms-btn--solid">Unlock</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Shell -->
+      <div class="cms-shell" data-view="shell" hidden>
+        <header class="cms-top">
+          <div class="cms-top__brand">
+            <a class="cms-top__mark" href="/">Recreo®</a>
+            <span class="cms-top__sep" aria-hidden="true">/</span>
+            <span class="cms-top__section">Works</span>
+          </div>
+          <div class="cms-top__actions">
+            <button type="button" class="cms-btn" data-action="seed" title="Re-seed from static catalog">
+              Re-seed
+            </button>
+            <button type="button" class="cms-btn" data-action="logout">Lock</button>
+          </div>
+        </header>
+
+        <div class="cms-body">
+          <!-- Collection -->
+          <aside class="cms-collection" data-panel="collection">
+            <div class="cms-collection__bar">
+              <input
+                class="cms-input cms-input--search"
+                type="search"
+                placeholder="Search works…"
+                data-search
+              />
+              <button type="button" class="cms-btn cms-btn--solid" data-action="new">
+                New
+              </button>
+            </div>
+            <div class="cms-collection__filters">
+              <button type="button" class="cms-chip is-active" data-filter="all">All</button>
+              <button type="button" class="cms-chip" data-filter="film">Film</button>
+              <button type="button" class="cms-chip" data-filter="instagram">Instagram</button>
+            </div>
+            <ul class="cms-list" data-list></ul>
+            <p class="cms-collection__meta" data-list-meta></p>
+          </aside>
+
+          <!-- Editor -->
+          <main class="cms-editor" data-panel="editor">
+            <div class="cms-editor__empty" data-editor-empty>
+              <p class="cms-eyebrow">Collection</p>
+              <h2 class="cms-editor__empty-title">Select a work</h2>
+              <p class="cms-muted">Or create a new project to publish on the site.</p>
+            </div>
+
+            <form class="cms-editor__form" data-editor-form hidden>
+              <div class="cms-editor__head">
+                <div>
+                  <p class="cms-eyebrow">Item</p>
+                  <h2 class="cms-editor__title" data-editor-title>Untitled</h2>
+                </div>
+                <div class="cms-editor__actions">
+                  <button type="button" class="cms-btn" data-action="duplicate">
+                    Duplicate
+                  </button>
+                  <button type="button" class="cms-btn cms-btn--danger" data-action="delete">
+                    Delete
+                  </button>
+                  <button type="submit" class="cms-btn cms-btn--solid" data-action="save">
+                    Save
+                  </button>
+                </div>
+              </div>
+
+              <p class="cms-status" data-editor-status hidden aria-live="polite"></p>
+
+              <div class="cms-grid">
+                <div class="cms-col">
+                  <label class="cms-field">
+                    <span class="cms-label">Name</span>
+                    <input class="cms-input" name="name" required data-field="name" />
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">ID / slug</span>
+                    <input class="cms-input" name="id" data-field="id" />
+                    <span class="cms-help">Leave empty to create it from the name.</span>
+                  </label>
+                  <div class="cms-row">
+                    <label class="cms-field">
+                      <span class="cms-label">Channel</span>
+                      <select class="cms-input" name="channel" data-field="channel">
+                        <option value="film">Film</option>
+                        <option value="instagram">Instagram</option>
+                      </select>
+                    </label>
+                    <label class="cms-field">
+                      <span class="cms-label">Source</span>
+                      <select class="cms-input" name="source" data-field="source">
+                        <option value="local">Own file</option>
+                        <option value="instagram">Instagram</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="cms-field">
+                    <span class="cms-label">Meta</span>
+                    <input
+                      class="cms-input"
+                      name="meta"
+                      placeholder="Dirección · Campaña"
+                      data-field="meta"
+                    />
+                  </label>
+                  <div class="cms-row">
+                    <label class="cms-field">
+                      <span class="cms-label">Year</span>
+                      <input class="cms-input" name="year" data-field="year" />
+                    </label>
+                    <label class="cms-field">
+                      <span class="cms-label">Client</span>
+                      <input class="cms-input" name="client" data-field="client" />
+                    </label>
+                  </div>
+                  <div class="cms-row">
+                    <label class="cms-field">
+                      <span class="cms-label">Order</span>
+                      <input
+                        class="cms-input"
+                        type="number"
+                        name="sort"
+                        data-field="sort"
+                      />
+                    </label>
+                    <label class="cms-field">
+                      <span class="cms-label">Aspect (w/h)</span>
+                      <input
+                        class="cms-input"
+                        type="number"
+                        step="0.0001"
+                        name="aspect"
+                        placeholder="1.777…"
+                        data-field="aspect"
+                      />
+                    </label>
+                  </div>
+                  <label class="cms-field">
+                    <span class="cms-label">External link (optional)</span>
+                    <input class="cms-input" name="url" data-field="url" />
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">Description / caption</span>
+                    <textarea
+                      class="cms-input cms-textarea"
+                      name="caption"
+                      rows="4"
+                      data-field="caption"
+                    ></textarea>
+                  </label>
+                  <label class="cms-check">
+                    <input type="checkbox" name="published" data-field="published" />
+                    <span>Published</span>
+                  </label>
+                </div>
+
+                <div class="cms-col">
+                  <div class="cms-media">
+                    <p class="cms-label">Cover image</p>
+                    <div class="cms-media__preview" data-cover-preview>
+                      <span class="cms-muted">No cover</span>
+                    </div>
+                    <label class="cms-field">
+                      <span class="cms-label">Cover URL</span>
+                      <input class="cms-input" name="img" data-field="img" />
+                    </label>
+                    <div class="cms-media__actions">
+                      <label class="cms-upload">
+                        <input type="file" accept="image/*" data-upload="cover" hidden />
+                        <span class="cms-btn">Upload cover</span>
+                      </label>
+                      <button type="button" class="cms-btn" data-action="frame-cover" disabled>
+                        Use video frame
+                      </button>
+                    </div>
+                    <span class="cms-help">
+                      “Use video frame” takes the frame showing in the video preview below.
+                    </span>
+                  </div>
+
+                  <div class="cms-media">
+                    <p class="cms-label">Video file</p>
+                    <div class="cms-media__preview cms-media__preview--video" data-video-preview>
+                      <span class="cms-muted">No video</span>
+                    </div>
+                    <label class="cms-field">
+                      <span class="cms-label">Video URL</span>
+                      <input class="cms-input" name="video" data-field="video" />
+                    </label>
+                    <div class="cms-media__actions">
+                      <label class="cms-upload">
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,.mp4,.webm"
+                          data-upload="video"
+                          hidden
+                        />
+                        <span class="cms-btn cms-btn--solid">Upload video</span>
+                      </label>
+                      <button type="button" class="cms-btn" data-action="remove-video" disabled>
+                        Remove video
+                      </button>
+                    </div>
+                    <div class="cms-progress" data-upload-progress hidden>
+                      <div class="cms-progress__track">
+                        <div class="cms-progress__fill" data-upload-fill></div>
+                      </div>
+                      <div class="cms-progress__row">
+                        <span class="cms-progress__label" data-upload-label>Uploading…</span>
+                        <button type="button" class="cms-btn" data-action="cancel-upload">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                    <span class="cms-help">
+                      MP4 (H.264) or WebM. Export with “fast start / web optimised” so it plays
+                      before it finishes downloading. Without a video the work shows its cover only.
+                    </span>
+                  </div>
+
+                  <label class="cms-field">
+                    <span class="cms-label">Extra images (comma-separated URLs)</span>
+                    <textarea
+                      class="cms-input cms-textarea"
+                      name="images"
+                      rows="3"
+                      data-field="images"
+                      placeholder="/instagram/…/01.jpg, …"
+                    ></textarea>
+                  </label>
+                </div>
+              </div>
+            </form>
+          </main>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/cms/main.js"></script>
+  </body>
+</html>

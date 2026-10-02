@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Recreo — estudio creativo de vídeo. Dirección, producción y postproducción de historias que se sienten antes de entenderse." />
+    <meta name="color-scheme" content="dark" />
+    <title>RECREO® — Hacemos vídeo que se siente</title>
+    <link rel="preload" href="/favicon-mark.png" as="image" />
+    <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        color: #fff;
+        height: 100%;
+        overflow: hidden;
+      }
+      .loader {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: grid;
+        place-items: center;
+        background: #000;
+        pointer-events: none;
+      }
+      .loader[hidden] {
+        display: none;
+      }
+      .loader__mark {
+        width: min(56vw, 14rem);
+        aspect-ratio: 264 / 150;
+        background-color: #ff2d2d;
+        -webkit-mask-image: url("/favicon-mark.png");
+        mask-image: url("/favicon-mark.png");
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      class="loader"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      aria-label="Cargando Recreo"
+    >
+      <div class="loader__mark" aria-hidden="true"></div>
+    </div>
+
+    <!-- ===== Corner chrome ===== -->
+    <header class="corners" aria-label="Recreo">
+      <div class="corners__top">
+        <a href="/" class="corners__brand">Recreo®</a>
+
+        <nav id="site-nav" class="nav" aria-label="Site navigation">
+          <button
+            type="button"
+            class="nav__trigger"
+            id="nav-trigger"
+            aria-expanded="false"
+            aria-controls="nav-panel"
+            data-cursor="Menu"
+          >
+            (Menu)
+          </button>
+          <div id="nav-panel" class="nav__panel" hidden>
+            <a
+              href="#works"
+              class="nav__link"
+              data-nav="works"
+              data-cursor="Works"
+              >Works</a
+            >
+            <a
+              href="#about"
+              class="nav__link"
+              data-nav="about"
+              data-cursor="About"
+              hidden
+              >About</a
+            >
+            <a
+              href="#team"
+              class="nav__link"
+              data-nav="team"
+              data-cursor="Team"
+              >Team</a
+            >
+            <a
+              href="#contact-panel"
+              class="nav__link"
+              data-nav="contact"
+              data-cursor="Contact"
+              >Contact</a
+            >
+          </div>
+        </nav>
+
+        <div id="site-contact" class="contact">
+          <button
+            type="button"
+            class="contact__trigger"
+            id="contact-trigger"
+            aria-expanded="false"
+            aria-controls="contact-panel"
+            data-cursor="Contact"
+          >
+            Contact
+          </button>
+          <div id="contact-panel" class="contact__panel" hidden>
+            <div class="contact__meta">
+              <a
+                class="contact__line"
+                href="mailto:hello.recreo@gmail.com"
+                data-cursor="Email"
+                >hello.recreo@gmail.com</a
+              >
+              <a
+                class="contact__line"
+                href="tel:+34647233220"
+                data-cursor="Call"
+                >+34 647233220</a
+              >
+              <span class="contact__line contact__line--mute"
+                >Based in Barcelona &amp; Madrid</span
+              >
+            </div>
+            <form class="contact__form" novalidate>
+              <label class="contact__field">
+                <span class="contact__label">Name</span>
+                <input
+                  class="contact__input"
+                  type="text"
+                  name="name"
+                  autocomplete="name"
+                  required
+                />
+              </label>
+              <label class="contact__field">
+                <span class="contact__label">Email</span>
+                <input
+                  class="contact__input"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  required
+                />
+              </label>
+              <label class="contact__field">
+                <span class="contact__label">Message</span>
+                <textarea
+                  class="contact__input contact__textarea"
+                  name="message"
+                  rows="3"
+                  required
+                ></textarea>
+              </label>
+              <div class="hp-field" aria-hidden="true">
+                <label>
+                  Website
+                  <input
+                    type="text"
+                    name="website"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </label>
+                <label>
+                  Company
+                  <input
+                    type="text"
+                    name="company"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </label>
+              </div>
+              <button
+                type="submit"
+                class="contact__submit"
+                data-cursor="Send"
+              >
+                Send
+              </button>
+            </form>
+            <p class="contact__status" hidden aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="corners__services">
+        We build creative solutions that drive real growth.
+      </p>
+
+      <div class="corners__statement">
+        <p class="corners__motto" aria-live="polite">
+          <span class="corners__motto-line">We like to</span>
+          <span class="corners__motto-line corners__motto-line--verb">
+            <span class="corners__motto-verb"
+              ><span class="corners__motto-slot"
+                  ><span class="corners__motto-sizer" aria-hidden="true"
+                    >Play</span
+                  ><span class="corners__motto-clip"
+                    ><span class="corners__motto-word">Play</span></span
+                  ></span
+              ></span
+            >
+          </span>
+          <span class="corners__motto-line">(but seriously)</span>
+        </p>
+        <p class="corners__motto-hint">(Drag and click to see our works)</p>
+      </div>
+
+      <div class="corners__mark" aria-hidden="true">
+        <div id="logo-canvas" class="logo-3d"></div>
+        <img
+          class="corners__mark-img"
+          src="/recreo-slide.png"
+          alt=""
+          width="120"
+          height="72"
+          decoding="async"
+        />
+      </div>
+
+      <p class="corners__tagline">Welcome to our playground.</p>
+    </header>
+
+
+    <main id="patio" class="patio" aria-label="Explorador de proyectos">
+      <div class="patio__viewport">
+        <div class="patio__zoom">
+          <div class="patio__world">
+            <div class="patio__plane"></div>
+          </div>
+        </div>
+      </div>
+      <div class="patio__blur" aria-hidden="true"></div>
+    </main>
+
+    <!-- ===== Works — typography-first project index ===== -->
+    <section
+      id="works"
+      class="works"
+      aria-labelledby="works-title"
+      aria-hidden="true"
+      hidden
+    >
+      <!-- Chrome: same corners as the home — name top-left, Close top-right, filters + progress at the bottom -->
+      <header class="works__bar">
+        <p class="works__name">
+          Works<sup class="works__name-count" data-works-count></sup>
+        </p>
+        <button
+          type="button"
+          class="works__close"
+          aria-label="Cerrar Works"
+          data-works-close
+          data-cursor="Cerrar"
+        >
+          Close
+        </button>
+      </header>
+
+      <div class="works__dock">
+        <div
+          class="works__filters"
+          data-works-filters
+          role="group"
+          aria-label="Filtrar trabajos"
+        ></div>
+        <p class="works__progress" data-works-progress>(Scroll 0%)</p>
+      </div>
+
+      <div class="works__scroll" data-works-scroll tabindex="-1">
+        <!-- Intro: OUR [ carousel of every work ] WORKS — same lockup as Team (lockup.css).
+             Cards are built from the catalog by works-lockup.js and follow the active filter. -->
+        <header class="works__intro">
+          <h1 id="works-title" class="lockup-sr">Our works</h1>
+
+          <div class="lockup works-lockup">
+            <span class="lockup__word lockup__word--start" aria-hidden="true"
+              >Our</span
+            >
+
+            <div class="works-lockup__mid" data-works-lockup>
+              <div
+                class="lockup-carousel"
+                data-works-carousel
+                role="group"
+                aria-roledescription="carousel"
+                aria-label="Trabajos de Recreo"
+              >
+                <ul class="lockup-carousel__track" data-lockup-track></ul>
+              </div>
+
+              <div
+                class="works-lockup__steps"
+                role="group"
+                aria-label="Cambiar de trabajo"
+              >
+                <button
+                  type="button"
+                  class="works-lockup__step"
+                  data-works-prev
+                  aria-label="Trabajo anterior"
+                >
+                  Prev
+                </button>
+                <span class="works-lockup__counter" data-works-counter
+                  >(01 / 01)</span
+                >
+                <button
+                  type="button"
+                  class="works-lockup__step"
+                  data-works-next
+                  aria-label="Trabajo siguiente"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+
+            <span class="lockup__word lockup__word--end" aria-hidden="true"
+              >Works</span
+            >
+          </div>
+
+          <p class="works__hint">(Scroll and click to watch)</p>
+        </header>
+
+        <div class="works__wall" data-works-wall></div>
+
+        <footer
+          class="brand-footer brand-footer--ink"
+          data-brand-footer
+          aria-label="Recreo"
+        >
+          <div class="brand-footer__inner">
+            <div class="brand-footer__body" data-brand-footer-body>
+              <div class="brand-footer__col brand-footer__col--meta">
+                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
+                  Index
+                </p>
+                <nav
+                  class="brand-footer__nav"
+                  aria-label="Footer"
+                  data-brand-footer-reveal
+                >
+                  <a
+                    href="#works"
+                    data-brand-footer-nav="works"
+                    data-cursor="Works"
+                    >Works</a
+                  >
+                  <a
+                    href="#about"
+                    data-brand-footer-nav="about"
+                    data-cursor="About"
+                    hidden
+                    >About</a
+                  >
+                  <a
+                    href="#contact"
+                    data-brand-footer-nav="contact"
+                    data-cursor="Contact"
+                    >Contact</a
+                  >
+                </nav>
+                <div class="brand-footer__meta" data-brand-footer-reveal>
+                  <a
+                    class="brand-footer__line"
+                    href="mailto:hello.recreo@gmail.com"
+                    data-cursor="Email"
+                    >hello.recreo@gmail.com</a
+                  >
+                  <a
+                    class="brand-footer__line"
+                    href="tel:+34647233220"
+                    data-cursor="Call"
+                    >+34 647233220</a
+                  >
+                  <span class="brand-footer__line brand-footer__line--mute"
+                    >Based in Barcelona &amp; Madrid</span
+                  >
+                </div>
+              </div>
+              <div class="brand-footer__col brand-footer__col--form">
+                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
+                  Say hello
+                </p>
+                <form
+                  class="brand-footer__form"
+                  data-brand-footer-form
+                  data-brand-footer-reveal
+                  novalidate
+                >
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Name</span>
+                    <input
+                      class="brand-footer__input"
+                      type="text"
+                      name="name"
+                      autocomplete="name"
+                      required
+                    />
+                  </label>
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Email</span>
+                    <input
+                      class="brand-footer__input"
+                      type="email"
+                      name="email"
+                      autocomplete="email"
+                      required
+                    />
+                  </label>
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Message</span>
+                    <textarea
+                      class="brand-footer__input brand-footer__textarea"
+                      name="message"
+                      rows="2"
+                      required
+                    ></textarea>
+                  </label>
+                  <div class="hp-field" aria-hidden="true">
+                    <label>
+                      Website
+                      <input
+                        type="text"
+                        name="website"
+                        tabindex="-1"
+                        autocomplete="off"
+                      />
+                    </label>
+                    <label>
+                      Company
+                      <input
+                        type="text"
+                        name="company"
+                        tabindex="-1"
+                        autocomplete="off"
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    class="brand-footer__submit"
+                    data-cursor="Send"
+                  >
+                    Send
+                  </button>
+                </form>
+                <p
+                  class="brand-footer__status"
+                  data-brand-footer-status
+                  hidden
+                  aria-live="polite"
+                ></p>
+              </div>
+            </div>
+
+            <div class="brand-footer__lockup">
+              <p class="brand-footer__word" data-brand-footer-word>
+                <span class="brand-footer__word-clip">
+                  <span
+                    class="brand-footer__word-inner"
+                    data-brand-footer-word-inner
+                    >Recreo<span class="brand-footer__reg">®</span></span
+                  >
+                </span>
+              </p>
+              <span
+                class="brand-footer__mark"
+                data-brand-footer-mark
+                aria-hidden="true"
+              ></span>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Ghost tile feeds existing detail/player open transition -->
+      <article class="tile works__ghost" data-works-ghost aria-hidden="true">
+        <div class="tile__media">
+          <img class="is-active" src="" alt="" draggable="false" />
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== About — narrative scroll (header first → info) ===== -->
+    <section
+      id="about"
+      class="about"
+      aria-labelledby="about-title"
+      aria-hidden="true"
+      hidden
+    >
+      <button
+        type="button"
+        class="about__close"
+        aria-label="Cerrar About"
+        data-about-close
+        data-cursor="Cerrar"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="about__close-icon">
+          <path
+            d="M5.5 5.5l13 13M18.5 5.5l-13 13"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-linecap="square"
+          />
+        </svg>
+      </button>
+
+      <div class="about__scroll" data-about-scroll tabindex="-1">
+        <!-- Chapter 01: Why Recreo? — poster → rail → manifesto rows -->
+        <section class="about-scene about-scene--ink" data-about-scene="why">
+          <div class="about-scene__panel">
+            <div class="about-scene__chrome">
+              <p class="about-scene__eyebrow">About</p>
+              <div class="about-scene__chrome-end">
+                <p class="about-scene__scroll" aria-hidden="true">
+                  ( SCROLL <span data-about-progress>0</span>% )
+                </p>
+                <div class="about-scene__mark" aria-hidden="true">
+                  <span class="about-scene__mark-sq"></span>
+                  <span class="about-scene__mark-label">01</span>
+                </div>
+              </div>
+            </div>
+
+            <h1 id="about-title" class="about-mega" data-about-poster>
+              <span class="about-mega__line">
+                <span class="about-mega__inner">Why</span>
+              </span>
+              <span class="about-mega__line about-mega__line--accent">
+                <span class="about-mega__inner">Recreo?</span>
+              </span>
+            </h1>
+
+            <div class="about-rail" data-about-rail aria-hidden="true">
+              <span class="about-rail__title"
+                >Why <span class="about-rail__accent">Recreo?</span></span
+              >
+              <span class="about-rail__meta">01 — Manifesto</span>
+            </div>
+
+            <div class="about-scene__stage" data-about-stage>
+              <div class="about-scene__rule" data-about-rule aria-hidden="true"></div>
+              <ol class="why-info" aria-label="Why Recreo">
+                <li class="why-info__row" data-about-row>
+                  <span class="why-info__ghost" aria-hidden="true">01</span>
+                  <span class="why-info__num" aria-hidden="true">01</span>
+                  <div class="why-info__main">
+                    <h2 class="why-info__title">Ideas First</h2>
+                    <p class="why-info__text">
+                      We develop and shape ideas into clear, visual concepts. From
+                      creative direction to treatment and storytelling, we make sure
+                      every project starts with a strong foundation.
+                    </p>
+                  </div>
+                </li>
+                <li class="why-info__row" data-about-row>
+                  <span class="why-info__ghost" aria-hidden="true">02</span>
+                  <span class="why-info__num" aria-hidden="true">02</span>
+                  <div class="why-info__main">
+                    <h2 class="why-info__title">Form Follows the Idea</h2>
+                    <p class="why-info__text">
+                      We work across film, AI or both, depending on what the project
+                      needs. Each production defines its own process, tools and visual
+                      language.
+                    </p>
+                  </div>
+                </li>
+                <li class="why-info__row" data-about-row>
+                  <span class="why-info__ghost" aria-hidden="true">03</span>
+                  <span class="why-info__num" aria-hidden="true">03</span>
+                  <div class="why-info__main">
+                    <h2 class="why-info__title">Built for Speed</h2>
+                    <p class="why-info__text">
+                      Efficient workflows, flexible teams and smart pipelines. We move
+                      fast without compromising craft or creative control.
+                    </p>
+                  </div>
+                </li>
+                <li class="why-info__row" data-about-row>
+                  <span class="why-info__ghost" aria-hidden="true">04</span>
+                  <span class="why-info__num" aria-hidden="true">04</span>
+                  <div class="why-info__main">
+                    <h2 class="why-info__title">Premium Without the Drama</h2>
+                    <p class="why-info__text">
+                      We deliver high-end visuals with clarity and control. Clear
+                      scopes, transparent budgets and focused execution, no unnecessary
+                      steps, no inflated processes.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chapter 02: Services — poster → rail → numbered offerings -->
+        <section
+          class="about-scene about-scene--paper"
+          data-about-scene="services"
+          aria-labelledby="services-heading"
+        >
+          <div class="about-scene__panel">
+            <div class="about-scene__chrome">
+              <p class="about-scene__eyebrow about-scene__eyebrow--ink">Services</p>
+              <div class="about-scene__chrome-end">
+                <p
+                  class="about-scene__scroll about-scene__scroll--ink"
+                  aria-hidden="true"
+                >
+                  ( SCROLL <span data-about-progress>0</span>% )
+                </p>
+                <div class="about-scene__mark about-scene__mark--ink" aria-hidden="true">
+                  <span class="about-scene__mark-sq"></span>
+                  <span class="about-scene__mark-label">02</span>
+                </div>
+              </div>
+            </div>
+
+            <h2
+              id="services-heading"
+              class="about-mega about-mega--ink"
+              data-about-poster
+            >
+              <span class="about-mega__line">
+                <span class="about-mega__inner">Services</span>
+              </span>
+            </h2>
+
+            <div class="about-rail about-rail--ink" data-about-rail aria-hidden="true">
+              <span class="about-rail__title">Services</span>
+              <span class="about-rail__meta">02 — Offerings</span>
+            </div>
+
+            <div class="about-scene__stage" data-about-stage>
+              <div
+                class="about-scene__rule about-scene__rule--ink"
+                data-about-rule
+                aria-hidden="true"
+              ></div>
+              <ol class="svc-info">
+                <li class="svc-info__row" data-about-row>
+                  <span class="svc-info__ghost" aria-hidden="true">01</span>
+                  <span class="svc-info__num" aria-hidden="true">01</span>
+                  <div class="svc-info__main">
+                    <h3 class="svc-info__title">Video Production</h3>
+                    <p class="svc-info__desc">
+                      You explain the idea, we make it a reality. We bring your brand
+                      identity to life, from paper to screen.
+                    </p>
+                    <ul class="svc-info__tags">
+                      <li>TV advertising</li>
+                      <li>Reel advertising</li>
+                      <li>Photoshoots</li>
+                      <li>Shooting organitzation</li>
+                    </ul>
+                  </div>
+                </li>
+                <li class="svc-info__row" data-about-row>
+                  <span class="svc-info__ghost" aria-hidden="true">02</span>
+                  <span class="svc-info__num" aria-hidden="true">02</span>
+                  <div class="svc-info__main">
+                    <h3 class="svc-info__title">Full Campaign</h3>
+                    <p class="svc-info__desc">
+                      No time to brainstorm? Leave it to us. Complete, multi-format
+                      campaign ideas tailored to your budget.
+                    </p>
+                    <ul class="svc-info__tags">
+                      <li>Campaign ideas</li>
+                      <li>End-to-end projects</li>
+                      <li>Multi-format</li>
+                      <li>Short/long term campaings</li>
+                    </ul>
+                  </div>
+                </li>
+                <li class="svc-info__row" data-about-row>
+                  <span class="svc-info__ghost" aria-hidden="true">03</span>
+                  <span class="svc-info__num" aria-hidden="true">03</span>
+                  <div class="svc-info__main">
+                    <h3 class="svc-info__title">Brand Identity</h3>
+                    <p class="svc-info__desc">
+                      Just spawned as a brand and you need to identify yourself, we
+                      are here for you.
+                    </p>
+                    <ul class="svc-info__tags">
+                      <li>Visual concept</li>
+                      <li>Aesthetic decisions</li>
+                      <li>Marketing</li>
+                      <li>Target projection</li>
+                    </ul>
+                  </div>
+                </li>
+                <li class="svc-info__row" data-about-row>
+                  <span class="svc-info__ghost" aria-hidden="true">04</span>
+                  <span class="svc-info__num" aria-hidden="true">04</span>
+                  <div class="svc-info__main">
+                    <h3 class="svc-info__title">Ai Content</h3>
+                    <p class="svc-info__desc">
+                      Modern times require modern solutions. Contact us to create
+                      quality AI-supervised content.
+                    </p>
+                    <ul class="svc-info__tags">
+                      <li>User generated content</li>
+                      <li>Product media</li>
+                      <li>Storyboard</li>
+                      <li>Full generated advertising</li>
+                      <li>VFX</li>
+                    </ul>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <footer
+          class="brand-footer brand-footer--paper"
+          data-brand-footer
+          aria-label="Recreo"
+        >
+          <div class="brand-footer__inner">
+            <div class="brand-footer__body" data-brand-footer-body>
+              <div class="brand-footer__col brand-footer__col--meta">
+                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
+                  Index
+                </p>
+                <nav
+                  class="brand-footer__nav"
+                  aria-label="Footer"
+                  data-brand-footer-reveal
+                >
+                  <a
+                    href="#works"
+                    data-brand-footer-nav="works"
+                    data-cursor="Works"
+                    >Works</a
+                  >
+                  <a
+                    href="#about"
+                    data-brand-footer-nav="about"
+                    data-cursor="About"
+                    hidden
+                    >About</a
+                  >
+                  <a
+                    href="#contact"
+                    data-brand-footer-nav="contact"
+                    data-cursor="Contact"
+                    >Contact</a
+                  >
+                </nav>
+                <div class="brand-footer__meta" data-brand-footer-reveal>
+                  <a
+                    class="brand-footer__line"
+                    href="mailto:hello.recreo@gmail.com"
+                    data-cursor="Email"
+                    >hello.recreo@gmail.com</a
+                  >
+                  <a
+                    class="brand-footer__line"
+                    href="tel:+34647233220"
+                    data-cursor="Call"
+                    >+34 647233220</a
+                  >
+                  <span class="brand-footer__line brand-footer__line--mute"
+                    >Based in Barcelona &amp; Madrid</span
+                  >
+                </div>
+              </div>
+              <div class="brand-footer__col brand-footer__col--form">
+                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
+                  Say hello
+                </p>
+                <form
+                  class="brand-footer__form"
+                  data-brand-footer-form
+                  data-brand-footer-reveal
+                  novalidate
+                >
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Name</span>
+                    <input
+                      class="brand-footer__input"
+                      type="text"
+                      name="name"
+                      autocomplete="name"
+                      required
+                    />
+                  </label>
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Email</span>
+                    <input
+                      class="brand-footer__input"
+                      type="email"
+                      name="email"
+                      autocomplete="email"
+                      required
+                    />
+                  </label>
+                  <label class="brand-footer__field">
+                    <span class="brand-footer__label">Message</span>
+                    <textarea
+                      class="brand-footer__input brand-footer__textarea"
+                      name="message"
+                      rows="2"
+                      required
+                    ></textarea>
+                  </label>
+                  <div class="hp-field" aria-hidden="true">
+                    <label>
+                      Website
+                      <input
+                        type="text"
+                        name="website"
+                        tabindex="-1"
+                        autocomplete="off"
+                      />
+                    </label>
+                    <label>
+                      Company
+                      <input
+                        type="text"
+                        name="company"
+                        tabindex="-1"
+                        autocomplete="off"
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="submit"
+                    class="brand-footer__submit"
+                    data-cursor="Send"
+                  >
+                    Send
+                  </button>
+                </form>
+                <p
+                  class="brand-footer__status"
+                  data-brand-footer-status
+                  hidden
+                  aria-live="polite"
+                ></p>
+              </div>
+            </div>
+
+            <div class="brand-footer__lockup">
+              <p class="brand-footer__word" data-brand-footer-word>
+                <span class="brand-footer__word-clip">
+                  <span
+                    class="brand-footer__word-inner"
+                    data-brand-footer-word-inner
+                    >Recreo<span class="brand-footer__reg">®</span></span
+                  >
+                </span>
+              </p>
+              <span
+                class="brand-footer__mark"
+                data-brand-footer-mark
+                aria-hidden="true"
+              ></span>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ===== Team — THE [ carousel ] TEAM (shared lockup: lockup.css / lockup.js) ===== -->
+    <section
+      id="team"
+      class="team"
+      aria-labelledby="team-title"
+      aria-hidden="true"
+      hidden
+    >
+      <!-- Chrome: same corners as Works — name top-left, Close top-right, controls at the bottom -->
+      <header class="team__bar">
+        <p class="team__name">
+          Team<sup class="team__name-count" data-team-count></sup>
+        </p>
+        <button
+          type="button"
+          class="team__close"
+          aria-label="Cerrar Team"
+          data-team-close
+          data-cursor="Cerrar"
+        >
+          Close
+        </button>
+      </header>
+
+      <div class="team__stage">
+        <h1 id="team-title" class="lockup-sr">The Team</h1>
+
+        <div class="lockup">
+          <span
+            class="lockup__word lockup__word--start"
+            aria-hidden="true"
+            >The</span
+          >
+
+          <div
+            class="lockup-carousel"
+            data-team-carousel
+            data-cursor="Drag"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="El equipo de Recreo"
+            tabindex="0"
+          >
+            <!-- One <li> per person. Images live in public/team/ — any proportion works. -->
+            <ul class="lockup-carousel__track" data-lockup-track>
+              <li class="lockup-card is-active" data-lockup-slide>
+                <img
+                  class="lockup-card__img"
+                  src="/team/barry.png"
+                  alt="M.D. Barry — Producer"
+                  width="413"
+                  height="590"
+                  draggable="false"
+                  decoding="async"
+                />
+              </li>
+              <li class="lockup-card" data-lockup-slide>
+                <img
+                  class="lockup-card__img"
+                  src="/team/teruel.png"
+                  alt="M. Teruel — Creative Director"
+                  width="386"
+                  height="559"
+                  draggable="false"
+                  decoding="async"
+                />
+              </li>
+              <li class="lockup-card" data-lockup-slide>
+                <img
+                  class="lockup-card__img"
+                  src="/team/garcia.png"
+                  alt="A. García — Producer"
+                  width="634"
+                  height="379"
+                  draggable="false"
+                  decoding="async"
+                />
+              </li>
+            </ul>
+          </div>
+
+          <span
+            class="lockup__word lockup__word--end"
+            aria-hidden="true"
+            >Team</span
+          >
+        </div>
+      </div>
+
+      <div class="team__dock">
+        <div class="team__steps" role="group" aria-label="Cambiar de persona">
+          <button
+            type="button"
+            class="team__step"
+            data-team-prev
+            aria-label="Persona anterior"
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            class="team__step"
+            data-team-next
+            aria-label="Persona siguiente"
+          >
+            Next
+          </button>
+        </div>
+        <p class="team__counter" data-team-counter>(01 / 03)</p>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
