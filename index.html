@@ -248,7 +248,7 @@
       <div class="patio__blur" aria-hidden="true"></div>
     </main>
 
-    <!-- ===== Works — typography-first project index ===== -->
+    <!-- ===== Works — OUR [ 3D wheel ] WORKS, one screen ===== -->
     <section
       id="works"
       class="works"
@@ -279,216 +279,56 @@
           role="group"
           aria-label="Filtrar trabajos"
         ></div>
-        <p class="works__progress" data-works-progress>(Scroll 0%)</p>
+        <p class="works__progress" data-works-progress>(01 / 01)</p>
       </div>
 
       <div class="works__scroll" data-works-scroll tabindex="-1">
-        <!-- Intro: OUR [ carousel of every work ] WORKS — same lockup as Team (lockup.css).
-             Cards are built from the catalog by works-lockup.js and follow the active filter. -->
+        <!-- OUR [ wheel of every work ] WORKS — a vertical 3D drum that turns with
+             scroll, drag or the arrow keys. Cards are built from the catalog by
+             works-lockup.js and follow the active filter. -->
         <header class="works__intro">
           <h1 id="works-title" class="lockup-sr">Our works</h1>
 
           <div class="lockup works-lockup">
-            <span class="lockup__word lockup__word--start" aria-hidden="true"
-              >Our</span
-            >
-
-            <div class="works-lockup__mid" data-works-lockup>
-              <div
-                class="lockup-carousel"
-                data-works-carousel
-                role="group"
-                aria-roledescription="carousel"
-                aria-label="Trabajos de Recreo"
+            <div class="works-lockup__side works-lockup__side--start">
+              <span class="lockup__word lockup__word--start" aria-hidden="true"
+                >Our</span
               >
-                <ul class="lockup-carousel__track" data-lockup-track></ul>
-              </div>
-
-              <div
-                class="works-lockup__steps"
-                role="group"
-                aria-label="Cambiar de trabajo"
-              >
-                <button
-                  type="button"
-                  class="works-lockup__step"
-                  data-works-prev
-                  aria-label="Trabajo anterior"
-                >
-                  Prev
-                </button>
-                <span class="works-lockup__counter" data-works-counter
-                  >(01 / 01)</span
-                >
-                <button
-                  type="button"
-                  class="works-lockup__step"
-                  data-works-next
-                  aria-label="Trabajo siguiente"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-
-            <span class="lockup__word lockup__word--end" aria-hidden="true"
-              >Works</span
-            >
-          </div>
-
-          <p class="works__hint">(Scroll and click to watch)</p>
-        </header>
-
-        <div class="works__wall" data-works-wall></div>
-
-        <footer
-          class="brand-footer brand-footer--ink"
-          data-brand-footer
-          aria-label="Recreo"
-        >
-          <div class="brand-footer__inner">
-            <div class="brand-footer__body" data-brand-footer-body>
-              <div class="brand-footer__col brand-footer__col--meta">
-                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
-                  Index
-                </p>
-                <nav
-                  class="brand-footer__nav"
-                  aria-label="Footer"
-                  data-brand-footer-reveal
-                >
-                  <a
-                    href="#works"
-                    data-brand-footer-nav="works"
-                    data-cursor="Works"
-                    >Works</a
-                  >
-                  <a
-                    href="#about"
-                    data-brand-footer-nav="about"
-                    data-cursor="About"
-                    hidden
-                    >About</a
-                  >
-                  <a
-                    href="#contact"
-                    data-brand-footer-nav="contact"
-                    data-cursor="Contact"
-                    >Contact</a
-                  >
-                </nav>
-                <div class="brand-footer__meta" data-brand-footer-reveal>
-                  <a
-                    class="brand-footer__line"
-                    href="mailto:hello.recreo@gmail.com"
-                    data-cursor="Email"
-                    >hello.recreo@gmail.com</a
-                  >
-                  <a
-                    class="brand-footer__line"
-                    href="tel:+34647233220"
-                    data-cursor="Call"
-                    >+34 647233220</a
-                  >
-                  <span class="brand-footer__line brand-footer__line--mute"
-                    >Based in Barcelona &amp; Madrid</span
-                  >
-                </div>
-              </div>
-              <div class="brand-footer__col brand-footer__col--form">
-                <p class="brand-footer__eyebrow" data-brand-footer-reveal>
-                  Say hello
-                </p>
-                <form
-                  class="brand-footer__form"
-                  data-brand-footer-form
-                  data-brand-footer-reveal
-                  novalidate
-                >
-                  <label class="brand-footer__field">
-                    <span class="brand-footer__label">Name</span>
-                    <input
-                      class="brand-footer__input"
-                      type="text"
-                      name="name"
-                      autocomplete="name"
-                      required
-                    />
-                  </label>
-                  <label class="brand-footer__field">
-                    <span class="brand-footer__label">Email</span>
-                    <input
-                      class="brand-footer__input"
-                      type="email"
-                      name="email"
-                      autocomplete="email"
-                      required
-                    />
-                  </label>
-                  <label class="brand-footer__field">
-                    <span class="brand-footer__label">Message</span>
-                    <textarea
-                      class="brand-footer__input brand-footer__textarea"
-                      name="message"
-                      rows="2"
-                      required
-                    ></textarea>
-                  </label>
-                  <div class="hp-field" aria-hidden="true">
-                    <label>
-                      Website
-                      <input
-                        type="text"
-                        name="website"
-                        tabindex="-1"
-                        autocomplete="off"
-                      />
-                    </label>
-                    <label>
-                      Company
-                      <input
-                        type="text"
-                        name="company"
-                        tabindex="-1"
-                        autocomplete="off"
-                      />
-                    </label>
-                  </div>
-                  <button
-                    type="submit"
-                    class="brand-footer__submit"
-                    data-cursor="Send"
-                  >
-                    Send
-                  </button>
-                </form>
-                <p
-                  class="brand-footer__status"
-                  data-brand-footer-status
-                  hidden
-                  aria-live="polite"
-                ></p>
-              </div>
-            </div>
-
-            <div class="brand-footer__lockup">
-              <p class="brand-footer__word" data-brand-footer-word>
-                <span class="brand-footer__word-clip">
-                  <span
-                    class="brand-footer__word-inner"
-                    data-brand-footer-word-inner
-                    >Recreo<span class="brand-footer__reg">®</span></span
-                  >
-                </span>
+              <p class="works__note works__note--hint">
+                (Scroll or drag · click to watch)
               </p>
+            </div>
+
+            <div
+              class="works-wheel"
+              data-works-wheel
+              role="group"
+              aria-roledescription="carousel"
+              aria-label="Trabajos de Recreo"
+            >
               <span
-                class="brand-footer__mark"
-                data-brand-footer-mark
+                class="works-wheel__probe"
+                data-works-probe
                 aria-hidden="true"
               ></span>
+              <ul class="works-wheel__drum" data-works-drum></ul>
+            </div>
+
+            <div class="works-lockup__side works-lockup__side--end">
+              <span class="lockup__word lockup__word--end" aria-hidden="true"
+                >Works</span
+              >
+              <!-- The work in front: name and credit (works-lockup.js) -->
+              <p
+                class="works__note works__note--caption"
+                data-works-caption
+                aria-hidden="true"
+              ></p>
             </div>
           </div>
-        </footer>
+
+          <p class="lockup-sr" data-works-live aria-live="polite"></p>
+        </header>
       </div>
 
       <!-- Ghost tile feeds existing detail/player open transition -->
