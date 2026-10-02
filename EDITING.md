@@ -41,6 +41,7 @@ Covers of the original 15 film works live in `public/works/<id>/poster.jpg` (cop
 | **Team overlay** | `src/team.js` (autoplay seconds: `AUTOPLAY_S`), `src/team.css` |
 | **Works (OUR · 3D wheel · WORKS)** | `src/works-lockup.js` + `src/works-lockup.css` — one card per work in the catalog on a vertical drum, follows the filter; turns with scroll, drag or arrow keys; the front card plays the work's `video`, else shows its cover. Feel: constants at the top of the `.js` (`RADIUS_VH`, `GAP_VH`, …); sizes: `--wheel-w`, `--wheel-maxh`, `--wheel-depth` |
 | **Word · carousel · word component** | `src/lockup.js` + `src/lockup.css` — the Team carousel; Works reuses its two words (sizes: `--lockup-u`, `--lockup-wide`, `--lockup-font`) |
+| **Transitions between screens** | `src/screens.js` + `src/screens.css` — curtain home ↔ Works/Team, home chrome leaving/returning, Works ↔ Team handover, (Menu) kept above every screen. Timings: `CURTAIN`, `HANDOVER_OUT_S`, `HANDOVER_IN_AT` |
 | **About / Services copy** | `index.html` — `.about-scene--ink` / `.about-scene--paper` |
 | **Contact email (display)** | `index.html` — `mailto:hello.recreo@gmail.com` |
 | **Contact inbox (API mail)** | `.env` → `CONTACT_TO` |
