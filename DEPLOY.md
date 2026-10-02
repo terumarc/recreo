@@ -11,7 +11,7 @@ El dominio apunta solo a Vercel. Vercel reenvía `/api/*` y `/uploads/*` a la AP
 
 ## 0. Antes de subir nada
 
-1. **Portadas de Film.** Arranca la web una vez en local (`iniciar-web.bat` o `npm run dev`). Al arrancar, el servidor copia las portadas a `public/works/<trabajo>/poster.jpg`. Comprueba que hay 15 carpetas en `public/works/`; si falta alguna, la consola dice cuál y lo reintenta en el siguiente arranque. Esas carpetas **sí** van a git: sin ellas los trabajos de Film salen en gris.
+1. **Portadas de Film.** Cada trabajo de `src/data/film-works.js` apunta por ahora a su miniatura original (`img`), así que las portadas se ven en la web publicada sin hacer nada. Para servirlas desde tu propio dominio: arranca la web una vez en local (`iniciar-web.bat`), comprueba que hay 15 carpetas en `public/works/`, súbelas a git y borra las líneas `img` de ese archivo.
 2. **Contraseña del CMS.** Elige una nueva, larga y aleatoria. No la escribas en ningún archivo del repositorio: va en `.env` en tu ordenador (ese archivo no se sube) y en las variables del host de la API.
 3. El repositorio es la carpeta `recreo/` (donde está `package.json`), no la carpeta que la contiene.
 
