@@ -257,7 +257,41 @@ function openProject(project, sourceEl) {
 
   const tile = hydrateGhost(project, sourceRect);
   if (!tile) return;
-  openDetail(tile);
+  /* The stand-in tile flies with what the card is showing (see tile-transition3d.js) */
+  tile.flyerSource = sourceEl ?? null;
+  openDetail(tile, {
+    /* Prev / Next in the detail walk the wheel's own list, and the wheel follows */
+    list: lockup?.projects,
+    onChange: (work) => followDetail(work.id),
+  });
+}
+
+/**
+ * The detail moved on to another work: turn the wheel to it behind the detail
+ * and re-seat the stand-in tile on its card, so closing flies back there.
+ */
+function followDetail(id) {
+  const frame = lockup?.showProject(id);
+  const project = lockup?.projects.find((p) => String(p.id) === String(id));
+  if (!frame || !project || !ghostTile) return;
+  const rect = frame.getBoundingClientRect();
+  hydrateGhost(project, {
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+  });
+  ghostTile.flyerSource = frame;
+}
+
+/** Open a work's detail from the wheel by id (direct links, browser history). */
+export function openWorkOnWheel(id) {
+  if (!isOpen || isDetailOpen()) return false;
+  const frame = lockup?.showProject(id);
+  const project = lockup?.projects.find((p) => String(p.id) === String(id));
+  if (!frame || !project) return false;
+  openProject(project, frame);
+  return true;
 }
 
 /* ---------- Open / close (the shared moves are in screens.js) ---------- */

@@ -1,0 +1,245 @@
+/* ==========================================================================
+   Detail as a case — what sits around the film beyond title and credit line:
+   the work's own text and credits, a strip of frames, and Prev / Next.
+   The stage itself (head, media box, foot) is laid out in style.css and
+   positioned by detail.js; the foot is measured, so it may grow.
+   ========================================================================== */
+
+/* The head keeps the height detail.js reserves for it, title sitting on the film */
+.detail__head {
+  align-items: flex-end;
+  align-items: last baseline;
+}
+
+.detail__foot {
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+}
+
+.detail__desc[hidden],
+.detail__facts[hidden],
+.detail__stills[hidden],
+.detail__nav[hidden] {
+  display: none;
+}
+
+/* ---- Left: the work's text, then client / year / credits ---- */
+.detail__text {
+  flex: 1 1 16rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.detail .detail__desc {
+  flex: none;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.detail__facts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.detail__fact {
+  display: flex;
+  gap: 0.45em;
+}
+
+.detail__fact dt {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.detail__fact dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* ---- Right: frames of the film (each one jumps there), then the link ---- */
+.detail__side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.detail__stills {
+  --still-h: 52px;
+  --still-ar: 1.7778;
+  display: flex;
+  gap: 6px;
+  height: var(--still-h);
+}
+
+.detail__still {
+  height: 100%;
+  aspect-ratio: var(--still-ar);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #161616;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.detail__still:hover,
+.detail__still:focus-visible {
+  opacity: 1;
+}
+
+.detail__still:focus-visible {
+  outline: 1.5px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.detail__still canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+body.has-cursor .detail__still,
+body.has-cursor .detail__step {
+  cursor: none;
+}
+
+/* ---- Prev / Next: the neighbouring works, without leaving the detail ---- */
+.detail__nav {
+  position: fixed;
+  inset: 0;
+  z-index: 93;
+  pointer-events: none;
+  font-family: var(--font-display);
+  color: #ffffff;
+}
+
+.detail__step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0.4em 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.detail__step--prev {
+  left: var(--gutter);
+}
+
+.detail__step--next {
+  right: var(--gutter);
+}
+
+.detail__step:hover {
+  opacity: 0.55;
+}
+
+.detail__step:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+.detail__count {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--chrome-edge);
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Small screens: everything stacks, Prev / Next go to a bottom dock ---- */
+@media (max-width: 799px) {
+  .detail .detail__head {
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+
+  .detail .detail__desc {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .detail__text {
+    flex: none;
+    width: 100%;
+  }
+
+  .detail__side {
+    align-items: flex-start;
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .detail__stills {
+    --still-h: 42px;
+  }
+
+  .detail__step {
+    top: auto;
+    bottom: var(--chrome-edge);
+    transform: none;
+    padding: 0;
+    font-size: clamp(1.15rem, 5.4vw, 1.6rem);
+  }
+
+  .detail__count {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--chrome-edge) + 0.3rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail__still,
+  .detail__step {
+    transition: none;
+  }
+}
+
+/* Short views (a phone on its side): the film comes first, the extras go */
+@media (max-height: 520px) {
+  .detail__stills,
+  .detail__facts {
+    display: none;
+  }
+
+  .detail .detail__desc {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}

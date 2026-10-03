@@ -217,6 +217,10 @@ export function initNav() {
     el.addEventListener("click", () => setActive("works"));
   });
 
+  /* Screens opened without the menu (a direct link, Back / Forward) */
+  window.addEventListener("recreo:works-open", () => setActive("works"));
+  window.addEventListener("recreo:team-open", () => setActive("team"));
+
   window.addEventListener("recreo:about-close", () => {
     if (!isTeamOpen()) setActive("works");
   });

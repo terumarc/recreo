@@ -156,9 +156,165 @@ body.team-open .patio {
   pointer-events: none;
 }
 
+/* ---- Stamps that turn over ----
+   Front: the stamp image. Back: same perforated outline (the image is its own
+   mask), with the person's name, role, an optional line and a way to write. */
+.team .lockup-card {
+  perspective: 1400px;
+}
+
+.stamp {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s var(--ease-expo-out);
+}
+
+.lockup-card.is-flipped .stamp {
+  transform: rotateY(180deg);
+}
+
+.stamp__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.stamp__face--back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35em;
+  /* Inside the perforations, whatever the stamp's proportion */
+  padding: calc(var(--lockup-u) * 0.075);
+  background: #ececea;
+  color: #0b0b0b;
+  -webkit-mask: var(--stamp-mask) center / 100% 100% no-repeat;
+  mask: var(--stamp-mask) center / 100% 100% no-repeat;
+  font-family: var(--font-display);
+  /* Type scales with the stamp */
+  font-size: calc(var(--lockup-u) * 0.052);
+  text-align: left;
+  pointer-events: none;
+}
+
+.lockup-card.is-flipped .stamp__face--back {
+  pointer-events: auto;
+}
+
+.stamp__name {
+  margin: 0;
+  font-size: 2.5em;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.stamp__role {
+  margin: 0.2em 0 0;
+  font-size: 1.15em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.stamp__bio {
+  margin: 0.5em 0 0;
+  font-family: var(--font-body);
+  font-size: 0.82em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.stamp__bio:empty {
+  display: none;
+}
+
+.stamp__link {
+  align-self: flex-start;
+  margin: 0.7em 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.15em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.stamp__link:hover {
+  opacity: 0.5;
+}
+
+.stamp__link:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+body.has-cursor .stamp__link {
+  cursor: none;
+}
+
+/* The three dots off the front of the stamp, over the name */
+.stamp__dots {
+  order: -1;
+  display: flex;
+  margin-bottom: 0.45em;
+}
+
+.stamp__dots i {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: -0.22em;
+  border-radius: 50%;
+  background: #ff2d2d;
+}
+
+.stamp__dots i:nth-child(2) {
+  background: #0b0b0b;
+}
+
+.stamp__dots i:nth-child(3) {
+  background: #2b4bff;
+}
+
+/* Bottom centre — how the stamp works */
+.team__note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    transition: none;
+  }
+}
+
 /* ---- Small screens ---- */
 @media (max-width: 799px) {
   .team__stage {
     padding-block: clamp(4.25rem, 11vh, 6rem) clamp(4rem, 10vh, 5.5rem);
+  }
+
+  .team__note {
+    display: none;
   }
 }

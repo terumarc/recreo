@@ -1,0 +1,54 @@
+/* ==========================================================================
+   Tile ⇄ detail flyer (logic in tile-transition3d.js).
+   The layer itself (.tile-transition3d: fixed, above the grid, below the
+   detail chrome) is positioned in style.css.
+   ========================================================================== */
+
+.tile-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.tile-flyer__clip,
+.tile-flyer__shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.tile-flyer__clip {
+  overflow: hidden;
+  background: var(--ink-soft, #141414);
+}
+
+/* Same lift as the detail's media box, faded in as the tile leaves the grid */
+.tile-flyer__shadow {
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+}
+
+.tile-flyer__pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Corner markers used to measure a tile as the grid draws it */
+.tile-probe {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* The grid must keep its shape while a tile is open. A filter on the 3D world
+   flattens it (every tile jumps), so the grid is dimmed by the detail's
+   backdrop instead. */
+.patio.patio--dimmed .patio__world {
+  filter: none;
+  transition: none;
+}

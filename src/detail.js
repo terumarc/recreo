@@ -1,21 +1,31 @@
 import gsap from "gsap";
-import { Flip } from "gsap/Flip";
 import { bindCursorTargets } from "./cursor.js";
 import * as tileTransition from "./tile-transition3d.js";
-
-gsap.registerPlugin(Flip);
+import { getCatalog } from "./data/works-api.js";
+import "./detail-case.css";
 
 let detailEl = null;
 let isOpen = false;
 let isClosing = false;
 let openTile = null;
-let lastFlyerDest = null;
 let onOpenCb = null;
 let onCloseCb = null;
 let activeTween = null;
 let playerCleanup = null;
 let iframeReady = false;
 let playerRevealQueued = false;
+
+/* The work on show, and the ones Prev / Next walk through */
+/** @type {ReturnType<typeof workFromProject> | null} */
+let currentWork = null;
+let navList = [];
+/** Set by an opener that keeps its own source in step (the Works wheel). */
+let changeCb = null;
+let switchTween = null;
+let stillsToken = 0;
+
+/** Frames taken from the film for the strip under it. */
+const STILL_COUNT = 4;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -27,17 +37,20 @@ const EASE = {
 };
 
 const DUR = {
-  open: 1.12,
-  close: 0.95,
-  backdropOpen: 0.85,
-  backdropClose: 0.7,
+  /* The tile's flight to the stage, and back to the grid */
+  open: 0.95,
+  close: 0.8,
+  backdropOpen: 0.7,
+  backdropClose: 0.6,
   ui: 0.75,
   playerReveal: 0.55,
-  landFade: 0.22,
+  /* The flyer lets go once it has landed */
+  landFade: 0.16,
   chromeStagger: 0.07,
 };
 
-const PLAYER_REVEAL_AT = 0.72;
+/* The film takes over from the cover once the tile has landed */
+const PLAYER_REVEAL_AT = DUR.open + 0.04;
 
 export function initDetail({ onOpen, onClose } = {}) {
   onOpenCb = onOpen;
@@ -77,15 +90,6 @@ function destroyPlayer() {
   playerCleanup = null;
 }
 
-function getMediaRect(tileEl) {
-  const media = tileEl.querySelector(".tile__media");
-  return (media ?? tileEl).getBoundingClientRect();
-}
-
-function getTileRect(tileEl) {
-  return tileEl.getBoundingClientRect();
-}
-
 function rectToBox(rect) {
   return {
     top: rect.top,
@@ -95,27 +99,18 @@ function rectToBox(rect) {
   };
 }
 
+/* Only the picture leaves the grid: the tile's caption stays where it is */
+function sourceMedia(tileEl) {
+  return tileEl?.querySelector(".tile__media") ?? tileEl;
+}
+
 function hideSourceTile(tileEl) {
-  gsap.set(tileEl, { visibility: "hidden" });
+  gsap.set(sourceMedia(tileEl), { visibility: "hidden" });
 }
 
 function showSourceTile(tileEl) {
   if (!tileEl) return;
-  gsap.set(tileEl, { clearProps: "visibility" });
-}
-
-function flyerDest(tileEl, sourceRect, aspect) {
-  const sourceMediaRect = getMediaRect(tileEl);
-  const infoH = Math.max(0, sourceRect.height - sourceMediaRect.height);
-  const { media: mediaDest } = layoutMetrics(aspect ?? getTileAspect(tileEl));
-  const scale = mediaDest.width / Math.max(1, sourceMediaRect.width);
-  return {
-    top: mediaDest.top,
-    left: mediaDest.left,
-    width: mediaDest.width,
-    height: mediaDest.height + infoH * scale,
-    mediaDest,
-  };
+  gsap.set(sourceMedia(tileEl), { clearProps: "visibility" });
 }
 
 function revealPlayer(posterEl) {
@@ -523,6 +518,406 @@ function createVideoPlayer(container, src, title, posterEl) {
   };
 }
 
+/* ---------- The work being shown ---------- */
+
+function clampAspect(value) {
+  return gsap.utils.clamp(0.45, 2.4, Number(value) > 0 ? Number(value) : 16 / 9);
+}
+
+/** Works the detail can show: own films, and reels that have their file. */
+export function isWorkOpenable(p) {
+  return isOpenable(p);
+}
+
+function isOpenable(p) {
+  return Boolean(p) && (p.source !== "instagram" || Boolean(p.video));
+}
+
+/** What the detail needs to know about a work, from a catalog entry. */
+function workFromProject(p) {
+  const isReel = p.source === "instagram";
+  return {
+    id: String(p.id ?? ""),
+    name: p.name || "",
+    meta: p.meta || "",
+    caption: p.caption || p.description || "",
+    client: p.client || "",
+    year: p.year || "",
+    credits: p.credits || "",
+    video: p.video || "",
+    poster: p.img || (Array.isArray(p.images) ? p.images[0] : "") || "",
+    alt: p.name ? `Fotograma de ${p.name}` : "",
+    igUrl: isReel ? p.url || "" : "",
+    url: isReel ? "" : p.url || "",
+    aspect: clampAspect(p.aspect),
+  };
+}
+
+/** The same, from the tile that was clicked (catalog first, the tile's own data as fallback). */
+function workFromTile(tileEl) {
+  const id = tileEl.dataset.workId ?? "";
+  const entry = id
+    ? getCatalog().find((p) => String(p.id) === String(id))
+    : null;
+  const work = entry
+    ? workFromProject(entry)
+    : {
+        id: String(id),
+        name: tileEl.dataset.name ?? "",
+        meta: tileEl.dataset.meta ?? "",
+        caption: tileEl.dataset.caption ?? "",
+        client: "",
+        year: "",
+        credits: "",
+        video: tileEl.dataset.video ?? "",
+        poster: "",
+        alt: "",
+        igUrl: tileEl.dataset.instagramUrl ?? "",
+        url: tileEl.dataset.url ?? "",
+        aspect: 16 / 9,
+      };
+
+  /* What the tile is showing wins for cover and proportion: the flight lands on it */
+  const img =
+    tileEl.querySelector(".tile__media img.is-active") ||
+    tileEl.querySelector(".tile__media img");
+  if (img?.src) work.poster = img.src;
+  if (img?.alt) work.alt = img.alt;
+  work.aspect = getTileAspect(tileEl);
+  return work;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+/** Client, year and credits ("Role: Name" per line) as label / value pairs. */
+function factsHTML(work) {
+  const pairs = [];
+  if (work.client) pairs.push(["Cliente", work.client]);
+  if (work.year) pairs.push(["Año", work.year]);
+  String(work.credits || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .forEach((line) => {
+      const cut = line.indexOf(":");
+      if (cut > 0) pairs.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()]);
+      else pairs.push(["", line]);
+    });
+  return pairs
+    .map(
+      ([label, value]) =>
+        `<div class="detail__fact">${label ? `<dt>${escapeHtml(label)}</dt>` : ""}<dd>${escapeHtml(value)}</dd></div>`
+    )
+    .join("");
+}
+
+function parts(el = detailEl) {
+  return {
+    el,
+    stage: el.querySelector(".detail__stage"),
+    media: el.querySelector(".detail__media"),
+    poster: el.querySelector(".detail__poster"),
+    player: el.querySelector(".detail__player"),
+    head: el.querySelector(".detail__head"),
+    foot: el.querySelector(".detail__foot"),
+    titleEl: el.querySelector(".detail__title"),
+    metaEl: el.querySelector(".detail__meta"),
+    descEl: el.querySelector(".detail__desc"),
+    factsEl: el.querySelector(".detail__facts"),
+    stillsEl: el.querySelector(".detail__stills"),
+    linkEl: el.querySelector(".detail__link"),
+    spacer: el.querySelector(".detail__media-spacer"),
+    backdrop: el.querySelector(".detail__backdrop"),
+    closeBtn: el.querySelector(".detail__close"),
+    navEl: el.querySelector(".detail__nav"),
+    countEl: el.querySelector(".detail__count"),
+  };
+}
+
+/** Everything that fades as one when the detail opens, closes or changes work. */
+function chromeOf(p) {
+  return {
+    above: [p.titleEl, p.metaEl],
+    below: [p.descEl, p.factsEl, p.stillsEl, p.linkEl],
+  };
+}
+
+function navIndex(work = currentWork) {
+  return work ? navList.findIndex((w) => w.id === work.id) : -1;
+}
+
+/** Fill the detail with a work: texts, cover, player, frames strip, counter. */
+function renderWork(work) {
+  const p = parts();
+  currentWork = work;
+
+  p.poster.src = work.poster || "";
+  p.poster.alt = work.alt || "";
+  p.player.innerHTML = "";
+
+  /* Own file → own player. No file yet → the cover stays as the hero. */
+  if (work.video) {
+    createVideoPlayer(p.player, work.video, work.name || work.meta || "Recreo", p.poster);
+  } else {
+    destroyPlayer();
+  }
+  p.el.classList.toggle("detail--no-video", !work.video);
+
+  p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
+  p.metaEl.textContent = work.meta;
+
+  /* Only what the work really has: no stock description */
+  p.descEl.textContent = work.caption;
+  p.descEl.hidden = !work.caption;
+  const facts = factsHTML(work);
+  p.factsEl.innerHTML = facts;
+  p.factsEl.hidden = !facts;
+
+  const external = work.igUrl || work.url;
+  p.linkEl.hidden = !external;
+  if (external) {
+    p.linkEl.href = external;
+    p.linkEl.textContent = work.igUrl ? "Ver en Instagram" : "Ver proyecto";
+  } else {
+    p.linkEl.removeAttribute("href");
+    p.linkEl.textContent = "";
+  }
+
+  p.stillsEl.innerHTML = "";
+  p.stillsEl.hidden = !work.video;
+  p.stillsEl.style.setProperty("--still-ar", String(work.aspect));
+  scheduleStills(work);
+
+  const index = navIndex(work);
+  const many = index >= 0 && navList.length > 1;
+  p.navEl.hidden = !many;
+  if (many) {
+    const pad = (n) => String(n).padStart(2, "0");
+    p.countEl.textContent = `(${pad(index + 1)} / ${pad(navList.length)})`;
+  }
+
+  if (p.spacer) p.spacer.style.aspectRatio = `${work.aspect}`;
+}
+
+/**
+ * Place the stage for a work. The foot is measured once it is filled, so a
+ * work with frames or credits gets the room it needs and the film gives a
+ * little; a work with nothing under it keeps the film as large as before.
+ */
+function layoutFor(work) {
+  const { stage, head, foot } = parts();
+  const place = (m) => {
+    /* The stage's own flow must match the numbers the media box is placed with */
+    head.style.minHeight = `${m.headReserve}px`;
+    gsap.set(stage, {
+      position: "fixed",
+      top: m.stage.top,
+      left: m.stage.left,
+      width: m.stage.width,
+      gap: `${m.stageGap}px`,
+      zIndex: 91,
+    });
+  };
+
+  let metrics = layoutMetrics(work.aspect);
+  place(metrics);
+  const need = Math.ceil(foot.offsetHeight);
+  if (need > metrics.footReserve + 1) {
+    metrics = layoutMetrics(work.aspect, need);
+    place(metrics);
+  }
+  return metrics;
+}
+
+/* ---------- Frames strip: four moments of the film, each one a way in ---------- */
+
+function once(target, type, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("timeout"));
+    }, timeoutMs);
+    const ok = () => {
+      cleanup();
+      resolve();
+    };
+    const fail = () => {
+      cleanup();
+      reject(new Error("media error"));
+    };
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      target.removeEventListener(type, ok);
+      target.removeEventListener("error", fail);
+    };
+    target.addEventListener(type, ok, { once: true });
+    target.addEventListener("error", fail, { once: true });
+  });
+}
+
+function scheduleStills(work) {
+  const token = ++stillsToken;
+  if (!work.video) return;
+  /* After the film itself has had a moment to start loading */
+  window.setTimeout(() => {
+    if (token === stillsToken && isOpen && !isClosing) buildStills(work, token);
+  }, 1100);
+}
+
+async function buildStills(work, token) {
+  const host = detailEl?.querySelector(".detail__stills");
+  if (!host) return;
+
+  const probe = document.createElement("video");
+  probe.muted = true;
+  probe.playsInline = true;
+  probe.preload = "auto";
+  probe.src = work.video;
+
+  try {
+    if (probe.readyState < 1) await once(probe, "loadedmetadata", 10_000);
+    const duration = probe.duration;
+    if (!Number.isFinite(duration) || duration < 2 || !probe.videoWidth) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const height = Math.round((host.clientHeight || 56) * dpr);
+    const width = Math.round(height * (probe.videoWidth / probe.videoHeight));
+
+    for (let i = 0; i < STILL_COUNT; i += 1) {
+      if (token !== stillsToken) return;
+      const t = (duration * (i + 0.5)) / STILL_COUNT;
+      probe.currentTime = t;
+      await once(probe, "seeked", 10_000);
+      if (token !== stillsToken) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "detail__still";
+      btn.dataset.time = t.toFixed(2);
+      btn.dataset.cursor = "Play";
+      btn.setAttribute("aria-label", `Ir al minuto ${formatTime(t)}`);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d")?.drawImage(probe, 0, 0, width, height);
+      btn.appendChild(canvas);
+      host.appendChild(btn);
+      bindCursorTargets(host);
+      if (!isReduced()) {
+        gsap.from(btn, { autoAlpha: 0, y: 6, duration: 0.45, ease: EASE.out });
+      }
+    }
+  } catch {
+    /* No frames: the strip just stays empty */
+  } finally {
+    probe.removeAttribute("src");
+    probe.load();
+  }
+}
+
+function playFrom(seconds) {
+  const video = detailEl?.querySelector(".detail__player-video");
+  if (!video || !Number.isFinite(seconds)) return;
+  video.currentTime = seconds;
+  video.play().catch(() => {});
+}
+
+/* ---------- Prev / Next: another work without leaving the detail ---------- */
+
+/** On the home grid: the tile of a work nearest the middle of the view. */
+export function nearestGridTile(workId) {
+  let best = null;
+  let bestDist = Infinity;
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  document.querySelectorAll(".patio__plane .tile").forEach((tile) => {
+    if (tile.dataset.workId !== String(workId)) return;
+    const r = tile.getBoundingClientRect();
+    const dist = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = tile;
+    }
+  });
+  return best;
+}
+
+/** Where the film will fly back to when the detail closes now follows the work. */
+function retarget(work) {
+  if (changeCb) {
+    changeCb(work);
+    return;
+  }
+  const tile = nearestGridTile(work.id);
+  if (!tile || tile === openTile) return;
+  showSourceTile(openTile);
+  hideSourceTile(tile);
+  openTile = tile;
+  onOpenCb?.(tile);
+}
+
+function step(dir) {
+  if (!isOpen || isClosing) return;
+  /* Pressed again before the last change settled: finish that one and move on */
+  if (switchTween) {
+    switchTween.progress(1);
+    switchTween = null;
+  }
+  const index = navIndex();
+  const n = navList.length;
+  if (index < 0 || n < 2) return;
+  const next = navList[(((index + dir) % n) + n) % n];
+
+  /* Still arriving: let the film land first */
+  if (activeTween) activeTween.progress(1);
+  tileTransition.hide();
+
+  const p = parts();
+  const { above, below } = chromeOf(p);
+  const swap = () => {
+    renderWork(next);
+    const metrics = layoutFor(next);
+    gsap.set(p.media, { ...metrics.media });
+    gsap.set(p.poster, { autoAlpha: 1 });
+    gsap.set(p.player, { autoAlpha: 1 });
+    retarget(next);
+    window.dispatchEvent(
+      new CustomEvent("recreo:detail-change", { detail: { id: next.id } })
+    );
+  };
+
+  if (isReduced()) {
+    swap();
+    queuePlayerReveal(p.poster);
+    return;
+  }
+
+  const shift = Math.min(64, window.innerWidth * 0.06) * dir;
+  switchTween = gsap.timeline({
+    onComplete: () => {
+      switchTween = null;
+    },
+  });
+  switchTween
+    .to(above, { autoAlpha: 0, y: -10, duration: 0.2, ease: EASE.in }, 0)
+    .to(below, { autoAlpha: 0, y: 10, duration: 0.2, ease: EASE.in }, 0)
+    .to(p.media, { autoAlpha: 0, x: -shift, duration: 0.24, ease: "power2.in" }, 0)
+    .add(() => {
+      swap();
+      gsap.set(p.media, { x: shift });
+    })
+    .to(p.media, { autoAlpha: 1, x: 0, duration: 0.55, ease: EASE.out, clearProps: "x" })
+    .to(above, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: EASE.out }, "<0.06")
+    .to(below, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: EASE.out }, "<0.06")
+    .add(() => queuePlayerReveal(p.poster), "<0.2");
+}
+
 function buildDetail() {
   if (detailEl?.querySelector(".detail__stage")) return detailEl;
   if (detailEl) {
@@ -541,14 +936,25 @@ function buildDetail() {
       </header>
       <div class="detail__media-spacer" aria-hidden="true"></div>
       <footer class="detail__foot">
-        <p class="detail__desc">Proyecto del archivo Recreo. Dirección, producción y postproducción audiovisual.</p>
-        <a class="detail__link" target="_blank" rel="noopener" hidden></a>
+        <div class="detail__text">
+          <p class="detail__desc" hidden></p>
+          <dl class="detail__facts" hidden></dl>
+        </div>
+        <div class="detail__side">
+          <div class="detail__stills" role="group" aria-label="Momentos del vídeo" hidden></div>
+          <a class="detail__link" target="_blank" rel="noopener" hidden></a>
+        </div>
       </footer>
       <div class="detail__media">
         <img class="detail__poster" alt="" />
         <div class="detail__player"></div>
       </div>
     </div>
+    <nav class="detail__nav" aria-label="Otros trabajos" hidden>
+      <button class="detail__step detail__step--prev" type="button" aria-label="Trabajo anterior" data-cursor="Prev" data-detail-prev>Prev</button>
+      <p class="detail__count" aria-live="polite"></p>
+      <button class="detail__step detail__step--next" type="button" aria-label="Trabajo siguiente" data-cursor="Next" data-detail-next>Next</button>
+    </nav>
     <button class="detail__close" type="button" aria-label="Cerrar" data-cursor="Cerrar" data-detail-close>
       <svg viewBox="0 0 24 24" aria-hidden="true" class="detail__close-icon">
         <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"/>
@@ -559,32 +965,64 @@ function buildDetail() {
   bindCursorTargets(detailEl);
 
   detailEl.addEventListener("click", (e) => {
-    if (e.target.closest("[data-detail-close]")) closeDetail();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+    if (!(e.target instanceof Element)) return;
+    const still = e.target.closest(".detail__still");
+    if (still) {
+      playFrom(Number(still.dataset.time));
       return;
     }
-    closeDetail();
+    if (e.target.closest("[data-detail-prev]")) step(-1);
+    else if (e.target.closest("[data-detail-next]")) step(1);
+    else if (e.target.closest("[data-detail-close]")) closeDetail();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (!isOpen) return;
+    if (e.key === "Escape") {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+        return;
+      }
+      closeDetail();
+      return;
+    }
+    if (document.fullscreenElement) return;
+    /* Up / down walk through the works (left / right belong to the player when there is one) */
+    const sideways = !currentWork?.video;
+    if (e.key === "ArrowDown" || e.key === "PageDown" || (sideways && e.key === "ArrowRight")) {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === "ArrowUp" || e.key === "PageUp" || (sideways && e.key === "ArrowLeft")) {
+      e.preventDefault();
+      step(-1);
+    }
   });
 
   return detailEl;
 }
 
-function layoutMetrics(aspect = 16 / 9) {
+/**
+ * @param {number} [aspect]
+ * @param {number} [footNeed] height the foot's content needs (px), when measured
+ */
+function layoutMetrics(aspect = 16 / 9, footNeed = 0) {
   const gutter =
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 32;
   const isMobile = window.innerWidth < 800;
   const headReserve = isMobile ? 68 : 52;
-  const footReserve = isMobile ? 96 : 68;
+  const footBase = isMobile ? 96 : 68;
+  /* Room the foot may take from the film, at most */
+  const footReserve = Math.min(
+    Math.max(footBase, footNeed),
+    Math.max(footBase, window.innerHeight * (isMobile ? 0.3 : 0.26))
+  );
+  /* Small screens: Prev / Next sit in a dock along the bottom edge */
+  const dockReserve = isMobile ? 44 : 0;
   const stageGap = isMobile ? 12 : 14;
   const vPad = gutter * 0.75;
   const ratio = gsap.utils.clamp(0.45, 2.4, aspect || 16 / 9);
 
   const availW = window.innerWidth - gutter * 2;
-  const availH = window.innerHeight - vPad * 2;
+  const availH = window.innerHeight - vPad * 2 - dockReserve;
   const maxMediaH = availH - headReserve - footReserve - stageGap * 2;
   const maxMediaW = Math.min(window.innerWidth * (isMobile ? 0.94 : 0.72), availW);
 
@@ -605,12 +1043,15 @@ function layoutMetrics(aspect = 16 / 9) {
   }
 
   const totalStageH = headReserve + stageGap + height + stageGap + footReserve;
-  const stageTop = (window.innerHeight - totalStageH) / 2;
+  const stageTop = (window.innerHeight - dockReserve - totalStageH) / 2;
   const stageLeft = (window.innerWidth - width) / 2;
   const mediaTop = stageTop + headReserve + stageGap;
 
   return {
     aspect: ratio,
+    headReserve,
+    footReserve,
+    stageGap,
     stage: { top: stageTop, left: stageLeft, width },
     media: {
       top: mediaTop,
@@ -636,166 +1077,84 @@ function getTileAspect(tileEl) {
   return 16 / 9;
 }
 
-export function openDetail(tileEl) {
+/**
+ * @param {HTMLElement} tileEl the tile the film flies out of (and back into)
+ * @param {object} [opts]
+ * @param {object[]} [opts.list] catalog entries Prev / Next walk through (default: every work)
+ * @param {(work: { id: string }) => void} [opts.onChange] called when Prev / Next shows
+ *   another work, for an opener that moves its own source tile (the Works wheel)
+ */
+export function openDetail(tileEl, { list, onChange } = {}) {
   if (isOpen || !tileEl) return;
 
   const el = buildDetail();
-  const sourceRect = getTileRect(tileEl);
-  const img =
-    tileEl.querySelector(".tile__media img.is-active") ||
-    tileEl.querySelector(".tile__media img");
-  const video = tileEl.querySelector(".tile__media video");
-  const name =
-    tileEl.dataset.name ??
-    tileEl.querySelector(".tile__name")?.textContent ??
-    "";
-  const meta =
-    tileEl.dataset.meta ??
-    tileEl.querySelector(".tile__meta")?.textContent ??
-    "";
-  const videoSrc = tileEl.dataset.video;
-  const igUrl = tileEl.dataset.instagramUrl;
-  const externalUrl = igUrl || tileEl.dataset.url || "";
-  const aspect = getTileAspect(tileEl);
-
-  const stage = el.querySelector(".detail__stage");
-  const media = el.querySelector(".detail__media");
-  const poster = el.querySelector(".detail__poster");
-  const player = el.querySelector(".detail__player");
-  const head = el.querySelector(".detail__head");
-  const foot = el.querySelector(".detail__foot");
-  const titleEl = el.querySelector(".detail__title");
-  const metaEl = el.querySelector(".detail__meta");
-  const descEl = el.querySelector(".detail__desc");
-  const linkEl = el.querySelector(".detail__link");
-  const spacer = el.querySelector(".detail__media-spacer");
-  const backdrop = el.querySelector(".detail__backdrop");
-  const closeBtn = el.querySelector(".detail__close");
-
-  poster.src = video?.poster || img?.src || "";
-  poster.alt = img?.alt ?? "";
-  player.innerHTML = "";
-
-  /* Own file → own player. No file yet → the cover stays as the hero. */
-  if (videoSrc) {
-    createVideoPlayer(player, videoSrc, name || meta || "Recreo", poster);
-  } else {
-    destroyPlayer();
-  }
-  el.classList.toggle("detail--no-video", !videoSrc);
-
-  titleEl.textContent = name || (igUrl && videoSrc ? "Reel" : "");
-  metaEl.textContent = meta;
-  if (tileEl.dataset.caption) {
-    descEl.textContent = tileEl.dataset.caption;
-  } else {
-    descEl.textContent =
-      "Proyecto del archivo Recreo. Dirección, producción y postproducción audiovisual.";
-  }
-  linkEl.hidden = !externalUrl;
-  if (externalUrl) {
-    linkEl.href = externalUrl;
-    linkEl.textContent = igUrl ? "Ver en Instagram" : "Ver proyecto";
-  } else {
-    linkEl.removeAttribute("href");
-    linkEl.textContent = "";
-  }
-
-  if (spacer) spacer.style.aspectRatio = `${aspect}`;
-
-  const metrics = layoutMetrics(aspect);
-  const dest = flyerDest(tileEl, sourceRect, aspect);
-  lastFlyerDest = dest;
-  const { stage: stageDest } = metrics;
+  const p = parts(el);
+  const { stage, media, poster, player, head, foot, backdrop, closeBtn, navEl } = p;
+  const { above, below } = chromeOf(p);
   const reduced = isReduced();
 
   killActive();
-  gsap.killTweensOf([
-    el,
-    stage,
-    media,
-    head,
-    foot,
-    titleEl,
-    metaEl,
-    descEl,
-    linkEl,
-    poster,
-    backdrop,
-    closeBtn,
-    player,
-  ]);
+  switchTween?.kill();
+  switchTween = null;
+  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below]);
 
-  const sourceBox = rectToBox(sourceRect);
-  const useFlip = !tileTransition.isTransitionEnabled() && !reduced;
-  let flipState = null;
-  if (tileTransition.isTransitionEnabled()) {
-    tileTransition.showTileAt(tileEl, sourceBox);
-  } else if (useFlip) {
-    // DOM Flip morph when WebGL flyer is off (still animates when motion allowed)
-    gsap.set(media, {
-      position: "fixed",
-      top: sourceMediaTop(sourceBox, tileEl),
-      left: getMediaRect(tileEl).left,
-      width: getMediaRect(tileEl).width,
-      height: getMediaRect(tileEl).height,
-      autoAlpha: 1,
-      zIndex: 92,
-      force3D: true,
-    });
-    flipState = Flip.getState(media);
-  }
+  navList = (Array.isArray(list) ? list : getCatalog()).filter(isOpenable).map(workFromProject);
+  changeCb = typeof onChange === "function" ? onChange : null;
+
+  const work = workFromTile(tileEl);
+  /* Set before the work is rendered: its frames strip only loads for an open detail */
+  isOpen = true;
+  isClosing = false;
+  openTile = tileEl;
+
+  gsap.set(el, { autoAlpha: 1, visibility: "visible" });
+  renderWork(work);
+  const metrics = layoutFor(work);
+  const mediaDest = metrics.media;
 
   gsap.set(poster, { autoAlpha: 1 });
   gsap.set(player, { autoAlpha: 1 });
-  gsap.set(el, { autoAlpha: 1, visibility: "visible" });
-  gsap.set(stage, {
+  gsap.set(media, {
     position: "fixed",
-    top: stageDest.top,
-    left: stageDest.left,
-    width: stageDest.width,
-    zIndex: 91,
+    ...mediaDest,
+    autoAlpha: 0,
+    x: 0,
+    zIndex: 92,
+    force3D: true,
   });
-  if (!flipState) {
-    gsap.set(media, {
-      position: "fixed",
-      ...dest.mediaDest,
-      autoAlpha: 0,
-      zIndex: 92,
-      force3D: true,
-    });
-  } else {
-    gsap.set(media, { ...dest.mediaDest, autoAlpha: 1 });
-  }
 
-  const chromeBits = gsap.utils.toArray([titleEl, metaEl, descEl, linkEl, closeBtn]);
+  /* The tile as the grid draws it right now (tilted, foreshortened): the flyer
+     starts exactly there and lands exactly on the media box as it was laid out. */
+  const landBox = rectToBox(media.getBoundingClientRect());
+  const sourceQuad = reduced ? null : tileTransition.measureTile(tileEl);
+  const flying = sourceQuad
+    ? tileTransition.mount(tileEl, landBox, sourceQuad)
+    : false;
+
   gsap.set([head, foot], { autoAlpha: 1 });
-  gsap.set(titleEl, { autoAlpha: 0, y: -18 });
-  gsap.set(metaEl, { autoAlpha: 0, y: -10 });
-  gsap.set(descEl, { autoAlpha: 0, y: 14 });
-  gsap.set(linkEl, { autoAlpha: 0, y: 10 });
+  gsap.set(above, { autoAlpha: 0, y: -14 });
+  gsap.set(below, { autoAlpha: 0, y: 12 });
+  gsap.set(navEl, { autoAlpha: 0 });
   gsap.set(backdrop, { autoAlpha: 0 });
   gsap.set(closeBtn, { autoAlpha: 0, scale: 0.88, rotation: 0 });
 
   hideSourceTile(tileEl);
 
-  isOpen = true;
-  isClosing = false;
-  openTile = tileEl;
   el.classList.add("is-open");
   document.body.classList.add("detail-open");
   onOpenCb?.(tileEl);
+  window.dispatchEvent(
+    new CustomEvent("recreo:detail-open", { detail: { id: work.id } })
+  );
 
   if (reduced) {
     gsap.set(backdrop, { autoAlpha: 1 });
-    gsap.set(media, { ...dest.mediaDest, autoAlpha: 1 });
-    gsap.set(chromeBits, { autoAlpha: 1, y: 0, scale: 1, rotation: 0 });
+    gsap.set(media, { ...mediaDest, autoAlpha: 1 });
+    gsap.set([...above, ...below, closeBtn, navEl], { autoAlpha: 1, y: 0, scale: 1, rotation: 0 });
     tileTransition.hide();
     queuePlayerReveal(poster);
     return;
   }
-
-  const landAt = DUR.open - DUR.landFade;
 
   activeTween = gsap.timeline({
     defaults: { ease: EASE.out },
@@ -805,96 +1164,68 @@ export function openDetail(tileEl) {
   });
 
   activeTween.addLabel("open", 0);
-  activeTween.to(backdrop, { autoAlpha: 1, duration: DUR.backdropOpen }, "open");
+  /* The grid goes dark as the tile lifts off it */
+  activeTween.to(
+    backdrop,
+    { autoAlpha: 1, duration: DUR.backdropOpen, ease: EASE.soft },
+    "open"
+  );
 
-  const flyTween = tileTransition.flyTo(sourceBox, dest, {
-    duration: DUR.open,
-    ease: "out",
-  });
+  const flyTween = flying
+    ? tileTransition.fly({
+        from: sourceQuad,
+        to: tileTransition.rectQuad(landBox),
+        detailRadius: parseFloat(mediaDest.borderRadius) || 0,
+        duration: DUR.open,
+        ease: tileTransition.EASE_LIFT,
+      })
+    : null;
   if (flyTween) activeTween.add(flyTween, "open");
 
-  if (flipState) {
-    activeTween.add(
-      Flip.from(flipState, {
-        duration: DUR.open,
-        ease: EASE.out,
-        absolute: true,
-        scale: true,
-      }),
-      "open"
-    );
-  }
-
   activeTween
-    .addLabel("chrome", 0.36)
-    .add(() => tileTransition.hideTileInfo(), "chrome")
-    .to(titleEl, { autoAlpha: 1, y: 0, duration: DUR.ui }, "chrome")
+    .addLabel("chrome", 0.4)
+    .to(above, { autoAlpha: 1, y: 0, duration: DUR.ui, stagger: DUR.chromeStagger }, "chrome")
     .to(
-      metaEl,
-      { autoAlpha: 1, y: 0, duration: DUR.ui * 0.9 },
-      `chrome+=${DUR.chromeStagger}`
-    )
-    .to(
-      descEl,
-      { autoAlpha: 1, y: 0, duration: DUR.ui },
+      below,
+      { autoAlpha: 1, y: 0, duration: DUR.ui, stagger: DUR.chromeStagger },
       `chrome+=${DUR.chromeStagger * 2}`
-    )
-    .to(
-      linkEl,
-      { autoAlpha: 1, y: 0, duration: DUR.ui * 0.85 },
-      `chrome+=${DUR.chromeStagger * 2.5}`
     )
     .to(
       closeBtn,
       { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.55 },
       `chrome+=${DUR.chromeStagger * 3}`
     )
-    .addLabel("land", landAt)
-    .to(media, { autoAlpha: 1, duration: DUR.landFade, ease: EASE.soft }, "land")
-    .add(tileTransition.fadeOut({ duration: DUR.landFade, ease: "in" }), "land")
+    .to(navEl, { autoAlpha: 1, duration: 0.55 }, `chrome+=${DUR.chromeStagger * 4}`)
+    /* Landed: the real media box is already underneath when the flyer lets go */
+    .addLabel("land", DUR.open)
+    .set(media, { autoAlpha: 1 }, "land")
+    .add(() => {
+      tileTransition.fadeOut({ duration: DUR.landFade });
+    }, "land")
     .add(() => queuePlayerReveal(poster), PLAYER_REVEAL_AT);
-}
-
-function sourceMediaTop(sourceBox, tileEl) {
-  return getMediaRect(tileEl).top;
 }
 
 export function closeDetail() {
   if (!isOpen || isClosing || !openTile || !detailEl) return;
 
+  /* Mid-change to another work: settle on it first */
+  if (switchTween) {
+    switchTween.progress(1);
+    switchTween = null;
+  }
+
   const el = detailEl;
   const tile = openTile;
-  const stage = el.querySelector(".detail__stage");
-  const media = el.querySelector(".detail__media");
-  const head = el.querySelector(".detail__head");
-  const foot = el.querySelector(".detail__foot");
-  const titleEl = el.querySelector(".detail__title");
-  const metaEl = el.querySelector(".detail__meta");
-  const descEl = el.querySelector(".detail__desc");
-  const linkEl = el.querySelector(".detail__link");
-  const poster = el.querySelector(".detail__poster");
-  const player = el.querySelector(".detail__player");
-  const backdrop = el.querySelector(".detail__backdrop");
-  const closeBtn = el.querySelector(".detail__close");
+  const p = parts(el);
+  const { stage, media, head, foot, poster, player, backdrop, closeBtn, navEl } = p;
+  const { above, below } = chromeOf(p);
   const reduced = isReduced();
 
   isClosing = true;
+  stillsToken += 1;
   killActive();
-  gsap.killTweensOf([
-    el,
-    stage,
-    media,
-    head,
-    foot,
-    titleEl,
-    metaEl,
-    descEl,
-    linkEl,
-    poster,
-    backdrop,
-    closeBtn,
-    player,
-  ]);
+  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below]);
+  window.dispatchEvent(new CustomEvent("recreo:detail-close"));
 
   const finishClose = () => {
     destroyPlayer();
@@ -909,31 +1240,27 @@ export function closeDetail() {
     document.body.classList.remove("detail-open");
     showSourceTile(tile);
     openTile = null;
-    lastFlyerDest = null;
     activeTween = null;
+    currentWork = null;
+    changeCb = null;
     onCloseCb?.();
   };
 
-  const runClose = (targetRect) => {
+  const runClose = () => {
     if (reduced) {
       showSourceTile(tile);
       finishClose();
       return;
     }
 
-    const aspect = getTileAspect(tile);
-    const dest = lastFlyerDest ?? flyerDest(tile, targetRect, aspect);
-    const destBox = {
-      top: dest.top,
-      left: dest.left,
-      width: dest.width,
-      height: dest.height,
-    };
-    const targetBox = rectToBox(targetRect);
-
-    if (tileTransition.isTransitionEnabled()) {
-      tileTransition.showTileAt(tile, destBox);
-    }
+    /* From where the media box really is, back onto the tile as the grid
+       draws it — measured every frame, the grid may still be settling. */
+    const mediaBox = rectToBox(media.getBoundingClientRect());
+    const flying = tileTransition.mount(
+      tile,
+      mediaBox,
+      tileTransition.rectQuad(mediaBox)
+    );
 
     gsap.set(media, { autoAlpha: 0 });
     gsap.set(poster, { autoAlpha: 1 });
@@ -945,55 +1272,45 @@ export function closeDetail() {
 
     activeTween
       .addLabel("dismiss", 0)
-      .to(
-        [titleEl, metaEl],
-        {
-          autoAlpha: 0,
-          y: -12,
-          duration: 0.34,
-          stagger: 0.04,
-          ease: EASE.in,
-        },
-        "dismiss"
-      )
-      .to(
-        [descEl, linkEl],
-        {
-          autoAlpha: 0,
-          y: 12,
-          duration: 0.34,
-          stagger: 0.04,
-          ease: EASE.in,
-        },
-        "dismiss"
-      )
-      .to(closeBtn, { autoAlpha: 0, scale: 0.9, rotation: -8, duration: 0.28 }, "dismiss")
-      .to(player, { autoAlpha: 0, duration: 0.28, ease: EASE.in }, "dismiss")
-      .add(() => destroyPlayer(), 0.28)
+      .to(above, { autoAlpha: 0, y: -12, duration: 0.3, stagger: 0.04, ease: EASE.in }, "dismiss")
+      .to(below, { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.03, ease: EASE.in }, "dismiss")
+      .to(navEl, { autoAlpha: 0, duration: 0.2 }, "dismiss")
+      .to(closeBtn, { autoAlpha: 0, scale: 0.9, rotation: -8, duration: 0.26 }, "dismiss")
+      .to(player, { autoAlpha: 0, duration: 0.2, ease: EASE.in }, "dismiss")
+      .add(() => destroyPlayer(), 0.26)
       .to(
         backdrop,
-        { autoAlpha: 0, duration: DUR.backdropClose, ease: EASE.out },
-        0.12
+        { autoAlpha: 0, duration: DUR.backdropClose, ease: EASE.inOut },
+        0.1
       );
 
-    const flyBack = tileTransition.flyTo(destBox, targetBox, {
-      duration: DUR.close,
-      ease: "out",
-    });
-    if (flyBack) activeTween.add(flyBack, 0.16);
+    const flyBack = flying
+      ? tileTransition.fly({
+          from: tileTransition.rectQuad(mediaBox),
+          to: () => tileTransition.measureTile(tile),
+          toTile: true,
+          detailRadius: parseFloat(getComputedStyle(media).borderRadius) || 0,
+          duration: DUR.close,
+          ease: tileTransition.EASE_RETURN,
+        })
+      : null;
+    if (flyBack) activeTween.add(flyBack, 0.08);
 
+    /* Landed on the grid: the tile's own picture is back before the flyer goes */
     activeTween
-      .add(() => showSourceTile(tile), `-=${DUR.landFade + 0.04}`)
-      .add(
-        tileTransition.fadeOut({ duration: DUR.landFade, ease: "in" }),
-        `-=${DUR.landFade}`
-      );
+      .add(() => showSourceTile(tile))
+      .to({}, { duration: 0.05 });
   };
 
   requestAnimationFrame(() => {
     if (!openTile) return;
-    runClose(getTileRect(openTile));
+    runClose();
   });
+}
+
+/** Id of the work on show (null when the detail is closed or closing). */
+export function currentWorkId() {
+  return isOpen && !isClosing && currentWork ? currentWork.id : null;
 }
 
 export function isDetailOpen() {

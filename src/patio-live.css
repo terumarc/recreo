@@ -1,0 +1,22 @@
+/* Live tiles — the film of the tile being pointed at plays over its cover
+   (logic in patio.js). */
+.tile__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-out);
+}
+
+.tile__video.is-ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile__video {
+    transition: none;
+  }
+}

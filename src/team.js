@@ -2,6 +2,7 @@ import "./team.css";
 import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
 import { createLockupCarousel } from "./lockup.js";
+import { openContact } from "./contact.js";
 import {
   HANDOVER_IN_AT,
   HANDOVER_OUT_S,
@@ -31,7 +32,11 @@ const pad = (n) => String(n).padStart(2, "0");
  * Team — THE [ carousel ] TEAM.
  * Cards live in index.html (#team .lockup-card); add or remove <li>s there and
  * the count, counter and autoplay follow. The carousel itself is the shared
- * lockup component (lockup.js / lockup.css), also used by Works.
+ * lockup component (lockup.js / lockup.css).
+ *
+ * Each card is a stamp that turns over on click (or Enter / Space) to show its
+ * back: name, role, an optional line and a link to Contact. Dragging, the
+ * arrow keys and Prev / Next change person.
  */
 export function initTeam() {
   teamEl = document.querySelector("#team");
@@ -43,8 +48,10 @@ export function initTeam() {
 
   carousel = createLockupCarousel(carouselEl, {
     autoplaySeconds: AUTOPLAY_S,
-    clickAdvances: true,
+    clickAdvances: false,
     onChange: (index) => {
+      /* A new person always arrives face up (and the carousel moves again) */
+      if (unflip() && isOpen) carousel?.start();
       if (!counterEl) return;
       const total = carouselEl.querySelectorAll("[data-lockup-slide]").length;
       counterEl.textContent = `(${pad(index + 1)} / ${pad(total)})`;
@@ -56,6 +63,22 @@ export function initTeam() {
   if (countEl) countEl.textContent = String(carousel.slides.length);
 
   bindCursorTargets(teamEl);
+
+  /* A click turns the stamp over (a drag never gets here: the carousel swallows its click) */
+  carouselEl.addEventListener("click", (e) => {
+    if (e.target instanceof Element && e.target.closest("[data-team-contact]")) {
+      closeTeam();
+      openContact();
+      return;
+    }
+    toggleFlip();
+  });
+  carouselEl.addEventListener("keydown", (e) => {
+    if (e.target !== carouselEl) return;
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    toggleFlip();
+  });
 
   teamEl.querySelectorAll("[data-team-close]").forEach((el) => {
     el.addEventListener("click", () => closeTeam());
@@ -74,6 +97,34 @@ export function initTeam() {
     else if (e.key === "ArrowRight") carousel.step(1);
     else if (e.key === "ArrowLeft") carousel.step(-1);
   });
+}
+
+/* ---------- Stamps that turn over ---------- */
+
+function setFlipped(card, flipped) {
+  card.classList.toggle("is-flipped", flipped);
+  const back = card.querySelector(".stamp__face--back");
+  back?.setAttribute("aria-hidden", flipped ? "false" : "true");
+  card.querySelectorAll(".stamp__link").forEach((link) => {
+    link.tabIndex = flipped ? 0 : -1;
+  });
+}
+
+/** Turn every stamp face up. Returns whether any was turned over. */
+function unflip() {
+  const flipped = teamEl?.querySelectorAll(".lockup-card.is-flipped") ?? [];
+  flipped.forEach((card) => setFlipped(card, false));
+  return flipped.length > 0;
+}
+
+function toggleFlip() {
+  const card = carousel?.slides[carousel.index];
+  if (!card || !card.querySelector(".stamp")) return;
+  const flipped = !card.classList.contains("is-flipped");
+  setFlipped(card, flipped);
+  /* A stamp being read stays put */
+  if (flipped) carousel.stop();
+  else if (isOpen) carousel.start();
 }
 
 export function isTeamOpen() {
@@ -183,6 +234,7 @@ export function closeTeam({ swap = false } = {}) {
 
   const finish = () => {
     closeTween = null;
+    unflip();
     teamEl.setAttribute("hidden", "");
     teamEl.setAttribute("aria-hidden", "true");
     document.body.classList.remove("team-open");

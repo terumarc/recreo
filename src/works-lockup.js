@@ -3,6 +3,7 @@ import "./works-lockup.css";
 import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
 import { COVER_PLACEHOLDER } from "./data/cover.js";
+import { previewOf } from "./data/preview.js";
 
 /* ---------- Feel ---------- */
 
@@ -432,7 +433,12 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     video.remove();
   }
 
-  function playVideo(index) {
+  /** Phones and data-saving connections get the light clip instead of the whole film. */
+  const preferLight =
+    window.matchMedia("(max-width: 799px)").matches ||
+    Boolean(navigator.connection?.saveData);
+
+  function playVideo(index, { full = false } = {}) {
     const card = cards[index];
     if (!card?.project.video || reducedMotion) {
       stopVideo();
@@ -440,6 +446,8 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     }
     if (playing?.index === index) return;
     stopVideo();
+    const film = card.project.video;
+    const light = !full && preferLight ? previewOf(card.project) : "";
 
     const video = document.createElement("video");
     video.className = "works-card__video";
@@ -451,7 +459,7 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     video.setAttribute("webkit-playsinline", "");
     video.setAttribute("aria-hidden", "true");
     video.preload = "auto";
-    video.src = card.project.video;
+    video.src = light || film;
 
     video.addEventListener(
       "playing",
@@ -460,11 +468,13 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
       },
       { once: true }
     );
-    /* A missing file just leaves the cover showing */
+    /* No light clip after all → the film itself; no film either → the cover stays */
     video.addEventListener(
       "error",
       () => {
-        if (playing?.video === video) stopVideo();
+        if (playing?.video !== video) return;
+        stopVideo();
+        if (light && light !== film) playVideo(index, { full: true });
       },
       { once: true }
     );
@@ -599,6 +609,29 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
       pos = target;
       render();
       playVideo(active);
+    },
+    /**
+     * Bring a work to the front at once (no glide) and return its card's frame.
+     * Used while a work's detail is open on top and Prev / Next moves on: the
+     * wheel follows behind it, so the film flies back to the right card.
+     */
+    showProject(id) {
+      const index = cards.findIndex((card) => String(card.project.id) === String(id));
+      if (index < 0) return null;
+      takeOver();
+      window.clearTimeout(settleTimer);
+      settleTimer = 0;
+      const n = cards.length;
+      let delta = mod(index - mod(restK, n), n);
+      if (delta > n / 2) delta -= n;
+      restK += delta;
+      pos = target = centerOf(restK);
+      render();
+      return cards[index].frame;
+    },
+    /** The works on the wheel right now, in order. */
+    get projects() {
+      return cards.map((card) => card.project);
     },
     /** Works closed. */
     stop() {

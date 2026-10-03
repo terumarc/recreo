@@ -12,8 +12,28 @@ import { initFavicon } from "./favicon.js";
 import { initBrandWordmark } from "./brand-wordmark.js";
 import { BRAND_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
+import { initRouter, startRouter } from "./router.js";
 
-const LOADER_CYCLE_S = 5;
+/**
+ * One pass of the mark through the brand colours. Kept short on purpose: the
+ * real waiting (catalog, fonts) has already happened by the time it starts.
+ * Shorter still when the visitor has already seen it in this browser session.
+ */
+const LOADER_FIRST_S = 1.6;
+const LOADER_REPEAT_S = 0.8;
+const LOADER_SEEN_KEY = "recreo:loader-seen";
+
+function loaderSeconds() {
+  try {
+    const seen = window.sessionStorage.getItem(LOADER_SEEN_KEY);
+    window.sessionStorage.setItem(LOADER_SEEN_KEY, "1");
+    return seen ? LOADER_REPEAT_S : LOADER_FIRST_S;
+  } catch {
+    return LOADER_FIRST_S;
+  }
+}
+
+const LOADER_CYCLE_S = loaderSeconds();
 
 const CORNER_ELS = [
   ".corners__top",
@@ -41,7 +61,7 @@ function dismissLoader() {
     },
   });
 
-  /* One pass: red → blue → black → lime, ~1.25s each = 5s */
+  /* One pass: red → blue → black → lime, an equal share of the cycle each */
   for (let i = 0; i < BRAND_COLORS.length; i += 1) {
     tl.set(mark, { backgroundColor: BRAND_COLORS[i] }, i * hold);
   }
@@ -155,6 +175,7 @@ async function boot() {
   initAbout();
   initWorks();
   initTeam();
+  initRouter();
 
   /* 3D mark: loaded on its own so WebGL never holds up the page. */
   import("./logo3d.js")
@@ -182,14 +203,17 @@ async function boot() {
           clearProps: "scale,y",
         });
         initMotto();
+        startRouter();
         return;
       }
 
       const start = () => {
         const entrance = initPatio(false);
         buildIntro(entrance).play();
-        /* Start word cycle after the 5s loader + exit settle */
+        /* Start word cycle after the loader + exit settle */
         window.setTimeout(() => initMotto(), (LOADER_CYCLE_S + 0.8) * 1000);
+        /* A direct link to a screen or a work opens once the home has arrived */
+        window.setTimeout(() => startRouter(), (LOADER_CYCLE_S + 0.5) * 1000);
       };
 
       if (document.fonts?.ready) {

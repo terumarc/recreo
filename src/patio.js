@@ -8,6 +8,8 @@ import {
   orientationFromAspect,
 } from "./data/works-api.js";
 import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
+import { previewOf } from "./data/preview.js";
+import "./patio-live.css";
 
 /**
  * "El patio" — infinite draggable 3D grid (phantom.land-style).
@@ -16,6 +18,12 @@ import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
  * viewport center and curve away toward the edges (fisheye), while the
  * whole world tilts in 3D according to the pan velocity.
  */
+
+/* Live tiles: the tile under the pointer plays its film (muted) in place */
+/** How long the pointer must rest on a tile before its film starts (ms). */
+const PREVIEW_DWELL_MS = 160;
+/** The grid drifts under a still pointer, so the tile under it is re-checked every N frames. */
+const PREVIEW_CHECK_FRAMES = 8;
 
 const CAROUSEL_INTERVAL_MS = 2800;
 const CAROUSEL_FADE = 0.85;
@@ -241,6 +249,9 @@ export function buildPatio() {
     tile.dataset.workId = String(p.id ?? "");
     if (p.caption) tile.dataset.caption = p.caption;
     if (p.video) tile.dataset.video = p.video;
+    /* The grid plays the light clip when the work has one (see data/preview.js) */
+    const preview = p.video ? previewOf(p) : "";
+    if (preview) tile.dataset.preview = preview;
     if (p.source === "instagram") {
       tile.dataset.source = "instagram";
       tile.dataset.instagramUrl = p.url || "";
@@ -348,6 +359,8 @@ export function initPatio(reduced = false) {
       frozenTileEl = tileEl;
       gridPaused = true;
       patio.classList.add("patio--dimmed");
+      /* The detail has already taken the frame it flies with */
+      stopPreview(true);
     },
     onClose: () => {
       frozenTileEl = null;
@@ -457,6 +470,8 @@ export function initPatio(reduced = false) {
   const setRotX = gsap.quickSetter(world, "rotationX", "deg");
   const setRotY = gsap.quickSetter(world, "rotationY", "deg");
 
+  let frame = 0;
+
   function render() {
     // Slow diagonal drift while idle keeps the grid alive
     if (!dragging && !gridPaused && !reduced) {
@@ -521,6 +536,9 @@ export function initPatio(reduced = false) {
     zoom += (zoomTarget - zoom) * 0.12;
     dragScale += (dragScaleTarget - dragScale) * 0.1;
     applyZoomScale(zoom * dragScale);
+
+    frame += 1;
+    if (frame % PREVIEW_CHECK_FRAMES === 0) checkPreview();
   }
   gsap.ticker.add(render);
 
@@ -567,6 +585,158 @@ export function initPatio(reduced = false) {
     }
     return best;
   }
+
+  /* ---- live tiles: the one under the pointer plays its film, muted ----
+     With a mouse it is the tile being pointed at; on touch screens, the tile
+     nearest the middle of the view. One film at a time. */
+  const canHover = window.matchMedia("(hover: hover)").matches;
+  const saveData = Boolean(navigator.connection?.saveData);
+  const pointer = { x: -1, y: -1, over: false };
+  /** @type {{ tile: HTMLElement, video: HTMLVideoElement } | null} */
+  let preview = null;
+  let previewWanted = null;
+  let previewTimer = 0;
+
+  function stopPreview(now = false) {
+    window.clearTimeout(previewTimer);
+    previewWanted = null;
+    if (!preview) return;
+    const { video } = preview;
+    preview = null;
+    const remove = () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.remove();
+    };
+    if (now) {
+      remove();
+      return;
+    }
+    /* Let the cover come back through before the film is taken away */
+    video.classList.remove("is-ready");
+    window.setTimeout(remove, 320);
+  }
+
+  function startPreview(tileEl, { full = false } = {}) {
+    const film = tileEl.dataset.video;
+    const light = full ? "" : tileEl.dataset.preview;
+    const src = light || film;
+    const media = tileEl.querySelector(".tile__media");
+    if (!src || !media) return;
+    stopPreview();
+
+    const video = document.createElement("video");
+    video.className = "tile__video";
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.setAttribute("aria-hidden", "true");
+    video.preload = "auto";
+    video.src = src;
+    video.addEventListener(
+      "playing",
+      () => {
+        if (preview?.video === video) video.classList.add("is-ready");
+      },
+      { once: true }
+    );
+    /* No light clip after all → the film itself; no film either → the cover stays */
+    video.addEventListener(
+      "error",
+      () => {
+        if (preview?.video !== video) return;
+        stopPreview(true);
+        if (light && film && light !== film) startPreview(tileEl, { full: true });
+      },
+      { once: true }
+    );
+
+    media.appendChild(video);
+    preview = { tile: tileEl, video };
+    video.play().catch(() => {});
+  }
+
+  /** The tile that should be playing right now, if any. */
+  function previewCandidate() {
+    if (reduced || saveData || document.hidden) return null;
+    if (dragging || gridPaused) return null;
+    if (isDetailOpen() || isAboutOpen() || isWorksOpen()) return null;
+    /* Another screen is up over the grid, or the menu / contact panel is open */
+    if (document.body.classList.contains("screen-open")) return null;
+    if (document.querySelector(".nav.is-open, .contact.is-open")) return null;
+
+    if (canHover) {
+      if (!pointer.over) return null;
+      const el = findTileAt(pointer.x, pointer.y);
+      /* Not one that is still fading in with the grid's entrance */
+      if (!el?.dataset.video || Number(gsap.getProperty(el, "opacity")) < 0.4) return null;
+      return el;
+    }
+
+    /* Touch: the film tile nearest the middle of the view */
+    let best = null;
+    let bestDist = Math.min(cellW, cellH) * 0.55;
+    for (const t of tiles) {
+      if (!t.el.dataset.video) continue;
+      const x = wrapX(t.baseX + pos.x) + t.w / 2;
+      const y = wrapY(t.baseY + pos.y) + t.h / 2;
+      const dist = Math.hypot(x - vw / 2, y - vh / 2);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = t.el;
+      }
+    }
+    return best;
+  }
+
+  function checkPreview() {
+    const want = previewCandidate();
+    if (want === (preview?.tile ?? null)) {
+      /* Still the same tile (or still none): drop any pending change of mind */
+      if (previewWanted && previewWanted !== want) {
+        window.clearTimeout(previewTimer);
+        previewWanted = null;
+      }
+      return;
+    }
+    if (!want) {
+      stopPreview();
+      return;
+    }
+    if (previewWanted === want) return;
+    window.clearTimeout(previewTimer);
+    previewWanted = want;
+    previewTimer = window.setTimeout(() => {
+      previewWanted = null;
+      if (previewCandidate() === want) startPreview(want);
+    }, PREVIEW_DWELL_MS);
+  }
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType !== "mouse") return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      /* Over a link, a button or an open panel the grid is not what is being pointed at */
+      pointer.over = !(
+        e.target instanceof Element &&
+        e.target.closest("a, button, input, textarea, .nav__panel, .contact__panel")
+      );
+    },
+    { passive: true, signal }
+  );
+  document.documentElement.addEventListener(
+    "pointerleave",
+    () => {
+      pointer.over = false;
+    },
+    { signal }
+  );
 
   patio.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || e.target.closest("a, button") || isDetailOpen()) return;
@@ -634,6 +804,7 @@ export function initPatio(reduced = false) {
   patio.addEventListener("pointercancel", (e) => release(e, true), { signal });
 
   patio._patioDispose = () => {
+    stopPreview(true);
     ac.abort();
     disposeCarousels();
     gsap.ticker.remove(render);
