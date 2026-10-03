@@ -42,6 +42,14 @@ Covers of the original 15 film works live in `public/works/<id>/poster.jpg` (cop
 | **Works (OUR · 3D wheel · WORKS)** | `src/works-lockup.js` + `src/works-lockup.css` — one card per work in the catalog on a vertical drum, follows the filter; turns with scroll, drag or arrow keys; the front card plays the work's `video`, else shows its cover. Feel: constants at the top of the `.js` (`RADIUS_VH`, `GAP_VH`, …); sizes: `--wheel-w`, `--wheel-maxh`, `--wheel-depth` |
 | **Word · carousel · word component** | `src/lockup.js` + `src/lockup.css` — the Team carousel; Works reuses its two words (sizes: `--lockup-u`, `--lockup-wide`, `--lockup-font`) |
 | **Transitions between screens** | `src/screens.js` + `src/screens.css` — curtain home ↔ Works/Team, home chrome leaving/returning, Works ↔ Team handover, (Menu) kept above every screen. Timings: `CURTAIN`, `HANDOVER_OUT_S`, `HANDOVER_IN_AT` |
+| **Tile → detail transition** | `src/tile-transition3d.js` + `.css` — the picture leaves the grid from its real (tilted) outline, straightens up and lands on the detail; same in reverse. Curves `EASE_LIFT` / `EASE_RETURN` there; durations in `DUR` at the top of `src/detail.js` |
+| **Detail as a case** | `src/detail.js` + `src/detail-case.css` — Prev / Next between works, frames strip taken from the film (click one to jump there), and the work's own text, client, year and credits. Fill them in `/cms`: *Description*, *Client*, *Year*, *Credits* (one per line, `Role: Name`). A work with none of these shows just the film |
+| **Live tiles on the home grid** | `src/patio.js` (search "live tiles") + `src/patio-live.css` — the tile under the pointer plays its `video`, muted; on phones, the one nearest the middle. Works without a video keep their cover |
+| **Addresses (URLs)** | `src/router.js` — `/works`, `/team`, `/work/<id>`; Back / Forward and direct links. The server side of it is the last rule in `vercel.json` |
+| **Team stamps (flip)** | `index.html` (`#team .lockup-card`) + `src/team.css` + `src/team.js` — the back of each stamp: name, role, an optional line in `.stamp__bio`, and a link to Contact |
+| **Loader length** | `LOADER_FIRST_S` / `LOADER_REPEAT_S` at the top of `src/main.js` |
+| **Light clips for the grid** | `src/data/preview.js` — the grid (and the Works wheel on phones) plays a 4-second, silent, small clip instead of the whole film. Reels: `public/instagram/<id>/preview.mp4`, next to `01.mp4` (the file explains how to make one). No clip → the film itself is used |
+| **Link previews (cards in WhatsApp, LinkedIn…)** | `server/routes/share.js` + the user-agent rules in `vercel.json` — each work's card shows its name, description and cover. Default picture: `public/og.jpg` |
 | **About / Services copy** | `index.html` — `.about-scene--ink` / `.about-scene--paper` |
 | **Contact email (display)** | `index.html` — `mailto:hello.recreo@gmail.com` |
 | **Contact inbox (API mail)** | `.env` → `CONTACT_TO` |

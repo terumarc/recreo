@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Recreo — estudio creativo de vídeo. Dirección, producción y postproducción de historias que se sienten antes de entenderse." />
     <meta name="color-scheme" content="dark" />
+    <!-- Link preview (the card shown when the address is pasted in a chat or a post).
+         Each work gets its own card from the API: see server/routes/share.js. -->
+    <meta property="og:site_name" content="RECREO®" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RECREO® — Hacemos vídeo que se siente" />
+    <meta property="og:description" content="Recreo — estudio creativo de vídeo. Dirección, producción y postproducción de historias que se sienten antes de entenderse." />
+    <meta property="og:image" content="/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>RECREO® — Hacemos vídeo que se siente</title>
     <link rel="preload" href="/favicon-mark.png" as="image" />
     <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
@@ -760,46 +768,119 @@
           <div
             class="lockup-carousel"
             data-team-carousel
-            data-cursor="Drag"
+            data-cursor="Flip"
             role="group"
             aria-roledescription="carousel"
             aria-label="El equipo de Recreo"
             tabindex="0"
           >
-            <!-- One <li> per person. Images live in public/team/ — any proportion works. -->
+            <!-- One <li> per person. Images live in public/team/ — any proportion works.
+                 Each stamp turns over on click: its back carries the name, the role,
+                 an optional line about the person (.stamp__bio — leave it empty to
+                 show none) and a link to Contact. --stamp-mask must be the same image
+                 as the front: it gives the back the stamp's perforated outline. -->
             <ul class="lockup-carousel__track" data-lockup-track>
               <li class="lockup-card is-active" data-lockup-slide>
-                <img
-                  class="lockup-card__img"
-                  src="/team/barry.png"
-                  alt="M.D. Barry — Producer"
-                  width="413"
-                  height="590"
-                  draggable="false"
-                  decoding="async"
-                />
+                <div class="stamp">
+                  <img
+                    class="lockup-card__img stamp__face stamp__face--front"
+                    src="/team/barry.png"
+                    alt="M.D. Barry — Producer"
+                    width="413"
+                    height="590"
+                    draggable="false"
+                    decoding="async"
+                  />
+                  <div
+                    class="stamp__face stamp__face--back"
+                    style="--stamp-mask: url('/team/barry.png')"
+                    aria-hidden="true"
+                  >
+                    <p class="stamp__name">M.D.<br />Barry</p>
+                    <p class="stamp__role">Producer</p>
+                    <p class="stamp__bio"></p>
+                    <button
+                      type="button"
+                      class="stamp__link"
+                      data-team-contact
+                      data-cursor="Contact"
+                      tabindex="-1"
+                    >
+                      (Say hi)
+                    </button>
+                    <span class="stamp__dots" aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                  </div>
+                </div>
               </li>
               <li class="lockup-card" data-lockup-slide>
-                <img
-                  class="lockup-card__img"
-                  src="/team/teruel.png"
-                  alt="M. Teruel — Creative Director"
-                  width="386"
-                  height="559"
-                  draggable="false"
-                  decoding="async"
-                />
+                <div class="stamp">
+                  <img
+                    class="lockup-card__img stamp__face stamp__face--front"
+                    src="/team/teruel.png"
+                    alt="M. Teruel — Creative Director"
+                    width="386"
+                    height="559"
+                    draggable="false"
+                    decoding="async"
+                  />
+                  <div
+                    class="stamp__face stamp__face--back"
+                    style="--stamp-mask: url('/team/teruel.png')"
+                    aria-hidden="true"
+                  >
+                    <p class="stamp__name">M.<br />Teruel</p>
+                    <p class="stamp__role">Creative Dir.</p>
+                    <p class="stamp__bio"></p>
+                    <button
+                      type="button"
+                      class="stamp__link"
+                      data-team-contact
+                      data-cursor="Contact"
+                      tabindex="-1"
+                    >
+                      (Say hi)
+                    </button>
+                    <span class="stamp__dots" aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                  </div>
+                </div>
               </li>
               <li class="lockup-card" data-lockup-slide>
-                <img
-                  class="lockup-card__img"
-                  src="/team/garcia.png"
-                  alt="A. García — Producer"
-                  width="634"
-                  height="379"
-                  draggable="false"
-                  decoding="async"
-                />
+                <div class="stamp">
+                  <img
+                    class="lockup-card__img stamp__face stamp__face--front"
+                    src="/team/garcia.png"
+                    alt="A. García — Producer"
+                    width="634"
+                    height="379"
+                    draggable="false"
+                    decoding="async"
+                  />
+                  <div
+                    class="stamp__face stamp__face--back"
+                    style="--stamp-mask: url('/team/garcia.png')"
+                    aria-hidden="true"
+                  >
+                    <p class="stamp__name">A.<br />García</p>
+                    <p class="stamp__role">Producer</p>
+                    <p class="stamp__bio"></p>
+                    <button
+                      type="button"
+                      class="stamp__link"
+                      data-team-contact
+                      data-cursor="Contact"
+                      tabindex="-1"
+                    >
+                      (Say hi)
+                    </button>
+                    <span class="stamp__dots" aria-hidden="true"
+                      ><i></i><i></i><i></i
+                    ></span>
+                  </div>
+                </div>
               </li>
             </ul>
           </div>
@@ -831,6 +912,7 @@
             Next
           </button>
         </div>
+        <p class="team__note">(Click to turn the stamp · drag to change)</p>
         <p class="team__counter" data-team-counter>(01 / 03)</p>
       </div>
     </section>

@@ -6,13 +6,69 @@
     {
       "src": "/api/(.*)",
       "dest": "${VITE_API_ORIGIN}/api/$1",
-      "env": ["VITE_API_ORIGIN"]
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
     },
     {
       "src": "/uploads/(.*)",
       "dest": "${VITE_API_ORIGIN}/uploads/$1",
-      "env": ["VITE_API_ORIGIN"]
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
     },
-    { "src": "/(cms|admin)/?", "dest": "/cms.html" }
+    {
+      "src": "/(cms|admin)/?",
+      "dest": "/cms.html"
+    },
+    {
+      "src": "/work/([^/]+)/?",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|LinkedInBot|Slackbot|Slack-ImgProxy|TelegramBot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Embedly|vkShare|Iframely|Mastodon|Bluesky).*"
+        }
+      ],
+      "dest": "${VITE_API_ORIGIN}/share/work/$1",
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
+    },
+    {
+      "src": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|LinkedInBot|Slackbot|Slack-ImgProxy|TelegramBot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Embedly|vkShare|Iframely|Mastodon|Bluesky).*"
+        }
+      ],
+      "dest": "${VITE_API_ORIGIN}/share/page/home",
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
+    },
+    {
+      "src": "/(works|team)/?",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|LinkedInBot|Slackbot|Slack-ImgProxy|TelegramBot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Embedly|vkShare|Iframely|Mastodon|Bluesky).*"
+        }
+      ],
+      "dest": "${VITE_API_ORIGIN}/share/page/$1",
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(works|team|work/[^/]+)/?",
+      "dest": "/index.html"
+    }
   ]
 }

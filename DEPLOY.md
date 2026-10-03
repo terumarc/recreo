@@ -11,7 +11,7 @@ El dominio apunta solo a Vercel. Vercel reenvía `/api/*` y `/uploads/*` a la AP
 
 ## 0. Antes de subir nada
 
-1. **Portadas de Film.** Cada trabajo de `src/data/film-works.js` apunta por ahora a su miniatura original (`img`), así que las portadas se ven en la web publicada sin hacer nada. Para servirlas desde tu propio dominio: arranca la web una vez en local (`iniciar-web.bat`), comprueba que hay 15 carpetas en `public/works/`, súbelas a git y borra las líneas `img` de ese archivo.
+1. **Portadas de Film.** No hay que hacer nada: al arrancar, la API copia a su propio disco las portadas que aún apunten a otra web (quedan en `/uploads/covers/…`, servidas desde tu dominio) y actualiza el catálogo. En local hace lo mismo hacia `public/works/`. Las direcciones `img` de `src/data/film-works.js` solo se usan como reserva si la API no responde.
 2. **Contraseña del CMS.** Elige una nueva, larga y aleatoria. No la escribas en ningún archivo del repositorio: va en `.env` en tu ordenador (ese archivo no se sube) y en las variables del host de la API.
 3. El repositorio es la carpeta `recreo/` (donde está `package.json`), no la carpeta que la contiene.
 
@@ -32,6 +32,8 @@ Crea un repositorio **privado** y sube la carpeta `recreo/`. Qué no se sube, po
    | `RESEND_API_KEY` | Clave de Resend (sin ella los mensajes se guardan pero no llega correo) |
    | `CONTACT_TO` | Dirección que recibe los mensajes |
    | `CONTACT_FROM` | Remitente verificado en Resend, p. ej. `Recreo <hola@tudominio.com>` |
+
+   | `PUBLIC_ORIGIN` | Opcional. La dirección pública de la web (p. ej. `https://tudominio.com`) para las tarjetas de enlace; si no se pone, se usa la dirección desde la que llega cada petición |
 
    `PORT` lo pone el host; no hace falta definirlo.
 4. Genera una dirección pública para el servicio y comprueba que `https://<dirección>/api/health` responde `{"ok":true,…}`.
@@ -63,5 +65,7 @@ En Vercel, proyecto → Domains → añade el dominio y copia en tu proveedor lo
 
 - **El catálogo de producción empieza desde `src/data/`** (los archivos de siembra). Lo que hayas editado en el CMS local vive en `server/data/works.json`, que no se sube.
 - **Los cambios hechos en el CMS de producción viven en el volumen**, no en git. Conviene descargar una copia de `works.json` de vez en cuando.
+- **Direcciones propias.** `/works`, `/team` y `/work/<id>` abren la misma página (última regla de `vercel.json`); cada trabajo tiene su enlace y el botón atrás funciona.
+- **Tarjetas al compartir.** Al pegar un enlace en WhatsApp, LinkedIn, etc., la tarjeta la sirve la API (`/share/…`): por eso `vercel.json` manda ahí a esos robots y a las personas no. Si la API está caída, la tarjeta sale genérica.
 - **Los vídeos pesan.** Vigila el tamaño del volumen según crezca el catálogo.
 - **CMS bloqueado.** Tras 10 contraseñas incorrectas desde una misma dirección, esa dirección espera 15 minutos.
