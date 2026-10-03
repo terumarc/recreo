@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { contactRoutes } from "./routes/contact.js";
 import { worksRoutes } from "./routes/works.js";
 import { adminRoutes } from "./routes/admin.js";
+import { shareRoutes } from "./routes/share.js";
 import { UPLOADS_DIR } from "./config.js";
 
 export function createApp() {
@@ -29,6 +30,8 @@ export function createApp() {
   app.route("/api/contact", contactRoutes);
   app.route("/api/works", worksRoutes);
   app.route("/api/admin", adminRoutes);
+  /* Link previews for the apps that build a card from a pasted address */
+  app.route("/share", shareRoutes);
 
   /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume) */
   app.use(
