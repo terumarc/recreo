@@ -211,6 +211,8 @@ function getWearTextures() {
 let containerEl = null;
 let viewportRatio = VIEWPORT_WIDTH_RATIO;
 
+/** True while the browser has taken the WebGL context away (see setupScene). */
+let contextLost = false;
 /** @type {THREE.WebGLRenderer | null} */
 let renderer = null;
 /** @type {THREE.Scene | null} */
@@ -334,6 +336,7 @@ function animate() {
 
   requestAnimationFrame(animate);
 
+  if (contextLost) return;
   if (document.body.classList.contains("detail-open")) return;
 
   const dt = clock?.getDelta() ?? 0;
@@ -360,6 +363,22 @@ function setupScene(container) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = NORMAL_EXPOSURE;
   container.appendChild(renderer.domElement);
+
+  /* The browser can take the WebGL context away (GPU reset, too many contexts,
+     a long sleep). A canvas without one shows a broken-picture box, so step
+     back to the flat mark until the context returns. */
+  const canvas = renderer.domElement;
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault(); // allows the browser to restore it
+    contextLost = true;
+    container.classList.remove("is-ready");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    if (!logoMesh) return;
+    container.classList.add("is-ready");
+    if (reduceMotion && camera) renderer.render(scene, camera);
+  });
 
   scene = new THREE.Scene();
 
@@ -435,7 +454,7 @@ export function initLogo3d(containerSelector = "#logo-canvas") {
           renderer.render(scene, camera);
         }
 
-        container.classList.add("is-ready");
+        if (!contextLost) container.classList.add("is-ready");
         resolve();
       },
       undefined,
