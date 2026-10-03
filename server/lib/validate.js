@@ -99,6 +99,8 @@ export function parseWorkBody(input, { requireId = false } = {}) {
       ? raw.images.map(String).filter(Boolean)
       : undefined,
     video: raw.video ? String(raw.video).trim() : undefined,
+    /* Light clip for the grid (see src/data/preview.js) */
+    preview: raw.preview ? String(raw.preview).trim() : undefined,
     source,
     channel,
     url: raw.url ? String(raw.url).trim() : undefined,
@@ -119,6 +121,11 @@ export function parseWorkBody(input, { requireId = false } = {}) {
     client:
       raw.client != null && String(raw.client).trim()
         ? String(raw.client).trim()
+        : undefined,
+    /* Free text, one credit per line: "Role: Name" */
+    credits:
+      raw.credits != null && String(raw.credits).trim()
+        ? String(raw.credits).slice(0, 4000)
         : undefined,
     sort,
     published: raw.published === false || raw.published === "false" ? false : true,

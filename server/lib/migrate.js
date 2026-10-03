@@ -10,8 +10,9 @@ import { slugify } from "../../src/data/slug.js";
  *
  *  1. Works that used to point at a third-party video host become "local" works
  *     with a readable id and no external player link.
- *  2. Covers still hot-linked from another site are copied into
- *     public/works/<id>/poster.<ext> and the work is re-pointed at the local copy.
+ *  2. Covers still hot-linked from another site are copied into our own storage
+ *     (public/works/<id>/poster.<ext> locally; the uploads volume on a host) and
+ *     the work is re-pointed at that copy.
  *
  * Safe to run on every boot: once nothing remote is left it does nothing.
  * A cover that cannot be downloaded (offline, 404…) is left as-is and retried next boot.
@@ -36,9 +37,9 @@ function coverFolder(work) {
 
 /**
  * @param {object} work
- * @param {{ fetchImpl: typeof fetch, timeoutMs: number, publicDir: string }} opts
+ * @param {{ fetchImpl: typeof fetch, timeoutMs: number, coverDir: string, coverUrl: string }} opts
  */
-async function localizeCover(work, { fetchImpl, timeoutMs, publicDir }) {
+async function localizeCover(work, { fetchImpl, timeoutMs, coverDir, coverUrl }) {
   const res = await fetchImpl(work.img, {
     headers: { Accept: "image/jpeg,image/png;q=0.9,image/*;q=0.8" },
     signal: AbortSignal.timeout(timeoutMs),
@@ -54,19 +55,25 @@ async function localizeCover(work, { fetchImpl, timeoutMs, publicDir }) {
   if (!buf.length) throw new Error("empty file");
 
   const folder = coverFolder(work);
-  const dir = join(publicDir, "works", folder);
+  const dir = join(coverDir, folder);
   await ensureDir(dir);
   await writeFile(join(dir, `poster${ext}`), buf);
-  return `/works/${folder}/poster${ext}`;
+  return `${coverUrl}/${folder}/poster${ext}`;
 }
 
 /**
- * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number, publicDir?: string, copyCovers?: boolean, log?: (msg: string) => void }} [opts]
+ * `coverDir` is the folder the copies go to and `coverUrl` the address it is
+ * served at: public/works → /works by default; on a host, a folder inside the
+ * uploads volume → /uploads/covers.
+ *
+ * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number, publicDir?: string, coverDir?: string, coverUrl?: string, copyCovers?: boolean, log?: (msg: string) => void }} [opts]
  */
 export async function migrateWorks({
   fetchImpl = fetch,
   timeoutMs = 15_000,
   publicDir = PUBLIC_DIR,
+  coverDir = join(publicDir, "works"),
+  coverUrl = "/works",
   copyCovers = true,
   log = console.log,
 } = {}) {
@@ -99,7 +106,7 @@ export async function migrateWorks({
   await Promise.all(
     remote.map(async (work) => {
       try {
-        work.img = await localizeCover(work, { fetchImpl, timeoutMs, publicDir });
+        work.img = await localizeCover(work, { fetchImpl, timeoutMs, coverDir, coverUrl });
         report.covers += 1;
         changed = true;
       } catch (err) {
@@ -114,7 +121,7 @@ export async function migrateWorks({
   if (changed) {
     await saveWorksDb(db);
     log(
-      `[migrate] own-content catalog: ${report.converted} works converted, ${report.covers} covers copied to public/works/` +
+      `[migrate] own-content catalog: ${report.converted} works converted, ${report.covers} covers copied to ${coverUrl}/` +
         (report.coverErrors ? `, ${report.coverErrors} pending` : "")
     );
   }
