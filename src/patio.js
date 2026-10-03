@@ -10,6 +10,7 @@ import {
 import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
 import { previewOf } from "./data/preview.js";
 import "./patio-live.css";
+import "./patio-compact.css";
 
 /**
  * "El patio" — infinite draggable 3D grid (phantom.land-style).
@@ -17,6 +18,10 @@ import "./patio-live.css";
  * is projected onto a sphere: tiles bulge toward the camera at the
  * viewport center and curve away toward the edges (fisheye), while the
  * whole world tilts in 3D according to the pan velocity.
+ *
+ * Pieces crossing the motto step back (the calm zone), the piece under the
+ * mouse comes forward, and on first load the pieces arrive from the middle
+ * outwards. Phones get a layout of their own ("Compact grid", below).
  */
 
 /* Live tiles: the tile under the pointer plays its film (muted) in place */
@@ -37,6 +42,44 @@ const ASPECT_MIN = 0.45;
 const ASPECT_MAX = 2.4;
 const TILE_FILL = 0.92; // fraction of cell — room for mixed portrait/landscape
 const DEFAULT_ZOOM = 1.18;
+
+/* ---- Compact grid (phones, narrow windows) — see patio-compact.css ----
+   The desktop grid cut down to a phone shows three or four pieces and a lot of
+   black. Below COMPACT_MAX_W the grid becomes a wall of its own:
+     · columns of one width, each piece as wide as its column and as tall as
+       its own format asks — stacked with one even gutter (masonry), so there
+       are no empty cells and eight to ten pieces are in view
+     · every column starts at a different height and wraps on its own, so no
+       two rows ever line up
+     · a much gentler dome, so pieces do not look crooked on a narrow screen
+     · pieces passing behind the motto dim and shrink (the calm band) */
+/** Widest viewport that still gets the compact grid (px). Matches patio-compact.css. */
+const COMPACT_MAX_W = 799;
+/** Column width as a share of the viewport width: 0.44 → about 2¼ columns in view. */
+const COMPACT_COL_W = 0.44;
+/** Gutter between pieces, as a share of the column width. */
+const COMPACT_GUTTER = 0.075;
+/** How far a piece dims (0 → not at all, 1 → gone) and shrinks behind the motto. */
+const CALM_DIM = 0.78;
+const CALM_SHRINK = 0.1;
+
+/* ---- Desktop grid ---- */
+/** Cell size as a share of the viewport (and its floor in px): about 10–12 pieces in view. */
+const CELL_W = 0.25;
+const CELL_W_MIN = 220;
+const CELL_H = 0.33;
+const CELL_H_MIN = 210;
+/** How far the pieces at the sides turn with the dome (deg). Compact: COMPACT_TILE_ROT. */
+const TILE_ROT_DEG = 28;
+const COMPACT_TILE_ROT = 13;
+
+/* ---- Entrance: the pieces arrive from the middle of the view outwards ---- */
+/** From the first piece to the last one in view (s). */
+const ENTRANCE_SPREAD_S = 0.9;
+/** How small a piece starts. */
+const ENTRANCE_SCALE = 0.72;
+/** If nothing starts the entrance (the intro failed), the grid shows itself after this (ms). */
+const ENTRANCE_FALLBACK_MS = 6000;
 
 function clampAspect(ratio) {
   return gsap.utils.clamp(ASPECT_MIN, ASPECT_MAX, ratio);
@@ -338,7 +381,9 @@ function initTileCarousels(tileEls, reduced) {
 
 /**
  * Boots the grid. Returns a paused entrance timeline (or null when
- * `reduced` is true) so the caller can play it on first load.
+ * `reduced` is true) so the caller can play it on first load. A paused
+ * timeline placed inside another one stays paused: the caller un-pauses it
+ * as it adds it (`tl.add(entrance.paused(false), at)`).
  */
 export function initPatio(reduced = false) {
   const patio = document.querySelector(".patio");
@@ -384,10 +429,19 @@ export function initPatio(reduced = false) {
     setZ: gsap.quickSetter(el, "z", "px"),
     setRX: gsap.quickSetter(el, "rotationX", "deg"),
     setRY: gsap.quickSetter(el, "rotationY", "deg"),
-    setScale: gsap.quickSetter(el, "scale"),
+    /* quickSetter cannot take the "scale" shorthand (it throws): set both axes */
+    setScaleX: gsap.quickSetter(el, "scaleX"),
+    setScaleY: gsap.quickSetter(el, "scaleY"),
     setAlpha: gsap.quickSetter(el, "opacity"),
     scale: 1,
+    alpha: 1,
+    /** Entrance: in view yet, and when it is due (performance.now ms). */
+    shown: reduced,
+    showAt: 0,
+    /** Vertical wrap: the whole plane's on desktop, the column's own on compact. */
+    wrapY: null,
   }));
+  const tileOf = new Map(tiles.map((t) => [t.el, t]));
 
   /* ---- layout: uniform cells, mixed tile aspects (portrait / square / landscape) ---- */
   let wrapX = gsap.utils.wrap(0, 1);
@@ -396,6 +450,59 @@ export function initPatio(reduced = false) {
   let vh = window.innerHeight;
   let cellW = 260;
   let cellH = 280;
+  /* Compact grid: on when the viewport is narrow (see the constants on top) */
+  let compact = false;
+  let baseZoom = DEFAULT_ZOOM;
+  const perspective = parseFloat(getComputedStyle(viewport).perspective) || 880;
+  /**
+   * The calm zone: where the motto sits (viewport px). Pieces crossing it step
+   * back so the words always read. Compact: a band from edge to edge (the motto
+   * is as wide as the phone). Desktop: an oval round the motto.
+   */
+  const calm = { top: 0, bottom: 0, fade: 1, reach: 1, x: 0, y: 0, rx: 1, ry: 1 };
+  const statementEl = document.querySelector(".corners__statement");
+
+  function measureCalm() {
+    const r = statementEl?.getBoundingClientRect();
+    const ok = r && r.height > 0 && r.width > 0;
+    const h = ok ? r.height : vh * 0.2;
+    const w = ok ? r.width : Math.min(vw * 0.6, 560);
+    const mid = ok ? r.top + r.height / 2 : vh / 2;
+    calm.top = mid - h / 2;
+    calm.bottom = mid + h / 2;
+    /* A piece starts to step back this far before it touches the band… */
+    calm.fade = cellW * 0.25;
+    /* …and is fully back once it is this far into it */
+    calm.reach = h * 0.3;
+    /* The oval: as tall as the motto's box and a third wider — the changing
+       verb is painted on a layer of its own and can run past the box */
+    calm.x = ok ? r.left + r.width / 2 : vw / 2;
+    calm.y = mid;
+    calm.rx = (w / 2) * 1.34;
+    calm.ry = h / 2;
+  }
+
+  /** 0 → the piece is clear of the motto, 1 → it is right behind it. */
+  function behindMotto(box) {
+    let m;
+    if (compact) {
+      /* How far the piece reaches into the band (negative while clear of it).
+         Measured on its edges, not its middle: a tall reel is behind the words
+         long before its middle is. */
+      const depth = Math.min(box.bottom, calm.bottom) - Math.max(box.top, calm.top);
+      m = (depth + calm.fade) / (calm.fade + calm.reach);
+    } else {
+      /* The point of the piece nearest the middle of the oval: well inside the
+         oval → fully back; easing out to nothing just outside it */
+      const px = gsap.utils.clamp(box.left, box.right, calm.x);
+      const py = gsap.utils.clamp(box.top, box.bottom, calm.y);
+      const dx = (px - calm.x) / calm.rx;
+      const dy = (py - calm.y) / calm.ry;
+      m = (1.1 - (dx * dx + dy * dy)) / 0.5;
+    }
+    m = gsap.utils.clamp(0, 1, m);
+    return m * m * (3 - 2 * m);
+  }
 
   function sizeTile(t) {
     const { w, h } = fitTileInCell(cellW, cellH, t.aspect);
@@ -407,23 +514,83 @@ export function initPatio(reduced = false) {
     t.h = h;
     t.baseX = t.col * cellW + (cellW - w) / 2;
     t.baseY = t.row * cellH + (cellH - h) / 2;
+    t.wrapY = wrapY;
+  }
+
+  /* Compact: one column of the wall — pieces stacked with an even gutter.
+     The column is as tall as its pieces add up to, and wraps on that. */
+  function stackColumn(col) {
+    const gutter = Math.round(cellW * COMPACT_GUTTER);
+    const w = cellW - gutter;
+    const column = tiles.filter((t) => t.col === col);
+    /* Each column starts at its own height so the tops never line up */
+    let y = ((col * 0.618) % 1) * cellW;
+    const top = y;
+    let tallest = 0;
+    for (const t of column) {
+      const h = w / t.aspect;
+      t.el.style.width = `${w}px`;
+      const media = t.el.querySelector(".tile__media");
+      if (media) media.style.aspectRatio = `${t.aspect}`;
+      applyOrientationClass(t.el, t.aspect);
+      t.w = w;
+      t.h = h;
+      t.baseX = col * cellW + gutter / 2;
+      t.baseY = y;
+      y += h + gutter;
+      tallest = Math.max(tallest, h);
+    }
+    /* Headroom above the view: a piece is always fully out before it wraps */
+    const head = tallest * 1.2 + cellW * 0.5;
+    const wrap = gsap.utils.wrap(-head, y - top - head);
+    for (const t of column) t.wrapY = wrap;
+  }
+
+  let restackQueued = false;
+  function restackSoon() {
+    if (restackQueued) return;
+    restackQueued = true;
+    requestAnimationFrame(() => {
+      restackQueued = false;
+      if (compact) for (let col = 0; col < COLS; col++) stackColumn(col);
+    });
   }
 
   function layout() {
     vw = window.innerWidth;
     vh = patio.clientHeight || window.innerHeight;
-    // Slightly taller cells so 9:16 portraits keep presence without letterboxing.
-    cellW = Math.max(vw * 0.32, 240);
-    cellH = Math.max(vh * 0.42, 280);
+    const wasCompact = compact;
+    compact = vw <= COMPACT_MAX_W;
+    patio.classList.toggle("patio--compact", compact);
+    if (compact) {
+      cellW = gsap.utils.clamp(140, 300, vw * COMPACT_COL_W);
+      cellH = cellW; // nominal: compact columns have no rows (see stackColumn)
+    } else {
+      cellW = Math.max(vw * CELL_W, CELL_W_MIN);
+      cellH = Math.max(vh * CELL_H, CELL_H_MIN);
+    }
+    /* The compact grid is sized by its cells alone: no resting zoom on top */
+    baseZoom = compact ? 1 : DEFAULT_ZOOM;
+    if (compact !== wasCompact && typeof zoomTarget === "number") zoomTarget = baseZoom;
+    measureCalm();
 
     // The wrap range spans the whole plane; 1.5 cells of headroom on the
     // leading edge so tiles never pop in/out inside the viewport.
     wrapX = gsap.utils.wrap(-cellW * 1.5, COLS * cellW - cellW * 1.5);
     wrapY = gsap.utils.wrap(-cellH * 1.5, ROWS * cellH - cellH * 1.5);
 
-    tiles.forEach(sizeTile);
+    if (compact) for (let col = 0; col < COLS; col++) stackColumn(col);
+    else tiles.forEach(sizeTile);
   }
+  // Wheel/pinch zoom on the plane: from the resting zoom up to ZOOM_MAX, never
+  // below it, so the wrap headroom never becomes visible.
+  const ZOOM_MAX = 1.75;
+  let zoom = DEFAULT_ZOOM;
+  let zoomTarget = DEFAULT_ZOOM;
   layout();
+  zoom = zoomTarget = baseZoom;
+  /* The motto takes its final size once the display face is in */
+  document.fonts?.ready?.then(measureCalm).catch(() => {});
 
   /* Refine aspect from natural image size once decoded (carousels: lead frame). */
   tiles.forEach((t) => {
@@ -436,7 +603,9 @@ export function initPatio(reduced = false) {
       const next = clampAspect(img.naturalWidth / img.naturalHeight);
       if (Math.abs(next - t.aspect) < 0.02) return;
       t.aspect = next;
-      sizeTile(t);
+      /* Compact: a new height moves everything under it in the column */
+      if (compact) restackSoon();
+      else sizeTile(t);
     };
     if (img.complete) applyFromImg();
     else img.addEventListener("load", applyFromImg, { once: true });
@@ -451,21 +620,37 @@ export function initPatio(reduced = false) {
   const target = { x: 0, y: 0 };
   const tilt = { x: 0, y: 0 };
   let dragging = false;
-  // Wheel/pinch zoom on the plane: 1 = normal, up to ZOOM_MAX, always
-  // returns to >= 1 so the wrap headroom never becomes visible.
-  const ZOOM_MAX = 1.75;
-  let zoom = DEFAULT_ZOOM;
-  let zoomTarget = DEFAULT_ZOOM;
   let dragScale = 1;
   let dragScaleTarget = 1;
   // Apply zoom via inline transform — avoids GSAP scale quickSetter fighting rotation setters.
   function applyZoomScale(s) {
     zoomEl.style.transform = Math.abs(s - 1) < 0.0005 ? "" : `scale(${s})`;
   }
-  // The entrance timeline owns tile opacity while it plays; the fisheye
-  // falloff takes over (lerped, no jump) once it finishes.
-  let entranceDone = reduced;
-  tiles.forEach((t) => (t.alpha = 1));
+  /* Entrance: until it starts every piece is held back (hidden, small); from
+     then on each one is let go at its own moment — the nearer the middle of the
+     view, the sooner — and eases to its place in the render loop. Reduced
+     motion: everything is simply there. */
+  let entranceStarted = reduced;
+  if (!reduced) {
+    for (const t of tiles) {
+      t.alpha = 0;
+      t.scale = ENTRANCE_SCALE;
+      t.setAlpha(0);
+    }
+  }
+
+  function startEntrance() {
+    if (entranceStarted) return;
+    entranceStarted = true;
+    const now = performance.now();
+    const reachPx = Math.hypot(vw, vh) / 2;
+    for (const t of tiles) {
+      const box = screenBox(t);
+      const dist = Math.hypot((box.left + box.right) / 2 - vw / 2, (box.top + box.bottom) / 2 - vh / 2);
+      t.showAt = now + Math.min(dist / reachPx, 1.15) * ENTRANCE_SPREAD_S * 1000;
+    }
+  }
+  const entranceFallback = window.setTimeout(startEntrance, ENTRANCE_FALLBACK_MS);
 
   const setRotX = gsap.quickSetter(world, "rotationX", "deg");
   const setRotY = gsap.quickSetter(world, "rotationY", "deg");
@@ -491,16 +676,21 @@ export function initPatio(reduced = false) {
     // sphere surface, so the plane reads as a curved dome.
     const cx = vw / 2;
     const cy = vh / 2;
-    const BULGE = Math.min(vw, vh) * 0.78;
-    const TILE_ROT = 46;
-    const CORNER_SCALE = 0.17; // 1.08 at center → ~1.45 at corners (d2 ≈ 2.2)
-
+    /* Compact: a much gentler dome — on a narrow screen the full one makes
+       the pieces at the sides look crooked */
+    const BULGE = Math.min(vw, vh) * (compact ? 0.34 : 0.78);
+    const TILE_ROT = compact ? COMPACT_TILE_ROT : TILE_ROT_DEG;
+    /* Compact: the pieces at the corners a touch larger, to round the wall */
+    const CORNER_SCALE = compact ? 0.04 : 0;
+    /* Touch: the piece that is playing its film stands out a little */
+    const focusEl = compact && !canHover ? preview?.tile : null;
+    const now = entranceStarted && !reduced ? performance.now() : 0;
 
     for (const t of tiles) {
       if (frozenTileEl && t.el === frozenTileEl) continue;
 
       const x = wrapX(t.baseX + pos.x);
-      const y = wrapY(t.baseY + pos.y);
+      const y = t.wrapY(t.baseY + pos.y);
       const nx = (x + t.w / 2 - cx) / cx;
       const ny = (y + t.h / 2 - cy) / cy;
       const d2 = Math.min(nx * nx + ny * ny, 2.4);
@@ -513,15 +703,25 @@ export function initPatio(reduced = false) {
       t.setRY(-nx * TILE_ROT * (1 + d2 * 0.08));
       t.setRX(ny * TILE_ROT * (1 + d2 * 0.08));
 
-      if (entranceDone) {
-        const targetAlpha = gsap.utils.clamp(0.58, 1, 0.62 + d2 * 0.42);
-        t.alpha += (targetAlpha - t.alpha) * 0.1;
-        t.setAlpha(t.alpha);
+      if (!t.shown && entranceStarted && now >= t.showAt) t.shown = true;
 
-        const targetScale = 1.08 + d2 * CORNER_SCALE;
-        t.scale += (targetScale - t.scale) * 0.12;
-        t.setScale(t.scale);
+      let targetAlpha = 0;
+      let targetScale = ENTRANCE_SCALE;
+      if (t.shown) {
+        /* The calm zone — except for the piece being pointed at, which comes
+           forward so it can be seen (and plays, if it has a film) */
+        const behind = t.el === hoverTile ? 0 : behindMotto(screenBox(t));
+        targetAlpha = 1 - behind * CALM_DIM;
+        targetScale = (1 + d2 * CORNER_SCALE) * (1 - behind * CALM_SHRINK);
+        if (t.el === focusEl) targetScale *= 1.05;
       }
+
+      t.alpha += (targetAlpha - t.alpha) * 0.1;
+      t.setAlpha(t.alpha);
+
+      t.scale += (targetScale - t.scale) * 0.12;
+      t.setScaleX(t.scale);
+      t.setScaleY(t.scale);
 
       t._d2 = d2;
     }
@@ -550,7 +750,7 @@ export function initPatio(reduced = false) {
     const delta =
       e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
     const step = e.ctrlKey ? 0.004 : 0.002;
-    zoomTarget = gsap.utils.clamp(DEFAULT_ZOOM, ZOOM_MAX, zoomTarget - delta * step);
+    zoomTarget = gsap.utils.clamp(baseZoom, ZOOM_MAX, zoomTarget - delta * step);
   };
   window.addEventListener("wheel", onWheel, { passive: false, signal });
 
@@ -570,13 +770,29 @@ export function initPatio(reduced = false) {
   const TAP_MAX_MS = 500;
 
   /** Screen-space hit test — 3D transforms break elementFromPoint / closest(".tile"). */
+  /**
+   * Where a tile really is on screen: its layout box taken through the zoom
+   * and the dome's depth (the turn of the piece is left out — it only narrows
+   * the box a little).
+   */
+  function screenBox(t) {
+    const x = wrapX(t.baseX + pos.x);
+    const y = t.wrapY(t.baseY + pos.y);
+    const s = zoom * dragScale;
+    const k = (s * perspective) / (perspective - s * (t._z ?? 0));
+    const midX = vw / 2 + (x + t.w / 2 - vw / 2) * k;
+    const midY = vh / 2 + (y + t.h / 2 - vh / 2) * k;
+    const halfW = (t.w / 2) * t.scale * k;
+    const halfH = (t.h / 2) * t.scale * k;
+    return { left: midX - halfW, top: midY - halfH, right: midX + halfW, bottom: midY + halfH };
+  }
+
   function findTileAt(clientX, clientY) {
     let best = null;
     let bestZ = -Infinity;
     for (const t of tiles) {
-      const x = wrapX(t.baseX + pos.x);
-      const y = wrapY(t.baseY + pos.y);
-      if (clientX < x || clientX > x + t.w || clientY < y || clientY > y + t.h) continue;
+      const box = screenBox(t);
+      if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) continue;
       const z = t._z ?? 0;
       if (z > bestZ) {
         bestZ = z;
@@ -596,6 +812,8 @@ export function initPatio(reduced = false) {
   let preview = null;
   let previewWanted = null;
   let previewTimer = 0;
+  /** The piece under the mouse (re-read with the preview check); it leaves the calm zone. */
+  let hoverTile = null;
 
   function stopPreview(now = false) {
     window.clearTimeout(previewTimer);
@@ -671,20 +889,23 @@ export function initPatio(reduced = false) {
 
     if (canHover) {
       if (!pointer.over) return null;
-      const el = findTileAt(pointer.x, pointer.y);
-      /* Not one that is still fading in with the grid's entrance */
-      if (!el?.dataset.video || Number(gsap.getProperty(el, "opacity")) < 0.4) return null;
+      const el = hoverTile;
+      /* Not one that is still to arrive with the grid's entrance */
+      if (!el?.dataset.video || !tileOf.get(el)?.shown) return null;
       return el;
     }
 
-    /* Touch: the film tile nearest the middle of the view */
+    /* Touch: the film tile nearest the middle of the view — on the compact grid,
+       nearest the middle of the clear space under the motto instead */
+    const focusX = vw / 2;
+    const focusY = compact ? calm.bottom + (vh - calm.bottom) * 0.42 : vh / 2;
     let best = null;
-    let bestDist = Math.min(cellW, cellH) * 0.55;
+    let bestDist = Math.min(cellW, cellH) * (compact ? 0.7 : 0.55);
     for (const t of tiles) {
       if (!t.el.dataset.video) continue;
       const x = wrapX(t.baseX + pos.x) + t.w / 2;
-      const y = wrapY(t.baseY + pos.y) + t.h / 2;
-      const dist = Math.hypot(x - vw / 2, y - vh / 2);
+      const y = t.wrapY(t.baseY + pos.y) + t.h / 2;
+      const dist = Math.hypot(x - focusX, y - focusY);
       if (dist < bestDist) {
         bestDist = dist;
         best = t.el;
@@ -694,6 +915,10 @@ export function initPatio(reduced = false) {
   }
 
   function checkPreview() {
+    hoverTile =
+      canHover && pointer.over && !dragging && !gridPaused
+        ? findTileAt(pointer.x, pointer.y)
+        : null;
     const want = previewCandidate();
     if (want === (preview?.tile ?? null)) {
       /* Still the same tile (or still none): drop any pending change of mind */
@@ -804,6 +1029,7 @@ export function initPatio(reduced = false) {
   patio.addEventListener("pointercancel", (e) => release(e, true), { signal });
 
   patio._patioDispose = () => {
+    window.clearTimeout(entranceFallback);
     stopPreview(true);
     ac.abort();
     disposeCarousels();
@@ -813,18 +1039,9 @@ export function initPatio(reduced = false) {
 
   if (reduced) return null;
 
-  /* ---- entrance: staggered tile reveal on first load ---- */
-  const entrance = gsap.timeline({
-    paused: true,
-    onComplete: () => (entranceDone = true),
-  });
-  entrance.from(els, {
-    autoAlpha: 0,
-    scale: 0.6,
-    duration: 1.4,
-    ease: "power3.out",
-    stagger: { each: 0.045, from: "start" },
-    immediateRender: false,
-  });
+  /* ---- entrance: the caller places this on its intro timeline; all it does
+     is let the pieces go (see startEntrance) and last as long as they take ---- */
+  const entrance = gsap.timeline({ paused: true });
+  entrance.call(startEntrance, null, 0).to({}, { duration: ENTRANCE_SPREAD_S + 0.6 }, 0);
   return entrance;
 }

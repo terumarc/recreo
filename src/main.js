@@ -133,8 +133,10 @@ function buildIntro(patioEntrance) {
     onComplete: ensureChromeVisible,
   });
   tl.add(loaderTl, 0);
-  /* Site reveals as the tinted mark exits */
-  if (patioEntrance) tl.add(patioEntrance, exitAt - 0.05);
+  /* Site reveals as the tinted mark exits. (Un-paused here: a paused timeline
+     inside another one never plays, which is why the grid's entrance used to
+     be skipped.) */
+  if (patioEntrance) tl.add(patioEntrance.paused(false), exitAt - 0.05);
   tl.to(
     ".corners__top",
     { autoAlpha: 1, y: 0, duration: 0.85, ease: "expo.out" },

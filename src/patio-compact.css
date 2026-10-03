@@ -1,0 +1,73 @@
+/* ==========================================================================
+   Compact home — the grid and its chrome on phones and narrow windows.
+   The layout itself (cell size, brick columns, gentler dome, the calm band
+   behind the motto) is in patio.js, under "Compact grid". Keep the width here
+   equal to COMPACT_MAX_W there.
+   ========================================================================== */
+
+@media (max-width: 799px) {
+  /* The lens blur was an ellipse: on a tall screen it smeared both sides into
+     a coloured haze. Here it only softens what runs under the top bar and the
+     bottom lines. */
+  .patio__blur {
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      transparent 13%,
+      transparent 82%,
+      black 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      transparent 13%,
+      transparent 82%,
+      black 100%
+    );
+  }
+
+  /* …and the grid sinks into black at both ends, so the chrome always reads */
+  .patio::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.82) 0%,
+      rgba(0, 0, 0, 0.5) 8%,
+      rgba(0, 0, 0, 0) 17%,
+      rgba(0, 0, 0, 0) 74%,
+      rgba(0, 0, 0, 0.86) 100%
+    );
+  }
+
+  .tile__media {
+    border-radius: 5px;
+  }
+}
+
+/* The bottom lines: lighter, so they stop covering the grid */
+@media (max-width: 640px) {
+  .corners__services,
+  .corners__tagline {
+    font-size: clamp(0.8rem, 3.7vw, 0.98rem);
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  .corners__services {
+    max-width: 17ch;
+  }
+
+  .corners__tagline {
+    max-width: 14ch;
+  }
+
+  .corners__mark-img {
+    width: clamp(1.7rem, 7.6vw, 2.2rem);
+  }
+}

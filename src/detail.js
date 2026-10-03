@@ -8,6 +8,9 @@ let detailEl = null;
 let isOpen = false;
 let isClosing = false;
 let openTile = null;
+/** When the detail last opened (performance.now), and how long the opening tap's own click is ignored (ms). */
+let openedAt = -Infinity;
+const OPENING_TAP_MS = 450;
 let onOpenCb = null;
 let onCloseCb = null;
 let activeTween = null;
@@ -964,6 +967,19 @@ function buildDetail() {
   document.body.appendChild(detailEl);
   bindCursorTargets(detailEl);
 
+  /* A tap on a tile opens the detail on pointerup; on a touch screen the
+     browser then sends the click of that same tap, which now lands on the
+     detail (its backdrop closes it). That click is not for the detail. */
+  detailEl.addEventListener(
+    "click",
+    (e) => {
+      if (performance.now() - openedAt > OPENING_TAP_MS) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true
+  );
+
   detailEl.addEventListener("click", (e) => {
     if (!(e.target instanceof Element)) return;
     const still = e.target.closest(".detail__still");
@@ -1106,6 +1122,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   isOpen = true;
   isClosing = false;
   openTile = tileEl;
+  openedAt = performance.now();
 
   gsap.set(el, { autoAlpha: 1, visibility: "visible" });
   renderWork(work);
