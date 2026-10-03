@@ -3,10 +3,10 @@
  *
  * `id`    = slug, also the folder under public/works/.
  * `img`   = cover image. Defaults to /works/<id>/poster.jpg.
- *           For now each one points at the work's original thumbnail, so covers
- *           show on the published site. Once public/works/<id>/poster.jpg is in
- *           the repository (the local server copies them there on start), the
- *           `img` lines can be deleted and the local files take over.
+ *           The addresses below are the works' original thumbnails. They are
+ *           only the seed: on start the API copies each one into its own
+ *           storage and re-points the live catalog at the copy (see
+ *           server/lib/migrate.js), so the published site serves its own files.
  * `video` = self-hosted mp4/webm. Empty until the file is uploaded from /cms
  *           (or dropped at public/works/<id>/video.mp4 and referenced here).
  *
