@@ -5,7 +5,7 @@ import { WORDMARK_COLORS } from "./brand-colors.js";
 const HOLD_S = 1;
 
 /**
- * Top-left Recreo® wordmark — cycles red / blue / black / lime / white.
+ * Top-left Recreo® wordmark — cycles red / blue / lime / white.
  * Hard cuts like favicon + loader.
  */
 export function initBrandWordmark() {

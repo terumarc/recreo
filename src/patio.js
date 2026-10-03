@@ -9,6 +9,7 @@ import {
 } from "./data/works-api.js";
 import { COVER_PLACEHOLDER, guardBrokenCovers } from "./data/cover.js";
 import { previewOf } from "./data/preview.js";
+import { setCursorCaption } from "./cursor.js";
 import "./patio-live.css";
 import "./patio-compact.css";
 
@@ -29,6 +30,10 @@ import "./patio-compact.css";
 const PREVIEW_DWELL_MS = 160;
 /** The grid drifts under a still pointer, so the tile under it is re-checked every N frames. */
 const PREVIEW_CHECK_FRAMES = 8;
+/** The piece under the mouse is looked up every N frames (its name rides next to the cursor). */
+const HOVER_CHECK_FRAMES = 3;
+/** While a piece is pointed at, the others dim to this. */
+const HOVER_OTHERS_ALPHA = 0.6;
 
 const CAROUSEL_INTERVAL_MS = 2800;
 const CAROUSEL_FADE = 0.85;
@@ -284,7 +289,8 @@ export function buildPatio() {
     const p = layout[i];
     const tile = document.createElement("article");
     tile.className = "tile";
-    tile.dataset.cursor = "Ver";
+    /* No [data-cursor]: the grid does its own hit test (3D transforms break the
+       browser's) and puts the work's name next to the cursor itself */
     tile.dataset.name = p.name || "";
     tile.dataset.meta = p.meta || "";
     const aspect = resolveAspect(p);
@@ -712,6 +718,8 @@ export function initPatio(reduced = false) {
            forward so it can be seen (and plays, if it has a film) */
         const behind = t.el === hoverTile ? 0 : behindMotto(screenBox(t));
         targetAlpha = 1 - behind * CALM_DIM;
+        /* A piece is being pointed at: the rest step back a little */
+        if (hoverTile && t.el !== hoverTile) targetAlpha *= HOVER_OTHERS_ALPHA;
         targetScale = (1 + d2 * CORNER_SCALE) * (1 - behind * CALM_SHRINK);
         if (t.el === focusEl) targetScale *= 1.05;
       }
@@ -738,6 +746,7 @@ export function initPatio(reduced = false) {
     applyZoomScale(zoom * dragScale);
 
     frame += 1;
+    if (frame % HOVER_CHECK_FRAMES === 0) checkHover();
     if (frame % PREVIEW_CHECK_FRAMES === 0) checkPreview();
   }
   gsap.ticker.add(render);
@@ -878,22 +887,34 @@ export function initPatio(reduced = false) {
     video.play().catch(() => {});
   }
 
+  /** Is the grid what the visitor is looking at (nothing open over it, not being dragged)? */
+  function gridIsFree() {
+    if (dragging || gridPaused || document.hidden) return false;
+    if (isDetailOpen() || isAboutOpen() || isWorksOpen()) return false;
+    /* Another screen is up over the grid, or the menu / contact panel is open */
+    if (document.body.classList.contains("screen-open")) return false;
+    if (document.querySelector(".nav.is-open, .contact.is-open")) return false;
+    return true;
+  }
+
+  /** The piece under the mouse: it comes forward, the rest dim, its name rides next to the cursor. */
+  function checkHover() {
+    let el = null;
+    if (canHover && pointer.over && gridIsFree()) {
+      el = findTileAt(pointer.x, pointer.y);
+      /* Not one that is still to arrive with the grid's entrance */
+      if (el && !tileOf.get(el)?.shown) el = null;
+    }
+    if (el === hoverTile) return;
+    hoverTile = el;
+    setCursorCaption(el ? { name: el.dataset.name, meta: el.dataset.meta } : null);
+  }
+
   /** The tile that should be playing right now, if any. */
   function previewCandidate() {
-    if (reduced || saveData || document.hidden) return null;
-    if (dragging || gridPaused) return null;
-    if (isDetailOpen() || isAboutOpen() || isWorksOpen()) return null;
-    /* Another screen is up over the grid, or the menu / contact panel is open */
-    if (document.body.classList.contains("screen-open")) return null;
-    if (document.querySelector(".nav.is-open, .contact.is-open")) return null;
+    if (reduced || saveData || !gridIsFree()) return null;
 
-    if (canHover) {
-      if (!pointer.over) return null;
-      const el = hoverTile;
-      /* Not one that is still to arrive with the grid's entrance */
-      if (!el?.dataset.video || !tileOf.get(el)?.shown) return null;
-      return el;
-    }
+    if (canHover) return hoverTile?.dataset.video ? hoverTile : null;
 
     /* Touch: the film tile nearest the middle of the view — on the compact grid,
        nearest the middle of the clear space under the motto instead */
@@ -915,10 +936,6 @@ export function initPatio(reduced = false) {
   }
 
   function checkPreview() {
-    hoverTile =
-      canHover && pointer.over && !dragging && !gridPaused
-        ? findTileAt(pointer.x, pointer.y)
-        : null;
     const want = previewCandidate();
     if (want === (preview?.tile ?? null)) {
       /* Still the same tile (or still none): drop any pending change of mind */
@@ -1029,6 +1046,7 @@ export function initPatio(reduced = false) {
   patio.addEventListener("pointercancel", (e) => release(e, true), { signal });
 
   patio._patioDispose = () => {
+    setCursorCaption(null);
     window.clearTimeout(entranceFallback);
     stopPreview(true);
     ac.abort();

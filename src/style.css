@@ -3408,9 +3408,79 @@ body.works-open .tile-transition3d {
   height: 56px;
 }
 
+/* Over a piece of the home grid: the ring opens up and the work's name rides
+   next to it (cursor.js setCursorCaption, driven by patio.js) */
+.cursor-ring--work {
+  width: 56px;
+  height: 56px;
+}
+
+.cursor-caption {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 150;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.cursor-caption__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  max-width: min(24rem, 70vw);
+  padding: 0.5em 0.9em 0.54em;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  /* Black, not the ring's white: it has to read over the motto's white letters */
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  /* Rides to the right of the ring, level with it; flips near the right edge */
+  translate: 40px -50%;
+  opacity: 0;
+  scale: 0.92;
+  transform-origin: 0 50%;
+  transition: opacity 0.18s var(--ease-out), scale 0.25s var(--ease-out);
+}
+
+.cursor-caption.is-on .cursor-caption__tag {
+  opacity: 1;
+  scale: 1;
+}
+
+.cursor-caption--left .cursor-caption__tag {
+  translate: calc(-100% - 40px) -50%;
+  transform-origin: 100% 50%;
+}
+
+.cursor-caption__name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cursor-caption__meta {
+  flex: none;
+  opacity: 0.6;
+}
+
+.cursor-caption__meta:empty {
+  display: none;
+}
+
 @media (pointer: coarse), (hover: none) {
   .cursor-dot,
-  .cursor-ring {
+  .cursor-ring,
+  .cursor-caption {
     display: none;
   }
 }

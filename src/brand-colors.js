@@ -6,9 +6,15 @@ export const BRAND_COLORS = [
   "#95BA5A", // lime
 ];
 
-/** Top-left Recreo® wordmark — brand palette + white */
+/**
+ * Top-left Recreo® wordmark — the brand palette + white, without the black:
+ * the wordmark only ever sits on the black home, where black made it vanish
+ * for one beat of every cycle.
+ */
 export const WORDMARK_COLORS = [
-  ...BRAND_COLORS,
+  "#FF2D2D", // red
+  "#3B6CFF", // blue
+  "#95BA5A", // lime
   "#FFFFFF", // white
 ];
 
