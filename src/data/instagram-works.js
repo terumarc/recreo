@@ -17,6 +17,16 @@ export const INSTAGRAM_WORKS = [
     video: "/instagram/DW8gv0giMPl/01.mp4",
   },
   {
+    id: "ig:DVi0RJFiedK",
+    name: "",
+    meta: "Instagram · Reel",
+    type: "reel",
+    aspect: 0.5625,
+    url: "https://www.instagram.com/recreostudios/reel/DVi0RJFiedK/",
+    images: ["/instagram/DVi0RJFiedK/01.jpg"],
+    video: "/instagram/DVi0RJFiedK/01.mp4",
+  },
+  {
     id: "ig:DVYRHBzCQxz",
     name: "",
     meta: "Instagram · Reel",
@@ -35,5 +45,22 @@ export const INSTAGRAM_WORKS = [
     url: "https://www.instagram.com/recreostudios/reel/DVJzPX3iI8h/",
     images: ["/instagram/DVJzPX3iI8h/01.jpg"],
     video: "/instagram/DVJzPX3iI8h/01.mp4",
+  },
+  {
+    id: "ig:DVJfm_diCjG",
+    name: "",
+    meta: "Instagram · Carrusel",
+    type: "carousel",
+    aspect: 0.75,
+    url: "https://www.instagram.com/recreostudios/p/DVJfm_diCjG/",
+    caption:
+      "We got bored, grabbed the Dean Havana Tortoise from @projectlobster, and decided to get creative.",
+    images: [
+      "/instagram/DVJfm_diCjG/01.jpg",
+      "/instagram/DVJfm_diCjG/02.jpg",
+      "/instagram/DVJfm_diCjG/03.jpg",
+      "/instagram/DVJfm_diCjG/04.jpg",
+    ],
+    video: "/instagram/DVJfm_diCjG/01.mp4",
   },
 ];
