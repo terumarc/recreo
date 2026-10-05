@@ -63,4 +63,18 @@ export const INSTAGRAM_WORKS = [
     ],
     video: "/instagram/DVJfm_diCjG/01.mp4",
   },
+  {
+    id: "ig:DUiXmYCCDT5",
+    name: "",
+    meta: "Instagram · Carrusel",
+    type: "carousel",
+    aspect: 0.75,
+    url: "https://www.instagram.com/recreostudios/p/DUiXmYCCDT5/",
+    images: [
+      "/instagram/DUiXmYCCDT5/01.jpg",
+      "/instagram/DUiXmYCCDT5/02.jpg",
+      "/instagram/DUiXmYCCDT5/03.jpg",
+    ],
+    video: "/instagram/DUiXmYCCDT5/01.mp4",
+  },
 ];
