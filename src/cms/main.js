@@ -148,7 +148,7 @@ function renderList() {
       <span>
         <p class="cms-item__title">${escapeHtml(work.name || "Untitled")}</p>
         <p class="cms-item__meta">${escapeHtml(channelOf(work))} · ${escapeHtml(work.meta || "—")}</p>
-        ${channelOf(work) === "film" && !work.video ? '<span class="cms-item__flag">No video yet</span>' : ""}
+        ${channelOf(work) === "film" && !work.video && !work.vimeo ? '<span class="cms-item__flag">No video yet</span>' : ""}
       </span>
       <span class="cms-item__pub ${work.published === false ? "" : "is-on"}">
         ${work.published === false ? "Draft" : "Live"}
@@ -210,6 +210,7 @@ function fillForm(work) {
     credits: work.credits || "",
     img: work.img || "",
     video: work.video || "",
+    vimeo: work.vimeo || "",
     images: Array.isArray(work.images) ? work.images.join(", ") : "",
   };
 
@@ -263,6 +264,7 @@ function readForm() {
     credits: field("credits")?.value?.trim() || undefined,
     img: field("img")?.value?.trim() || undefined,
     video: field("video")?.value?.trim() || undefined,
+    vimeo: field("vimeo")?.value?.trim() || undefined,
     images: images.length ? images : undefined,
     published: Boolean(field("published")?.checked),
   };
