@@ -510,6 +510,31 @@ function createVideoPlayer(container, source, title, posterEl) {
     showChrome();
   });
 
+  /* A film whose shape is not the frame's is fitted inside it with bars at the
+     sides (or top and bottom). The controls keep to the picture, not the bars. */
+  const fitChromeToPicture = () => {
+    if (destroyed) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const box = frame.getBoundingClientRect();
+    let insetX = 0;
+    let insetY = 0;
+    if (vw && vh && box.width && box.height) {
+      const film = vw / vh;
+      const shape = box.width / box.height;
+      if (film < shape) insetX = (box.width - box.height * film) / 2;
+      else insetY = (box.height - box.width / film) / 2;
+    }
+    /* Under a pixel is rounding, not a bar */
+    frame.style.setProperty("--picture-inset-x", `${insetX < 1 ? 0 : insetX.toFixed(1)}px`);
+    frame.style.setProperty("--picture-inset-y", `${insetY < 1 ? 0 : insetY.toFixed(1)}px`);
+  };
+  video.addEventListener("loadedmetadata", fitChromeToPicture);
+  video.addEventListener("resize", fitChromeToPicture);
+  const frameResize =
+    typeof ResizeObserver === "function" ? new ResizeObserver(fitChromeToPicture) : null;
+  frameResize?.observe(frame);
+
   gsap.set(mediaEl, { opacity: 0 });
   setProgressRatio(0);
   setMuted(false);
@@ -536,6 +561,7 @@ function createVideoPlayer(container, source, title, posterEl) {
   playerCleanup = () => {
     destroyed = true;
     clearTimeout(idleTimer);
+    frameResize?.disconnect();
     document.removeEventListener("fullscreenchange", onFsChange);
     window.removeEventListener("keydown", onKeydown);
     if (document.fullscreenElement === frame) {

@@ -57,6 +57,8 @@ export function createVimeoMedia(ref, { title = "", nativeControls = false } = {
     time: 0,
     duration: 0,
     buffered: 0,
+    width: 0,
+    height: 0,
   };
   /** @type {Map<string, Set<{ fn: Function, once: boolean }>>} */
   const listeners = new Map();
@@ -104,6 +106,8 @@ export function createVimeoMedia(ref, { title = "", nativeControls = false } = {
     post("getDuration");
     post("getVolume");
     post("getMuted");
+    post("getVideoWidth");
+    post("getVideoHeight");
     emit("loadeddata");
     emit("canplay");
   }
@@ -195,7 +199,12 @@ export function createVimeoMedia(ref, { title = "", nativeControls = false } = {
       return;
     }
     /* Answers to the getters asked on ready */
-    if (data.method === "getDuration") setDuration(data.value);
+    if (data.method === "getVideoWidth" || data.method === "getVideoHeight") {
+      const size = Number(data.value) || 0;
+      if (data.method === "getVideoWidth") state.width = size;
+      else state.height = size;
+      if (state.width && state.height) emit("resize");
+    } else if (data.method === "getDuration") setDuration(data.value);
     else if (data.method === "getVolume" && typeof data.value === "number") {
       state.volume = data.value;
       emit("volumechange");
@@ -248,6 +257,13 @@ export function createVimeoMedia(ref, { title = "", nativeControls = false } = {
       state.volume = Math.min(1, Math.max(0, Number(value) || 0));
       post("setVolume", state.volume);
       emit("volumechange");
+    },
+    /** The film's own size in pixels (0 until Vimeo has said). */
+    get videoWidth() {
+      return state.width;
+    },
+    get videoHeight() {
+      return state.height;
     },
     /** How much of the film has loaded, 0–1. */
     get bufferedRatio() {
