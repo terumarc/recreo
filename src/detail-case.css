@@ -243,3 +243,16 @@ body.has-cursor .detail__step {
     line-clamp: 1;
   }
 }
+
+/* ---- Films streamed from Vimeo (vimeo-media.js) ----
+   Desktop: Vimeo's player with its bar hidden, under the site's own controls.
+   Touch screens: Vimeo keeps its own bar and takes the taps itself — a tap
+   inside its player is what lets the film start with sound there. */
+.detail__player-frame--native .detail__player-chrome,
+.detail__player-frame--native .detail__player-scrim {
+  display: none;
+}
+
+.detail__player-frame--native .detail__player-iframe {
+  pointer-events: auto;
+}

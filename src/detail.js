@@ -2,6 +2,8 @@ import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
 import * as tileTransition from "./tile-transition3d.js";
 import { getCatalog } from "./data/works-api.js";
+import { createVimeoMedia } from "./vimeo-media.js";
+import { vimeoRef } from "./data/vimeo.js";
 import "./detail-case.css";
 
 let detailEl = null;
@@ -140,29 +142,50 @@ function queuePlayerReveal(posterEl) {
 }
 
 /**
- * Recreo player — HTML5 <video> for self-hosted files (film works + Instagram reels),
- * wrapped in the site's own chrome. No third-party embeds.
+ * Recreo player — the site's own chrome over the film.
+ *
+ * `source` says where the film comes from:
+ *   { src }    a self-hosted file (reels, films uploaded from /cms) → <video>
+ *   { vimeo }  a film streamed from Vimeo → Vimeo's player with its bar hidden,
+ *              driven through vimeo-media.js so the same chrome works for both.
+ *              On touch screens Vimeo keeps its own bar instead: there the tap
+ *              that starts the sound has to land inside Vimeo's player.
  */
-function createVideoPlayer(container, src, title, posterEl) {
+function createVideoPlayer(container, source, title, posterEl) {
   destroyPlayer();
   container.innerHTML = "";
   iframeReady = false;
   playerRevealQueued = false;
 
+  const src = source.src || "";
+  const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+  const nativeControls = Boolean(source.vimeo) && isCoarse;
+  const vimeoMedia = source.vimeo
+    ? createVimeoMedia(source.vimeo, { title: title || "Recreo", nativeControls })
+    : null;
+
   const frame = document.createElement("div");
   frame.className = "detail__player-frame is-loading";
+  frame.classList.toggle("detail__player-frame--vimeo", Boolean(vimeoMedia));
+  frame.classList.toggle("detail__player-frame--native", nativeControls);
   frame.setAttribute("role", "region");
   frame.setAttribute("aria-label", `Reproductor: ${title || "Recreo"}`);
   frame.tabIndex = 0;
 
-  const video = document.createElement("video");
-  video.className = "detail__player-video detail__player-iframe";
-  video.playsInline = true;
-  video.preload = "auto";
-  video.setAttribute("playsinline", "");
-  video.setAttribute("webkit-playsinline", "");
-  if (posterEl?.src) video.poster = posterEl.src;
-  video.src = src;
+  /* `video` is what the controls below talk to: the <video> itself, or the
+     Vimeo stand-in with the same play / pause / time / events. `mediaEl` is
+     what goes in the page. */
+  const video = vimeoMedia ?? document.createElement("video");
+  const mediaEl = vimeoMedia ? vimeoMedia.el : video;
+  mediaEl.className = "detail__player-video detail__player-iframe";
+  if (!vimeoMedia) {
+    video.playsInline = true;
+    video.preload = "auto";
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    if (posterEl?.src) video.poster = posterEl.src;
+    video.src = src;
+  }
 
   const scrim = document.createElement("div");
   scrim.className = "detail__player-scrim";
@@ -220,7 +243,7 @@ function createVideoPlayer(container, src, title, posterEl) {
       </div>
     </div>`;
 
-  frame.appendChild(video);
+  frame.appendChild(mediaEl);
   frame.appendChild(scrim);
   frame.appendChild(status);
   frame.appendChild(chrome);
@@ -250,7 +273,6 @@ function createVideoPlayer(container, src, title, posterEl) {
   let scrubbing = false;
   let idleTimer = null;
   let destroyed = false;
-  const isCoarse = window.matchMedia("(pointer: coarse)").matches;
 
   const duration = () => (Number.isFinite(video.duration) ? video.duration : 0);
 
@@ -336,6 +358,8 @@ function createVideoPlayer(container, src, title, posterEl) {
       } else if (video.webkitEnterFullscreen) {
         /* iOS Safari: only the <video> itself can go fullscreen */
         video.webkitEnterFullscreen();
+      } else if (vimeoMedia) {
+        vimeoMedia.requestFullscreen();
       }
     } catch {
       /* fullscreen unavailable */
@@ -435,7 +459,7 @@ function createVideoPlayer(container, src, title, posterEl) {
     e.stopPropagation();
     if (destroyed) return;
     const wasQueued = playerRevealQueued;
-    createVideoPlayer(container, src, title, posterEl);
+    createVideoPlayer(container, source, title, posterEl);
     if (wasQueued) queuePlayerReveal(posterEl);
   });
 
@@ -470,10 +494,15 @@ function createVideoPlayer(container, src, title, posterEl) {
     timeCurrent.textContent = formatTime(video.currentTime);
   });
   video.addEventListener("progress", () => {
-    const total = duration();
-    if (!total || !video.buffered.length) return;
-    const end = video.buffered.end(video.buffered.length - 1);
-    progressBuffer.style.transform = `scaleX(${gsap.utils.clamp(0, 1, end / total)})`;
+    let ratio;
+    if (vimeoMedia) {
+      ratio = vimeoMedia.bufferedRatio;
+    } else {
+      const total = duration();
+      if (!total || !video.buffered.length) return;
+      ratio = video.buffered.end(video.buffered.length - 1) / total;
+    }
+    progressBuffer.style.transform = `scaleX(${gsap.utils.clamp(0, 1, ratio)})`;
   });
   video.addEventListener("volumechange", () => setMuted(video.muted || video.volume === 0));
   video.addEventListener("ended", () => {
@@ -481,7 +510,7 @@ function createVideoPlayer(container, src, title, posterEl) {
     showChrome();
   });
 
-  gsap.set(video, { opacity: 0 });
+  gsap.set(mediaEl, { opacity: 0 });
   setProgressRatio(0);
   setMuted(false);
 
@@ -512,9 +541,13 @@ function createVideoPlayer(container, src, title, posterEl) {
     if (document.fullscreenElement === frame) {
       document.exitFullscreen().catch(() => {});
     }
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
+    if (vimeoMedia) {
+      vimeoMedia.destroy();
+    } else {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
     container.innerHTML = "";
     iframeReady = false;
     playerRevealQueued = false;
@@ -548,6 +581,8 @@ function workFromProject(p) {
     year: p.year || "",
     credits: p.credits || "",
     video: p.video || "",
+    /* Streamed from Vimeo when the work has no file of its own */
+    vimeo: p.video ? "" : vimeoRef(p.vimeo),
     poster: p.img || (Array.isArray(p.images) ? p.images[0] : "") || "",
     alt: p.name ? `Fotograma de ${p.name}` : "",
     igUrl: isReel ? p.url || "" : "",
@@ -573,6 +608,7 @@ function workFromTile(tileEl) {
         year: "",
         credits: "",
         video: tileEl.dataset.video ?? "",
+        vimeo: tileEl.dataset.video ? "" : vimeoRef(tileEl.dataset.vimeo),
         poster: "",
         alt: "",
         igUrl: tileEl.dataset.instagramUrl ?? "",
@@ -664,13 +700,17 @@ function renderWork(work) {
   p.poster.alt = work.alt || "";
   p.player.innerHTML = "";
 
-  /* Own file → own player. No file yet → the cover stays as the hero. */
+  /* Own file → the site's player on it. A Vimeo film → the same player on
+     Vimeo's stream. Neither → the cover stays as the hero. */
+  const playerTitle = work.name || work.meta || "Recreo";
   if (work.video) {
-    createVideoPlayer(p.player, work.video, work.name || work.meta || "Recreo", p.poster);
+    createVideoPlayer(p.player, { src: work.video }, playerTitle, p.poster);
+  } else if (work.vimeo) {
+    createVideoPlayer(p.player, { vimeo: work.vimeo }, playerTitle, p.poster);
   } else {
     destroyPlayer();
   }
-  p.el.classList.toggle("detail--no-video", !work.video);
+  p.el.classList.toggle("detail--no-video", !work.video && !work.vimeo);
 
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
   p.metaEl.textContent = work.meta;
@@ -1003,7 +1043,7 @@ function buildDetail() {
     }
     if (document.fullscreenElement) return;
     /* Up / down walk through the works (left / right belong to the player when there is one) */
-    const sideways = !currentWork?.video;
+    const sideways = !currentWork?.video && !currentWork?.vimeo;
     if (e.key === "ArrowDown" || e.key === "PageDown" || (sideways && e.key === "ArrowRight")) {
       e.preventDefault();
       step(1);
