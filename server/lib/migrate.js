@@ -31,6 +31,7 @@ import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
  * does afterwards — publishing a work again, for instance — is not undone.
  *
  *   unpublish: work ids to take off the site. They stay in /cms as drafts.
+ *   publish:   work ids to put back on the site.
  */
 const CATALOG_EDITS = [
   {
@@ -50,6 +51,11 @@ const CATALOG_EDITS = [
       "ig:DUiRuZ1Cdyd",
       "ig:DUVZAtmCS5P",
     ],
+  },
+  {
+    /* Alfie's on the beach (the carousel with the rope and the boat) stays too */
+    id: "2026-10-05-instagram-alfies-beach-back",
+    publish: ["ig:DUiXmYCCDT5"],
   },
 ];
 
@@ -116,7 +122,7 @@ export async function migrateWorks({
   if (!Array.isArray(db.works)) return { changed: false };
 
   let changed = false;
-  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0 };
+  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0, published: 0 };
 
   /* 1 — legacy hosted works → own content */
   const taken = new Set(
@@ -177,6 +183,12 @@ export async function migrateWorks({
       work.published = false;
       report.unpublished += 1;
     }
+    for (const id of edit.publish || []) {
+      const work = db.works.find((w) => String(w.id) === id);
+      if (!work || work.published !== false) continue;
+      work.published = true;
+      report.published += 1;
+    }
     applied.add(edit.id);
     db.edits = [...applied];
     changed = true;
@@ -188,7 +200,8 @@ export async function migrateWorks({
       `[migrate] own-content catalog: ${report.converted} works converted, ${report.covers} covers copied to ${coverUrl}/` +
         (report.coverErrors ? `, ${report.coverErrors} pending` : "") +
         (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "") +
-        (report.unpublished ? `, ${report.unpublished} works taken off the site (kept as drafts)` : "")
+        (report.unpublished ? `, ${report.unpublished} works taken off the site (kept as drafts)` : "") +
+        (report.published ? `, ${report.published} works put back on the site` : "")
     );
   }
 
