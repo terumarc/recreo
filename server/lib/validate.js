@@ -1,3 +1,5 @@
+import { vimeoRef } from "../../src/data/vimeo.js";
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -99,6 +101,9 @@ export function parseWorkBody(input, { requireId = false } = {}) {
       ? raw.images.map(String).filter(Boolean)
       : undefined,
     video: raw.video ? String(raw.video).trim() : undefined,
+    /* Film streamed from Vimeo: a link or a number, kept in short form
+       (see src/data/vimeo.js). An own `video` file takes precedence. */
+    vimeo: vimeoRef(raw.vimeo) || undefined,
     /* Light clip for the grid (see src/data/preview.js) */
     preview: raw.preview ? String(raw.preview).trim() : undefined,
     source,

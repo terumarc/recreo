@@ -4,6 +4,7 @@ import { PUBLIC_DIR } from "../config.js";
 import { loadWorksDb, saveWorksDb, uniqueWorkId } from "./db.js";
 import { ensureDir } from "./store.js";
 import { slugify } from "../../src/data/slug.js";
+import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
 
 /**
  * One-time, idempotent clean-up so the catalog only references Recreo's own files:
@@ -13,6 +14,10 @@ import { slugify } from "../../src/data/slug.js";
  *  2. Covers still hot-linked from another site are copied into our own storage
  *     (public/works/<id>/poster.<ext> locally; the uploads volume on a host) and
  *     the work is re-pointed at that copy.
+ *
+ *  3. The film works get their Vimeo video back (the `vimeo` field), so their
+ *     films stream from Vimeo. Done once per catalog — after that the field is
+ *     whatever /cms says, including empty.
  *
  * Safe to run on every boot: once nothing remote is left it does nothing.
  * A cover that cannot be downloaded (offline, 404…) is left as-is and retried next boot.
@@ -81,7 +86,7 @@ export async function migrateWorks({
   if (!Array.isArray(db.works)) return { changed: false };
 
   let changed = false;
-  const report = { converted: 0, covers: 0, coverErrors: 0 };
+  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0 };
 
   /* 1 — legacy hosted works → own content */
   const taken = new Set(
@@ -91,6 +96,8 @@ export async function migrateWorks({
     if (work.source !== LEGACY_SOURCE) continue;
     const id = uniqueWorkId(db.works, work.name || String(work.id), taken);
     taken.add(id);
+    /* The old id was the Vimeo video's number: that is where its film still is */
+    if (!work.vimeo && vimeoRef(work.id)) work.vimeo = vimeoRef(work.id);
     work.id = id;
     work.source = "local";
     work.channel = work.channel || "film";
@@ -118,11 +125,24 @@ export async function migrateWorks({
     })
   );
 
+  /* 3 — film works stream from Vimeo (once per catalog) */
+  if (!db.vimeoSeeded) {
+    for (const work of db.works) {
+      const ref = VIMEO_SEED[String(work.id)];
+      if (!ref || work.vimeo || work.video) continue;
+      work.vimeo = ref;
+      report.vimeo += 1;
+    }
+    db.vimeoSeeded = true;
+    changed = true;
+  }
+
   if (changed) {
     await saveWorksDb(db);
     log(
       `[migrate] own-content catalog: ${report.converted} works converted, ${report.covers} covers copied to ${coverUrl}/` +
-        (report.coverErrors ? `, ${report.coverErrors} pending` : "")
+        (report.coverErrors ? `, ${report.coverErrors} pending` : "") +
+        (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "")
     );
   }
 
