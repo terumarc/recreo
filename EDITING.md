@@ -2,14 +2,14 @@
 
 Two ways to manage works:
 
-1. **Visual CMS (Framer-like)** → open [`/cms`](http://localhost:5173/cms) while `npm run dev` is running. Unlock with the `ADMIN_TOKEN` set in `.env`.
+1. **Visual CMS (Framer-like)** → open [`/cms`](http://localhost:5173/cms) while `npm run dev` is running. It opens without a password.
 2. **Cursor / files** → edit the tables below directly (seed source + site fallback if API is down).
 
 ## Visual CMS
 
 | What | Where |
 |---|---|
-| Unlock | The `ADMIN_TOKEN` value from `.env` (on the live site: the one set on the API host) |
+| Unlock | Nothing to type: the CMS is open. To put a password back, set `ADMIN_OPEN=false` and an `ADMIN_TOKEN` on the API host (and in `.env` locally) |
 | Collection + editor | `cms.html` + `src/cms/` |
 | Persisted data | `server/data/works.json` |
 | Uploaded media | `server/uploads/` → served at `/uploads/…` |

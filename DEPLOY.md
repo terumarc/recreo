@@ -12,7 +12,7 @@ El dominio apunta solo a Vercel. Vercel reenvía `/api/*` y `/uploads/*` a la AP
 ## 0. Antes de subir nada
 
 1. **Portadas de Film.** No hay que hacer nada: al arrancar, la API copia a su propio disco las portadas que aún apunten a otra web (quedan en `/uploads/covers/…`, servidas desde tu dominio) y actualiza el catálogo. En local hace lo mismo hacia `public/works/`. Las direcciones `img` de `src/data/film-works.js` solo se usan como reserva si la API no responde.
-2. **Contraseña del CMS.** Elige una nueva, larga y aleatoria. No la escribas en ningún archivo del repositorio: va en `.env` en tu ordenador (ese archivo no se sube) y en las variables del host de la API.
+2. **Contraseña del CMS.** Ahora el CMS abre sin contraseña: cualquiera que llegue a `/cms` puede editar el catálogo. Para volver a cerrarlo, pon `ADMIN_OPEN=false` y un `ADMIN_TOKEN` en las variables del host de la API. Si la usas, elige una nueva, larga y aleatoria. No la escribas en ningún archivo del repositorio: va en `.env` en tu ordenador (ese archivo no se sube) y en las variables del host de la API.
 3. El repositorio es la carpeta `recreo/` (donde está `package.json`), no la carpeta que la contiene.
 
 ## 1. GitHub
@@ -28,7 +28,8 @@ Crea un repositorio **privado** y sube la carpeta `recreo/`. Qué no se sube, po
    | Variable | Valor |
    |---|---|
    | `STORAGE_DIR` | La ruta donde montaste el volumen, p. ej. `/data` |
-   | `ADMIN_TOKEN` | La contraseña nueva del CMS |
+   | `ADMIN_OPEN` | `false` solo si quieres que el CMS pida contraseña |
+   | `ADMIN_TOKEN` | La contraseña del CMS (solo cuenta con `ADMIN_OPEN=false`) |
    | `RESEND_API_KEY` | Clave de Resend (sin ella los mensajes se guardan pero no llega correo) |
    | `CONTACT_TO` | Dirección que recibe los mensajes |
    | `CONTACT_FROM` | Remitente verificado en Resend, p. ej. `Recreo <hola@tudominio.com>` |
@@ -55,7 +56,7 @@ Sin `STORAGE_DIR` la API escribe dentro del contenedor y **se pierde todo en cad
 
 - La home y Works cargan con portadas y vídeos.
 - El formulario de contacto responde y llega el correo.
-- `/cms` se desbloquea con la contraseña nueva; subir un vídeo y guardar funciona; tras volver a desplegar la API, el vídeo sigue ahí.
+- `/cms` abre (sin contraseña, o con ella si pusiste `ADMIN_OPEN=false`); subir un vídeo y guardar funciona; tras volver a desplegar la API, el vídeo sigue ahí.
 
 ## 5. Dominio
 
