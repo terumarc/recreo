@@ -9,6 +9,8 @@
  *           server/lib/migrate.js), so the published site serves its own files.
  * `video` = self-hosted mp4/webm. Empty until the file is uploaded from /cms
  *           (or dropped at public/works/<id>/video.mp4 and referenced here).
+ * `vimeo` = the film on Vimeo (link or number), played in the detail when the
+ *           work has no `video` file. Defaults to VIMEO_SEED in ./vimeo.js.
  *
  * This is the seed + offline fallback. Day-to-day editing happens in /cms,
  * which stores the live catalog in server/data/works.json.

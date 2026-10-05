@@ -1,5 +1,6 @@
 import { INSTAGRAM_WORKS } from "./instagram-works.js";
 import { FILM_WORKS, filmCoverPath } from "./film-works.js";
+import { VIMEO_SEED } from "./vimeo.js";
 
 /**
  * Shared Recreo project catalog — own film works + Instagram works.
@@ -47,6 +48,7 @@ const FILM_PROJECTS = FILM_WORKS.map((w) => ({
   meta: w.meta,
   img: w.img || filmCoverPath(w.id),
   video: w.video || undefined,
+  vimeo: w.vimeo || VIMEO_SEED[w.id] || undefined,
   url: w.url || undefined,
   caption: w.caption || undefined,
   aspect:
