@@ -176,6 +176,12 @@ textarea {
 }
 
 /* Gate */
+/* The `hidden` attribute always wins: without this, a block with its own
+   `display` (the gate, the shell) stays on screen after being hidden. */
+[hidden] {
+  display: none !important;
+}
+
 .cms-gate {
   min-height: 100vh;
   display: grid;
