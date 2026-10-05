@@ -23,18 +23,6 @@ export const FILM_WORKS = [
     img: "https://i.vimeocdn.com/video/2112362005-fc2d2480759c341f2860ef5efe434ce8d8fbef970f3045d3edf0dd81acc8298d-d_1280?region=us",
   },
   {
-    id: "nauta",
-    name: "NAUTA",
-    meta: "Dirección",
-    img: "https://i.vimeocdn.com/video/2103401381-45bf8654c1801266699b4edb14a24820e15b9a0d06327300c50c72c94432010b-d_1280?region=us",
-  },
-  {
-    id: "lottusse-navidad",
-    name: "LOTTUSSE NAVIDAD",
-    meta: "Comercial",
-    img: "https://i.vimeocdn.com/video/2103400298-97dbb60fa059d55d8b4d457ddeb63509495caf9adfe76b1d22e240be08552b59-d_1280?region=us",
-  },
-  {
     id: "dior-beauty-nuria-oliu",
     name: "DIOR BEAUTY × NURIA OLIU",
     meta: "Fashion film",
@@ -51,12 +39,6 @@ export const FILM_WORKS = [
     name: "DIOR HOMME × NICK TRUE LOVE",
     meta: "Fashion film",
     img: "https://i.vimeocdn.com/video/2027588446-6184d3afb0eb65a33385e9643ae610d586004b5cddec4fb7f86ae192c7dea2f6-d_1280?region=us",
-  },
-  {
-    id: "kings-league-cupra",
-    name: "KINGS LEAGUE × CUPRA",
-    meta: "Comercial",
-    img: "https://i.vimeocdn.com/video/1991002836-ca5fa8d97e6d310126f93cee30b566fad60799fefa518a27b31ce412722a38e1-d_1280?region=us",
   },
   {
     id: "velodrome",
