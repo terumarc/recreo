@@ -19,9 +19,39 @@ import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
  *     films stream from Vimeo. Done once per catalog — after that the field is
  *     whatever /cms says, including empty.
  *
+ *  4. One-off edits asked for outside /cms (CATALOG_EDITS below), each once.
+ *
  * Safe to run on every boot: once nothing remote is left it does nothing.
  * A cover that cannot be downloaded (offline, 404…) is left as-is and retried next boot.
  */
+
+/**
+ * Changes to the live catalog asked for outside /cms. Each one is applied once
+ * per catalog (its `id` is then remembered in works.json), so whatever /cms
+ * does afterwards — publishing a work again, for instance — is not undone.
+ *
+ *   unpublish: work ids to take off the site. They stay in /cms as drafts.
+ */
+const CATALOG_EDITS = [
+  {
+    id: "2026-10-05-unpublish-nauta-kings-league-lottusse",
+    unpublish: ["nauta", "kings-league-cupra", "lottusse-navidad"],
+  },
+  {
+    /* Instagram: what stays is TOUS (ig:DW8gv0giMPl, ig:DVYRHBzCQxz, ig:DVJzPX3iI8h),
+       Adidas (ig:DVi0RJFiedK) and Project Lobster (ig:DVJfm_diCjG) */
+    id: "2026-10-05-instagram-selection",
+    unpublish: [
+      "ig:DTNVdc_iAb-",
+      "ig:DUIaGYMCW4D",
+      "ig:DUVThqaidId",
+      "ig:DUiXmYCCDT5",
+      "ig:DUiSK-nCRFt",
+      "ig:DUiRuZ1Cdyd",
+      "ig:DUVZAtmCS5P",
+    ],
+  },
+];
 
 const LEGACY_SOURCE = "vimeo";
 const LEGACY_LINK_RE = /(^|\/\/|\.)vimeo\.com\//i;
@@ -86,7 +116,7 @@ export async function migrateWorks({
   if (!Array.isArray(db.works)) return { changed: false };
 
   let changed = false;
-  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0 };
+  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0 };
 
   /* 1 — legacy hosted works → own content */
   const taken = new Set(
@@ -137,12 +167,28 @@ export async function migrateWorks({
     changed = true;
   }
 
+  /* 4 — one-off catalog edits */
+  const applied = new Set(Array.isArray(db.edits) ? db.edits : []);
+  for (const edit of CATALOG_EDITS) {
+    if (applied.has(edit.id)) continue;
+    for (const id of edit.unpublish || []) {
+      const work = db.works.find((w) => String(w.id) === id);
+      if (!work || work.published === false) continue;
+      work.published = false;
+      report.unpublished += 1;
+    }
+    applied.add(edit.id);
+    db.edits = [...applied];
+    changed = true;
+  }
+
   if (changed) {
     await saveWorksDb(db);
     log(
       `[migrate] own-content catalog: ${report.converted} works converted, ${report.covers} covers copied to ${coverUrl}/` +
         (report.coverErrors ? `, ${report.coverErrors} pending` : "") +
-        (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "")
+        (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "") +
+        (report.unpublished ? `, ${report.unpublished} works taken off the site (kept as drafts)` : "")
     );
   }
 
