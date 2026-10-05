@@ -268,3 +268,11 @@ body.has-cursor .detail__step {
   bottom: var(--picture-inset-y, 0px);
   left: var(--picture-inset-x, 0px);
 }
+
+/* A paused film is one click from playing again: the picture stays clickable.
+   (It used to let the click through to the backdrop, which closed the work.) */
+.detail__player-frame:not(.is-loading):not(.is-error)
+  .detail__player-chrome:not(.is-playing)
+  .detail__hit {
+  pointer-events: auto;
+}

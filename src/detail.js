@@ -3,7 +3,9 @@ import { bindCursorTargets } from "./cursor.js";
 import * as tileTransition from "./tile-transition3d.js";
 import { getCatalog } from "./data/works-api.js";
 import { createVimeoMedia } from "./vimeo-media.js";
+import { createYouTubeMedia } from "./youtube-media.js";
 import { vimeoRef } from "./data/vimeo.js";
+import { youtubeId } from "./data/youtube.js";
 import "./detail-case.css";
 
 let detailEl = null;
@@ -148,6 +150,7 @@ function queuePlayerReveal(posterEl) {
  *   { src }    a self-hosted file (reels, films uploaded from /cms) → <video>
  *   { vimeo }  a film streamed from Vimeo → Vimeo's player with its bar hidden,
  *              driven through vimeo-media.js so the same chrome works for both.
+ *   { youtube } the same from YouTube, through youtube-media.js.
  *              On touch screens Vimeo keeps its own bar instead: there the tap
  *              that starts the sound has to land inside Vimeo's player.
  */
@@ -159,14 +162,20 @@ function createVideoPlayer(container, source, title, posterEl) {
 
   const src = source.src || "";
   const isCoarse = window.matchMedia("(pointer: coarse)").matches;
-  const nativeControls = Boolean(source.vimeo) && isCoarse;
-  const vimeoMedia = source.vimeo
-    ? createVimeoMedia(source.vimeo, { title: title || "Recreo", nativeControls })
-    : null;
+  const streamed = Boolean(source.vimeo || source.youtube);
+  const nativeControls = streamed && isCoarse;
+  const streamOpts = { title: title || "Recreo", nativeControls };
+  /* (Named for the first service it wrapped: it is whichever stand-in is in use) */
+  const vimeoMedia = source.youtube
+    ? createYouTubeMedia(source.youtube, streamOpts)
+    : source.vimeo
+      ? createVimeoMedia(source.vimeo, streamOpts)
+      : null;
 
   const frame = document.createElement("div");
   frame.className = "detail__player-frame is-loading";
-  frame.classList.toggle("detail__player-frame--vimeo", Boolean(vimeoMedia));
+  frame.classList.toggle("detail__player-frame--vimeo", Boolean(source.vimeo) && !source.youtube);
+  frame.classList.toggle("detail__player-frame--youtube", Boolean(source.youtube));
   frame.classList.toggle("detail__player-frame--native", nativeControls);
   frame.setAttribute("role", "region");
   frame.setAttribute("aria-label", `Reproductor: ${title || "Recreo"}`);
@@ -608,7 +617,8 @@ function workFromProject(p) {
     credits: p.credits || "",
     video: p.video || "",
     /* Streamed from Vimeo when the work has no file of its own */
-    vimeo: p.video ? "" : vimeoRef(p.vimeo),
+    youtube: p.video ? "" : youtubeId(p.youtube),
+    vimeo: p.video || youtubeId(p.youtube) ? "" : vimeoRef(p.vimeo),
     poster: p.img || (Array.isArray(p.images) ? p.images[0] : "") || "",
     alt: p.name ? `Fotograma de ${p.name}` : "",
     igUrl: isReel ? p.url || "" : "",
@@ -634,7 +644,9 @@ function workFromTile(tileEl) {
         year: "",
         credits: "",
         video: tileEl.dataset.video ?? "",
-        vimeo: tileEl.dataset.video ? "" : vimeoRef(tileEl.dataset.vimeo),
+        youtube: tileEl.dataset.video ? "" : youtubeId(tileEl.dataset.youtube),
+        vimeo:
+          tileEl.dataset.video || tileEl.dataset.youtube ? "" : vimeoRef(tileEl.dataset.vimeo),
         poster: "",
         alt: "",
         igUrl: tileEl.dataset.instagramUrl ?? "",
@@ -726,17 +738,19 @@ function renderWork(work) {
   p.poster.alt = work.alt || "";
   p.player.innerHTML = "";
 
-  /* Own file → the site's player on it. A Vimeo film → the same player on
-     Vimeo's stream. Neither → the cover stays as the hero. */
+  /* Own file → the site's player on it. A YouTube or Vimeo film → the same
+     player on their stream. None → the cover stays as the hero. */
   const playerTitle = work.name || work.meta || "Recreo";
   if (work.video) {
     createVideoPlayer(p.player, { src: work.video }, playerTitle, p.poster);
+  } else if (work.youtube) {
+    createVideoPlayer(p.player, { youtube: work.youtube }, playerTitle, p.poster);
   } else if (work.vimeo) {
     createVideoPlayer(p.player, { vimeo: work.vimeo }, playerTitle, p.poster);
   } else {
     destroyPlayer();
   }
-  p.el.classList.toggle("detail--no-video", !work.video && !work.vimeo);
+  p.el.classList.toggle("detail--no-video", !work.video && !work.vimeo && !work.youtube);
 
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
   p.metaEl.textContent = work.meta;
@@ -1069,7 +1083,7 @@ function buildDetail() {
     }
     if (document.fullscreenElement) return;
     /* Up / down walk through the works (left / right belong to the player when there is one) */
-    const sideways = !currentWork?.video && !currentWork?.vimeo;
+    const sideways = !currentWork?.video && !currentWork?.vimeo && !currentWork?.youtube;
     if (e.key === "ArrowDown" || e.key === "PageDown" || (sideways && e.key === "ArrowRight")) {
       e.preventDefault();
       step(1);

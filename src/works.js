@@ -200,6 +200,8 @@ function hydrateGhost(project, sourceRect) {
   else delete ghostTile.dataset.video;
   if (!project.video && project.vimeo) ghostTile.dataset.vimeo = project.vimeo;
   else delete ghostTile.dataset.vimeo;
+  if (!project.video && project.youtube) ghostTile.dataset.youtube = project.youtube;
+  else delete ghostTile.dataset.youtube;
 
   if (project.source === "instagram") {
     ghostTile.dataset.source = "instagram";

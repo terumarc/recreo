@@ -298,6 +298,7 @@ export function buildPatio() {
     tile.dataset.workId = String(p.id ?? "");
     if (p.caption) tile.dataset.caption = p.caption;
     if (p.video) tile.dataset.video = p.video;
+    else if (p.youtube) tile.dataset.youtube = p.youtube;
     else if (p.vimeo) tile.dataset.vimeo = p.vimeo;
     /* The grid plays the light clip when the work has one (see data/preview.js) */
     const preview = p.video ? previewOf(p) : "";
