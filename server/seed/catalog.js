@@ -1,5 +1,6 @@
 import { INSTAGRAM_WORKS } from "../../src/data/instagram-works.js";
 import { FILM_WORKS, filmCoverPath } from "../../src/data/film-works.js";
+import { VIMEO_SEED } from "../../src/data/vimeo.js";
 
 const ASPECT_LANDSCAPE = 16 / 9;
 const ASPECT_PORTRAIT = 9 / 16;
@@ -29,6 +30,7 @@ export function buildSeedWorks() {
     meta: w.meta,
     img: w.img || filmCoverPath(w.id),
     video: w.video || undefined,
+    vimeo: w.vimeo || VIMEO_SEED[w.id] || undefined,
     url: w.url || undefined,
     caption: w.caption || undefined,
     aspect:
