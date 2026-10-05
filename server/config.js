@@ -25,6 +25,12 @@ export const CONTACTS_FILE = join(DATA_DIR, "contacts.json");
 
 export const PORT = Number(process.env.PORT || 8787);
 export const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+/**
+ * The CMS opens without a password (the studio's choice): anyone who reaches
+ * /cms can edit the catalogue. To lock it again, set ADMIN_OPEN=false and an
+ * ADMIN_TOKEN on the API host.
+ */
+export const ADMIN_OPEN = process.env.ADMIN_OPEN !== "false";
 export const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 export const CONTACT_TO = process.env.CONTACT_TO || "hello.recreo@gmail.com";
 export const CONTACT_FROM =

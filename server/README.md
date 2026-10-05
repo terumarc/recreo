@@ -9,14 +9,15 @@ cp .env.example .env   # then set ADMIN_TOKEN to a value of your own
 npm run dev            # API (:8787) + Vite
 ```
 
-Open CMS: [http://localhost:5173/cms](http://localhost:5173/cms) (or `/cms.html`). Unlock with your `ADMIN_TOKEN`.
+Open CMS: [http://localhost:5173/cms](http://localhost:5173/cms) (or `/cms.html`). It opens without a password (see `ADMIN_OPEN`).
 
 ## Environment
 
 | Variable | Default | Notes |
 |---|---|---|
 | `PORT` | `8787` | Vite proxies `/api` + `/uploads` |
-| `ADMIN_TOKEN` | — | **Required** for `/cms` and `/api/admin/*`. Long and random; never commit it. After 10 wrong tokens from one address, that address waits 15 minutes |
+| `ADMIN_OPEN` | `true` | The CMS opens without a password. Set to `false` to require `ADMIN_TOKEN` again |
+| `ADMIN_TOKEN` | — | Only used when `ADMIN_OPEN=false`: the password for `/cms` and `/api/admin/*`. Long and random; never commit it. After 10 wrong tokens from one address, that address waits 15 minutes |
 | `STORAGE_DIR` | — | Hosting: folder on a persistent disk. `data/` and `uploads/` are created inside it. Unset = `server/data` + `server/uploads` |
 | `RESEND_API_KEY` | — | Optional contact email |
 | `CONTACT_TO` | `hello.recreo@gmail.com` | |
