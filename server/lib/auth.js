@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { ADMIN_TOKEN } from "../config.js";
+import { ADMIN_OPEN, ADMIN_TOKEN } from "../config.js";
 
 /* The CMS is reachable from the internet once deployed: after a few wrong
    tokens from one address, that address is refused (right token or not) until
@@ -30,11 +30,14 @@ function sameToken(given, expected) {
 }
 
 /**
- * Require Authorization: Bearer <ADMIN_TOKEN> or X-Admin-Token.
+ * Require Authorization: Bearer <ADMIN_TOKEN> or X-Admin-Token — unless the
+ * CMS is open (ADMIN_OPEN, see config.js), in which case everyone is let in.
  * @param {import("hono").Context} c
  * @returns {Response | null}
  */
 export function requireAdmin(c) {
+  if (ADMIN_OPEN) return null;
+
   if (!ADMIN_TOKEN) {
     return c.json(
       {
