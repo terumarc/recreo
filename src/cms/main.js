@@ -800,12 +800,25 @@ async function boot() {
   }
   /* A CMS without a password lets everyone straight in; one with a password
      answers "no" here and the gate is shown */
-  try {
-    await enter();
-    const lock = document.querySelector('[data-action="logout"]');
-    if (lock) lock.hidden = true;
-  } catch {
-    showGate();
+  const lock = document.querySelector('[data-action="logout"]');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await enter();
+      if (lock) lock.hidden = true;
+      return;
+    } catch (err) {
+      /* "No" from the server = it wants a password. Anything else is a
+         hiccup on the way there: try again before giving up. */
+      if (err.status === 401 || err.status === 429) {
+        showGate();
+        return;
+      }
+      if (attempt === 2) {
+        showGate("Could not reach the server. Reload the page in a moment.");
+        return;
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 900));
+    }
   }
 }
 
