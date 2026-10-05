@@ -702,13 +702,17 @@ async function reseed() {
   }
 }
 
+async function enter() {
+  await api("/api/admin/me", { headers: authHeaders(false) });
+  showShell();
+  await loadWorks();
+  if (works[0]) selectWork(works[0].id);
+}
+
 async function unlock(token) {
   setToken(token);
   try {
-    await api("/api/admin/me", { headers: authHeaders(false) });
-    showShell();
-    await loadWorks();
-    if (works[0]) selectWork(works[0].id);
+    await enter();
   } catch (err) {
     setToken("");
     showGate(err.status === 401 ? "Invalid token." : err.message || "Could not unlock.");
@@ -792,7 +796,15 @@ async function boot() {
   const token = getToken();
   if (token) {
     await unlock(token);
-  } else {
+    return;
+  }
+  /* A CMS without a password lets everyone straight in; one with a password
+     answers "no" here and the gate is shown */
+  try {
+    await enter();
+    const lock = document.querySelector('[data-action="logout"]');
+    if (lock) lock.hidden = true;
+  } catch {
     showGate();
   }
 }
