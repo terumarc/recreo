@@ -5,6 +5,7 @@ import { loadWorksDb, saveWorksDb, uniqueWorkId } from "./db.js";
 import { ensureDir } from "./store.js";
 import { slugify } from "../../src/data/slug.js";
 import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
+import { splitEmbed } from "../../src/data/youtube.js";
 
 /**
  * One-time, idempotent clean-up so the catalog only references Recreo's own files:
@@ -32,6 +33,7 @@ import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
  *
  *   unpublish: work ids to take off the site. They stay in /cms as drafts.
  *   publish:   work ids to put back on the site.
+ *   embed:     { workId: "a Vimeo or YouTube link" } — where a work streams from.
  */
 const CATALOG_EDITS = [
   {
@@ -122,7 +124,7 @@ export async function migrateWorks({
   if (!Array.isArray(db.works)) return { changed: false };
 
   let changed = false;
-  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0, published: 0 };
+  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0, published: 0, embeds: 0 };
 
   /* 1 — legacy hosted works → own content */
   const taken = new Set(
@@ -189,6 +191,16 @@ export async function migrateWorks({
       work.published = true;
       report.published += 1;
     }
+    for (const [id, link] of Object.entries(edit.embed || {})) {
+      const work = db.works.find((w) => String(w.id) === id);
+      const { vimeo, youtube } = splitEmbed(link);
+      if (!work || (!vimeo && !youtube)) continue;
+      if (vimeo) work.vimeo = vimeo;
+      else delete work.vimeo;
+      if (youtube) work.youtube = youtube;
+      else delete work.youtube;
+      report.embeds += 1;
+    }
     applied.add(edit.id);
     db.edits = [...applied];
     changed = true;
@@ -201,7 +213,8 @@ export async function migrateWorks({
         (report.coverErrors ? `, ${report.coverErrors} pending` : "") +
         (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "") +
         (report.unpublished ? `, ${report.unpublished} works taken off the site (kept as drafts)` : "") +
-        (report.published ? `, ${report.published} works put back on the site` : "")
+        (report.published ? `, ${report.published} works put back on the site` : "") +
+        (report.embeds ? `, ${report.embeds} works pointed at a new stream` : "")
     );
   }
 

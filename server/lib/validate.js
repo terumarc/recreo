@@ -1,4 +1,5 @@
 import { vimeoRef } from "../../src/data/vimeo.js";
+import { splitEmbed, youtubeId } from "../../src/data/youtube.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -92,6 +93,16 @@ export function parseWorkBody(input, { requireId = false } = {}) {
     sort = undefined;
   }
 
+  /* Film streamed from Vimeo or YouTube. /cms sends what was typed in its one
+     box as `embed`: it decides both fields (a work streams from one service,
+     and an empty box clears both). Without `embed` the stored fields stand. */
+  let vimeo = vimeoRef(raw.vimeo);
+  let youtube = youtubeId(raw.youtube);
+  if (raw.embed !== undefined && raw.embed !== null) {
+    ({ vimeo, youtube } = splitEmbed(raw.embed));
+    if (String(raw.embed).trim() && !vimeo && !youtube) errors.push("embed");
+  }
+
   const work = {
     id,
     name,
@@ -101,9 +112,10 @@ export function parseWorkBody(input, { requireId = false } = {}) {
       ? raw.images.map(String).filter(Boolean)
       : undefined,
     video: raw.video ? String(raw.video).trim() : undefined,
-    /* Film streamed from Vimeo: a link or a number, kept in short form
-       (see src/data/vimeo.js). An own `video` file takes precedence. */
-    vimeo: vimeoRef(raw.vimeo) || undefined,
+    /* Kept in short form (src/data/vimeo.js, src/data/youtube.js). An own
+       `video` file takes precedence over both; YouTube over Vimeo. */
+    vimeo: vimeo || undefined,
+    youtube: youtube || undefined,
     /* Light clip for the grid (see src/data/preview.js) */
     preview: raw.preview ? String(raw.preview).trim() : undefined,
     source,
