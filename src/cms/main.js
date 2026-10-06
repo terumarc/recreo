@@ -2,6 +2,7 @@ import "./cms.css";
 import { embedPageUrl, splitEmbed, youtubePageUrl } from "../data/youtube.js";
 import { vimeoPageUrl } from "../data/vimeo.js";
 import { MAX_PIECES, normalizePieces } from "../data/pieces.js";
+import { slugify } from "../data/slug.js";
 
 const TOKEN_KEY = "recreo_cms_token";
 
@@ -17,6 +18,8 @@ const els = {
   editorEmpty: document.querySelector("[data-editor-empty]"),
   editorForm: document.querySelector("[data-editor-form]"),
   editorTitle: document.querySelector("[data-editor-title]"),
+  editorMeta: document.querySelector("[data-editor-meta]"),
+  viewWork: document.querySelector("[data-view-work]"),
   editorStatus: document.querySelector("[data-editor-status]"),
   coverPreview: document.querySelector("[data-cover-preview]"),
   videoPreview: document.querySelector("[data-video-preview]"),
@@ -206,6 +209,13 @@ function fillForm(work) {
   els.editorEmpty.hidden = true;
   els.editorForm.hidden = false;
   els.editorTitle.textContent = work.name || (isNew ? "New work" : "Untitled");
+  if (els.editorMeta) els.editorMeta.textContent = work.meta || "";
+  /* Straight to the work as visitors see it (once it exists) */
+  if (els.viewWork) {
+    const exists = !isNew && work.id != null && work.id !== "";
+    els.viewWork.hidden = !exists;
+    if (exists) els.viewWork.href = `/work/${slugify(String(work.id))}`;
+  }
 
   const map = {
     name: work.name || "",
@@ -294,13 +304,25 @@ async function loadWorks() {
   renderList();
 }
 
-async function selectWork(id) {
+/** Another work in the editor starts at its top, not where the last one was left. */
+function editorToTop() {
+  const panel = document.querySelector('[data-panel="editor"]');
+  if (!panel) return;
+  /* Wide screens: the editor scrolls on its own. Narrow ones: it sits under
+     the list, so the page goes to it. */
+  if (panel.scrollHeight > panel.clientHeight + 1) panel.scrollTop = 0;
+  else panel.scrollIntoView({ block: "start" });
+}
+
+async function selectWork(id, { stay = false } = {}) {
+  const changed = String(id) !== String(selectedId) || isNew;
   isNew = false;
   selectedId = id;
   const work = works.find((w) => String(w.id) === String(id));
   if (!work) return;
   fillForm(work);
   renderList();
+  if (changed && !stay) editorToTop();
 }
 
 function startNew() {
@@ -315,6 +337,7 @@ function startNew() {
     aspect: 16 / 9,
   });
   renderList();
+  editorToTop();
   field("name")?.focus();
 }
 
@@ -1068,7 +1091,7 @@ async function removeVideo() {
 async function reseed() {
   if (
     !window.confirm(
-      "Re-seed from static catalog? This overwrites server/data/works.json."
+      "Replace every work with the starter catalogue? What you changed here — texts, order, materials — is lost, and it cannot be undone."
     )
   ) {
     return;
@@ -1082,7 +1105,7 @@ async function reseed() {
     await loadWorks();
     els.editorForm.hidden = true;
     els.editorEmpty.hidden = false;
-    setStatus("Re-seeded from catalog.", "success");
+    setStatus("Catalogue reset.", "success");
   } catch (err) {
     window.alert(err.message || "Seed failed");
   }
@@ -1092,7 +1115,7 @@ async function enter() {
   await api("/api/admin/me", { headers: authHeaders(false) });
   showShell();
   await loadWorks();
-  if (works[0]) selectWork(works[0].id);
+  if (works[0]) selectWork(works[0].id, { stay: true });
 }
 
 async function unlock(token) {
@@ -1137,6 +1160,9 @@ function bind() {
 
   field("name")?.addEventListener("input", () => {
     if (els.editorTitle) els.editorTitle.textContent = field("name").value || "Untitled";
+  });
+  field("meta")?.addEventListener("input", () => {
+    if (els.editorMeta) els.editorMeta.textContent = field("meta").value;
   });
 
   field("img")?.addEventListener("change", () => {
@@ -1201,9 +1227,22 @@ function bind() {
   }
   bindPieceDrag();
 
-  /* The block sits under the form: a button at the top goes straight to it */
-  document.querySelector('[data-action="goto-materials"]')?.addEventListener("click", () => {
-    els.piecesBox?.scrollIntoView({ behavior: "smooth", block: "start" });
+  /* The head stays on screen while the form scrolls: each part stops just
+     under it, however tall it is on this screen */
+  const head = document.querySelector(".cms-editor__head");
+  if (head && typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      els.editorForm?.style.setProperty("--head-h", `${Math.ceil(head.offsetHeight)}px`);
+    }).observe(head);
+  }
+
+  /* The tabs under the title go straight to each part of the work */
+  document.querySelectorAll("[data-goto]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document
+        .querySelector(`[data-section="${tab.getAttribute("data-goto")}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   });
   document.querySelector('[data-action="piece-link"]')?.addEventListener("click", addPieceLink);
   els.pieceLink?.addEventListener("keydown", (e) => {
