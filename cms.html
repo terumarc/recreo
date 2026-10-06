@@ -87,6 +87,9 @@
                   <h2 class="cms-editor__title" data-editor-title>Untitled</h2>
                 </div>
                 <div class="cms-editor__actions">
+                  <button type="button" class="cms-btn" data-action="goto-materials">
+                    Materials <span data-pieces-count-top></span>
+                  </button>
                   <button type="button" class="cms-btn" data-action="duplicate">
                     Duplicate
                   </button>
@@ -279,57 +282,6 @@
                     </span>
                   </div>
 
-                  <div class="cms-media" data-pieces>
-                    <p class="cms-label">More videos and photos</p>
-                    <span class="cms-help">
-                      Shown under the main film in the work's page, in this order — the page
-                      scrolls down through them. On computers they form a mosaic (nothing is cropped); on
-                      phones they sit one under another.
-                    </span>
-                    <ol class="cms-pieces" data-pieces-list></ol>
-                    <div class="cms-media__actions">
-                      <label class="cms-upload">
-                        <input type="file" accept="image/*" multiple data-piece-upload="photo" hidden />
-                        <span class="cms-btn">Add photos / GIFs</span>
-                      </label>
-                      <label class="cms-upload">
-                        <input
-                          type="file"
-                          accept="video/mp4,video/webm,.mp4,.webm"
-                          data-piece-upload="video"
-                          hidden
-                        />
-                        <span class="cms-btn">Add video file</span>
-                      </label>
-                    </div>
-                    <div class="cms-pieces__link">
-                      <input
-                        class="cms-input"
-                        data-piece-link
-                        placeholder="Or paste a Vimeo / YouTube link"
-                        inputmode="url"
-                        autocomplete="off"
-                        aria-label="Vimeo or YouTube link of another video"
-                      />
-                      <button type="button" class="cms-btn" data-action="piece-link">Add link</button>
-                    </div>
-                    <div class="cms-progress" data-piece-progress hidden>
-                      <div class="cms-progress__track">
-                        <div class="cms-progress__fill" data-piece-fill></div>
-                      </div>
-                      <div class="cms-progress__row">
-                        <span class="cms-progress__label" data-piece-label>Uploading…</span>
-                        <button type="button" class="cms-btn" data-action="cancel-piece-upload">
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                    <span class="cms-help">
-                      For videos, a Vimeo or YouTube link is best: files take the server's disk
-                      space. Big photos are made lighter as they upload.
-                    </span>
-                  </div>
-
                   <label class="cms-field">
                     <span class="cms-label">Grid tile slideshow (comma-separated image URLs)</span>
                     <textarea
@@ -342,6 +294,67 @@
                   </label>
                 </div>
               </div>
+
+              <section class="cms-materials" data-pieces>
+                <div class="cms-materials__head">
+                  <h3 class="cms-materials__title">
+                    Materials <span class="cms-materials__count" data-pieces-count></span>
+                  </h3>
+                  <p class="cms-help">
+                    Everything else the project delivered: more videos, photos, GIFs. They show
+                    under the main film in the project's page, in this order — a mosaic on
+                    computers, one under another on phones. Drag a row by its handle (or use the
+                    arrows) to change the order.
+                  </p>
+                </div>
+
+                <div class="cms-drop" data-pieces-drop>
+                  <p class="cms-drop__text">
+                    Drop photos, GIFs and videos here — several at once —
+                  </p>
+                  <label class="cms-upload">
+                    <input
+                      type="file"
+                      accept="image/*,video/mp4,video/webm,.mp4,.webm"
+                      multiple
+                      data-piece-upload
+                      hidden
+                    />
+                    <span class="cms-btn cms-btn--solid">or choose files</span>
+                  </label>
+                  <div class="cms-pieces__link">
+                    <input
+                      class="cms-input"
+                      data-piece-link
+                      placeholder="…or paste a Vimeo / YouTube link"
+                      inputmode="url"
+                      autocomplete="off"
+                      aria-label="Vimeo or YouTube link of another video"
+                    />
+                    <button type="button" class="cms-btn" data-action="piece-link">Add link</button>
+                  </div>
+                </div>
+
+                <div class="cms-progress" data-piece-progress hidden>
+                  <div class="cms-progress__track">
+                    <div class="cms-progress__fill" data-piece-fill></div>
+                  </div>
+                  <div class="cms-progress__row">
+                    <span class="cms-progress__label" data-piece-label>Uploading…</span>
+                    <button type="button" class="cms-btn" data-action="cancel-piece-upload">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+
+                <ol class="cms-pieces" data-pieces-list></ol>
+
+                <span class="cms-help">
+                  Pictures: JPG, PNG, WebP, AVIF, GIF (big JPGs are made lighter as they upload).
+                  Videos: MP4 (H.264) or WebM — or, better, a Vimeo / YouTube link: files take the
+                  server's disk space.
+                </span>
+              </section>
             </form>
           </main>
         </div>
