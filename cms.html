@@ -12,12 +12,11 @@
       <!-- Gate -->
       <section class="cms-gate" data-view="gate" hidden>
         <div class="cms-gate__inner">
-          <p class="cms-eyebrow">Recreo®</p>
-          <h1 class="cms-gate__title">Works CMS</h1>
-          <p class="cms-gate__hint">Enter your admin token to continue.</p>
+          <h1 class="cms-gate__title">Recreo® <span>CMS</span></h1>
+          <p class="cms-gate__hint">Enter the password to edit the works.</p>
           <form class="cms-gate__form" data-gate-form>
             <label class="cms-field">
-              <span class="cms-label">Admin token</span>
+              <span class="cms-label">Password</span>
               <input
                 class="cms-input"
                 type="password"
@@ -38,13 +37,10 @@
         <header class="cms-top">
           <div class="cms-top__brand">
             <a class="cms-top__mark" href="/">Recreo®</a>
-            <span class="cms-top__sep" aria-hidden="true">/</span>
-            <span class="cms-top__section">Works</span>
+            <span class="cms-top__section">CMS</span>
           </div>
           <div class="cms-top__actions">
-            <button type="button" class="cms-btn" data-action="seed" title="Re-seed from static catalog">
-              Re-seed
-            </button>
+            <a class="cms-link" href="/" target="_blank" rel="noopener">View site ↗</a>
             <button type="button" class="cms-btn" data-action="logout">Lock</button>
           </div>
         </header>
@@ -56,11 +52,12 @@
               <input
                 class="cms-input cms-input--search"
                 type="search"
-                placeholder="Search works…"
+                placeholder="Search works"
+                aria-label="Search works"
                 data-search
               />
               <button type="button" class="cms-btn cms-btn--solid" data-action="new">
-                New
+                New work
               </button>
             </div>
             <div class="cms-collection__filters">
@@ -69,70 +66,70 @@
               <button type="button" class="cms-chip" data-filter="instagram">Instagram</button>
             </div>
             <ul class="cms-list" data-list></ul>
-            <p class="cms-collection__meta" data-list-meta></p>
+            <div class="cms-collection__foot">
+              <p class="cms-collection__meta" data-list-meta></p>
+              <button
+                type="button"
+                class="cms-textbtn"
+                data-action="seed"
+                title="Replace every work with the starter catalogue"
+              >
+                Reset catalogue…
+              </button>
+            </div>
           </aside>
 
           <!-- Editor -->
           <main class="cms-editor" data-panel="editor">
             <div class="cms-editor__empty" data-editor-empty>
-              <p class="cms-eyebrow">Collection</p>
-              <h2 class="cms-editor__empty-title">Select a work</h2>
-              <p class="cms-muted">Or create a new project to publish on the site.</p>
+              <h2 class="cms-editor__empty-title">Pick a work</h2>
+              <p class="cms-muted">Choose one on the left to edit it, or start a new work.</p>
             </div>
 
             <form class="cms-editor__form" data-editor-form hidden>
               <div class="cms-editor__head">
-                <div>
-                  <p class="cms-eyebrow">Item</p>
+                <div class="cms-editor__headline">
                   <h2 class="cms-editor__title" data-editor-title>Untitled</h2>
+                  <p class="cms-editor__meta" data-editor-meta></p>
                 </div>
                 <div class="cms-editor__actions">
-                  <button type="button" class="cms-btn" data-action="goto-materials">
-                    Materials <span data-pieces-count-top></span>
-                  </button>
-                  <button type="button" class="cms-btn" data-action="duplicate">
-                    Duplicate
-                  </button>
-                  <button type="button" class="cms-btn cms-btn--danger" data-action="delete">
-                    Delete
-                  </button>
-                  <button type="submit" class="cms-btn cms-btn--solid" data-action="save">
+                  <label class="cms-switch">
+                    <input type="checkbox" name="published" data-field="published" />
+                    <span class="cms-switch__track" aria-hidden="true"></span>
+                    <span class="cms-switch__on">Live on the site</span>
+                    <span class="cms-switch__off">Draft — hidden</span>
+                  </label>
+                  <a class="cms-link" data-view-work target="_blank" rel="noopener" hidden>
+                    View on site ↗
+                  </a>
+                  <button type="submit" class="cms-btn cms-btn--solid cms-btn--save" data-action="save">
                     Save
                   </button>
                 </div>
+                <nav class="cms-tabs" aria-label="Parts of the work">
+                  <button type="button" class="cms-tab" data-goto="title">Title</button>
+                  <button type="button" class="cms-tab" data-goto="film">Film</button>
+                  <button type="button" class="cms-tab" data-goto="text">Text</button>
+                  <button type="button" class="cms-tab" data-goto="materials">
+                    Materials <span data-pieces-count-top></span>
+                  </button>
+                  <button type="button" class="cms-tab" data-goto="settings">Settings</button>
+                  <p class="cms-status" data-editor-status hidden aria-live="polite"></p>
+                </nav>
               </div>
 
-              <p class="cms-status" data-editor-status hidden aria-live="polite"></p>
-
-              <div class="cms-grid">
-                <div class="cms-col">
+              <section class="cms-section" data-section="title">
+                <header class="cms-section__head">
+                  <h3 class="cms-section__title">Title</h3>
+                  <p class="cms-section__note">The name over the film, and the line beside it.</p>
+                </header>
+                <div class="cms-row cms-row--wide">
                   <label class="cms-field">
                     <span class="cms-label">Name</span>
-                    <input class="cms-input" name="name" required data-field="name" />
+                    <input class="cms-input cms-input--name" name="name" required data-field="name" />
                   </label>
                   <label class="cms-field">
-                    <span class="cms-label">ID / slug</span>
-                    <input class="cms-input" name="id" data-field="id" />
-                    <span class="cms-help">Leave empty to create it from the name.</span>
-                  </label>
-                  <div class="cms-row">
-                    <label class="cms-field">
-                      <span class="cms-label">Channel</span>
-                      <select class="cms-input" name="channel" data-field="channel">
-                        <option value="film">Film</option>
-                        <option value="instagram">Instagram</option>
-                      </select>
-                    </label>
-                    <label class="cms-field">
-                      <span class="cms-label">Source</span>
-                      <select class="cms-input" name="source" data-field="source">
-                        <option value="local">Own file</option>
-                        <option value="instagram">Instagram</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label class="cms-field">
-                    <span class="cms-label">Meta</span>
+                    <span class="cms-label">Credit line</span>
                     <input
                       class="cms-input"
                       name="meta"
@@ -140,77 +137,32 @@
                       data-field="meta"
                     />
                   </label>
-                  <div class="cms-row">
-                    <label class="cms-field">
-                      <span class="cms-label">Year</span>
-                      <input class="cms-input" name="year" data-field="year" />
-                    </label>
-                    <label class="cms-field">
-                      <span class="cms-label">Client</span>
-                      <input class="cms-input" name="client" data-field="client" />
-                    </label>
-                  </div>
-                  <div class="cms-row">
-                    <label class="cms-field">
-                      <span class="cms-label">Order</span>
-                      <input
-                        class="cms-input"
-                        type="number"
-                        name="sort"
-                        data-field="sort"
-                      />
-                    </label>
-                    <label class="cms-field">
-                      <span class="cms-label">Aspect (w/h)</span>
-                      <input
-                        class="cms-input"
-                        type="number"
-                        step="any"
-                        name="aspect"
-                        placeholder="1.777…"
-                        data-field="aspect"
-                      />
-                    </label>
-                  </div>
+                </div>
+                <div class="cms-row">
                   <label class="cms-field">
-                    <span class="cms-label">External link (optional)</span>
-                    <input class="cms-input" name="url" data-field="url" />
+                    <span class="cms-label">Client</span>
+                    <input class="cms-input" name="client" data-field="client" />
                   </label>
                   <label class="cms-field">
-                    <span class="cms-label">Description / caption</span>
-                    <textarea
-                      class="cms-input cms-textarea"
-                      name="caption"
-                      rows="4"
-                      data-field="caption"
-                    ></textarea>
-                  </label>
-                  <label class="cms-field">
-                    <span class="cms-label">Credits (one per line — Role: Name)</span>
-                    <textarea
-                      class="cms-input cms-textarea"
-                      name="credits"
-                      rows="4"
-                      data-field="credits"
-                      placeholder="Dirección: Nombre Apellido"
-                    ></textarea>
-                  </label>
-                  <label class="cms-check">
-                    <input type="checkbox" name="published" data-field="published" />
-                    <span>Published</span>
+                    <span class="cms-label">Year</span>
+                    <input class="cms-input" name="year" data-field="year" />
                   </label>
                 </div>
+              </section>
 
-                <div class="cms-col">
+              <section class="cms-section" data-section="film">
+                <header class="cms-section__head">
+                  <h3 class="cms-section__title">Film</h3>
+                  <p class="cms-section__note">
+                    The cover shown in the grid, and the film that plays when the work opens.
+                  </p>
+                </header>
+                <div class="cms-grid">
                   <div class="cms-media">
-                    <p class="cms-label">Cover image</p>
+                    <p class="cms-label">Cover</p>
                     <div class="cms-media__preview" data-cover-preview>
                       <span class="cms-muted">No cover</span>
                     </div>
-                    <label class="cms-field">
-                      <span class="cms-label">Cover URL</span>
-                      <input class="cms-input" name="img" data-field="img" />
-                    </label>
                     <div class="cms-media__actions">
                       <label class="cms-upload">
                         <input type="file" accept="image/*" data-upload="cover" hidden />
@@ -221,19 +173,15 @@
                       </button>
                     </div>
                     <span class="cms-help">
-                      “Use video frame” takes the frame showing in the video preview below.
+                      “Use video frame” takes the frame showing in the video on the right.
                     </span>
                   </div>
 
                   <div class="cms-media">
-                    <p class="cms-label">Video file</p>
+                    <p class="cms-label">Main film</p>
                     <div class="cms-media__preview cms-media__preview--video" data-video-preview>
                       <span class="cms-muted">No video</span>
                     </div>
-                    <label class="cms-field">
-                      <span class="cms-label">Video URL</span>
-                      <input class="cms-input" name="video" data-field="video" />
-                    </label>
                     <div class="cms-media__actions">
                       <label class="cms-upload">
                         <input
@@ -242,7 +190,7 @@
                           data-upload="video"
                           hidden
                         />
-                        <span class="cms-btn cms-btn--solid">Upload video</span>
+                        <span class="cms-btn">Upload video</span>
                       </label>
                       <button type="button" class="cms-btn" data-action="remove-video" disabled>
                         Remove video
@@ -259,12 +207,8 @@
                         </button>
                       </div>
                     </div>
-                    <span class="cms-help">
-                      MP4 (H.264) or WebM. Export with “fast start / web optimised” so it plays
-                      before it finishes downloading. Without a video the work shows its cover only.
-                    </span>
-                    <label class="cms-field">
-                      <span class="cms-label">Or play it from Vimeo or YouTube</span>
+                    <label class="cms-field cms-field--gap">
+                      <span class="cms-label">…or play it from Vimeo or YouTube</span>
                       <input
                         class="cms-input"
                         name="embed"
@@ -275,42 +219,61 @@
                       />
                     </label>
                     <span class="cms-help">
-                      Paste the video's Vimeo or YouTube link. The film then streams from there in
-                      the work's page — nothing to upload. The video must allow embedding on other
-                      sites (Vimeo: privacy settings; YouTube: “Allow embedding”). A video file
-                      above, if there is one, is used instead. Empty the box to stop streaming.
+                      Paste the link and press Save: the film streams from there, nothing to
+                      upload. The video must allow embedding on other sites. An uploaded file, if
+                      there is one, is used instead. MP4 (H.264) or WebM for files.
                     </span>
                   </div>
+                </div>
+              </section>
 
+              <section class="cms-section" data-section="text">
+                <header class="cms-section__head">
+                  <h3 class="cms-section__title">Text</h3>
+                  <p class="cms-section__note">Shown under the film. Leave empty what you don't need.</p>
+                </header>
+                <div class="cms-grid">
                   <label class="cms-field">
-                    <span class="cms-label">Grid tile slideshow (comma-separated image URLs)</span>
+                    <span class="cms-label">Description</span>
                     <textarea
                       class="cms-input cms-textarea"
-                      name="images"
-                      rows="3"
-                      data-field="images"
-                      placeholder="/instagram/…/01.jpg, …"
+                      name="caption"
+                      rows="5"
+                      data-field="caption"
+                    ></textarea>
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">Credits — one per line, “Role: Name”</span>
+                    <textarea
+                      class="cms-input cms-textarea"
+                      name="credits"
+                      rows="5"
+                      data-field="credits"
+                      placeholder="Dirección: Nombre Apellido"
                     ></textarea>
                   </label>
                 </div>
-              </div>
+                <label class="cms-field">
+                  <span class="cms-label">Link to the project elsewhere (optional)</span>
+                  <input class="cms-input" name="url" data-field="url" placeholder="https://…" />
+                </label>
+              </section>
 
-              <section class="cms-materials" data-pieces>
-                <div class="cms-materials__head">
-                  <h3 class="cms-materials__title">
+              <section class="cms-section cms-materials" data-section="materials" data-pieces>
+                <header class="cms-section__head">
+                  <h3 class="cms-section__title">
                     Materials <span class="cms-materials__count" data-pieces-count></span>
                   </h3>
-                  <p class="cms-help">
-                    Everything else the project delivered: more videos, photos, GIFs. They show
-                    under the main film in the project's page, in this order — a mosaic on
-                    computers, one under another on phones. Drag a row by its handle (or use the
-                    arrows) to change the order.
+                  <p class="cms-section__note">
+                    Everything else the project delivered — more videos, photos, GIFs. They show
+                    under the main film, in this order: a mosaic on computers, one under another on
+                    phones.
                   </p>
-                </div>
+                </header>
 
                 <div class="cms-drop" data-pieces-drop>
                   <p class="cms-drop__text">
-                    Drop photos, GIFs and videos here — several at once —
+                    Drop photos, GIFs and videos here, several at once
                   </p>
                   <label class="cms-upload">
                     <input
@@ -320,7 +283,7 @@
                       data-piece-upload
                       hidden
                     />
-                    <span class="cms-btn cms-btn--solid">or choose files</span>
+                    <span class="cms-btn cms-btn--solid">Choose files</span>
                   </label>
                   <div class="cms-pieces__link">
                     <input
@@ -350,10 +313,83 @@
                 <ol class="cms-pieces" data-pieces-list></ol>
 
                 <span class="cms-help">
-                  Pictures: JPG, PNG, WebP, AVIF, GIF (big JPGs are made lighter as they upload).
-                  Videos: MP4 (H.264) or WebM — or, better, a Vimeo / YouTube link: files take the
-                  server's disk space.
+                  Drag a row by its handle, or use the arrows, to change the order. Pictures: JPG,
+                  PNG, WebP, AVIF, GIF (big JPGs are made lighter as they upload). Videos: MP4
+                  (H.264) or WebM — or, better, a Vimeo / YouTube link: files take the server's
+                  disk space.
                 </span>
+              </section>
+
+              <section class="cms-section" data-section="settings">
+                <header class="cms-section__head">
+                  <h3 class="cms-section__title">Settings</h3>
+                  <p class="cms-section__note">Rarely needed. The site sets most of these itself.</p>
+                </header>
+                <div class="cms-row cms-row--four">
+                  <label class="cms-field">
+                    <span class="cms-label">Position in the grid</span>
+                    <input class="cms-input" type="number" name="sort" data-field="sort" />
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">Shape (width ÷ height)</span>
+                    <input
+                      class="cms-input"
+                      type="number"
+                      step="any"
+                      name="aspect"
+                      placeholder="1.777…"
+                      data-field="aspect"
+                    />
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">Channel</span>
+                    <select class="cms-input" name="channel" data-field="channel">
+                      <option value="film">Film</option>
+                      <option value="instagram">Instagram</option>
+                    </select>
+                  </label>
+                  <label class="cms-field">
+                    <span class="cms-label">Source</span>
+                    <select class="cms-input" name="source" data-field="source">
+                      <option value="local">Own file</option>
+                      <option value="instagram">Instagram</option>
+                    </select>
+                  </label>
+                </div>
+                <details class="cms-more">
+                  <summary>Addresses and files</summary>
+                  <label class="cms-field">
+                    <span class="cms-label">Address of the work (ID)</span>
+                    <input class="cms-input" name="id" data-field="id" />
+                    <span class="cms-help">Leave empty on a new work: it is made from the name.</span>
+                  </label>
+                  <div class="cms-row">
+                    <label class="cms-field">
+                      <span class="cms-label">Cover file</span>
+                      <input class="cms-input" name="img" data-field="img" />
+                    </label>
+                    <label class="cms-field">
+                      <span class="cms-label">Video file</span>
+                      <input class="cms-input" name="video" data-field="video" />
+                    </label>
+                  </div>
+                  <label class="cms-field">
+                    <span class="cms-label">Grid tile slideshow — image addresses, comma-separated</span>
+                    <textarea
+                      class="cms-input cms-textarea"
+                      name="images"
+                      rows="3"
+                      data-field="images"
+                      placeholder="/instagram/…/01.jpg, …"
+                    ></textarea>
+                  </label>
+                </details>
+                <div class="cms-end">
+                  <button type="button" class="cms-btn" data-action="duplicate">Duplicate work</button>
+                  <button type="button" class="cms-btn cms-btn--danger" data-action="delete">
+                    Delete work
+                  </button>
+                </div>
               </section>
             </form>
           </main>
