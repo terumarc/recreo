@@ -26,7 +26,9 @@ const els = {
   frameCoverBtn: document.querySelector('[data-action="frame-cover"]'),
   removeVideoBtn: document.querySelector('[data-action="remove-video"]'),
   cancelUploadBtn: document.querySelector('[data-action="cancel-upload"]'),
+  piecesBox: document.querySelector("[data-pieces]"),
   piecesList: document.querySelector("[data-pieces-list]"),
+  piecesCount: document.querySelector("[data-pieces-count]"),
   pieceLink: document.querySelector("[data-piece-link]"),
   pieceProgress: document.querySelector("[data-piece-progress]"),
   pieceFill: document.querySelector("[data-piece-fill]"),
@@ -688,37 +690,127 @@ function renderPieces() {
   const list = els.piecesList;
   if (!list) return;
   list.innerHTML = "";
+  const countText = pieces.length ? `(${pieces.length})` : "";
+  if (els.piecesCount) els.piecesCount.textContent = countText;
+  const topCount = document.querySelector("[data-pieces-count-top]");
+  if (topCount) topCount.textContent = countText;
+
+  /* The main film first, so the order reads whole (it is set in the form above) */
+  if (pieces.length) {
+    const cover = field("img")?.value?.trim() || "";
+    const main = document.createElement("li");
+    main.className = "cms-piece cms-piece--main";
+    main.innerHTML = `
+      <span></span>
+      <span class="cms-piece__thumb">${
+        cover ? `<img src="${escapeAttr(cover)}" alt="" loading="lazy" />` : "Main"
+      }</span>
+      <span class="cms-piece__body">
+        <p class="cms-piece__what">Main film — always first. Set above (Video file / Vimeo or YouTube).</p>
+      </span>`;
+    list.appendChild(main);
+  }
+
   pieces.forEach((piece, index) => {
     const { kind, href, text } = pieceLabel(piece);
     const thumb = piece.image || piece.poster || "";
     const li = document.createElement("li");
     li.className = "cms-piece";
+    li.dataset.pieceIndex = String(index);
     li.innerHTML = `
+      <span class="cms-piece__grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
       <span class="cms-piece__thumb">${
         thumb
-          ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" />`
+          ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" draggable="false" />`
           : piece.video
             ? `<video src="${escapeAttr(piece.video)}#t=0.5" muted playsinline preload="metadata"></video>`
             : escapeHtml(kind)
       }</span>
       <span class="cms-piece__body">
         <p class="cms-piece__what">${index + 1}. ${escapeHtml(kind)} ·
-          <a href="${escapeAttr(href)}" target="_blank" rel="noopener">${escapeHtml(text)}</a></p>
+          <a href="${escapeAttr(href)}" target="_blank" rel="noopener" draggable="false">${escapeHtml(text)}</a></p>
         <input class="cms-input cms-piece__caption" value="${escapeAttr(piece.caption || "")}"
-          placeholder="Caption (optional)" maxlength="300" aria-label="Caption of piece ${index + 1}" />
+          placeholder="Caption (optional)" maxlength="300" aria-label="Caption of material ${index + 1}" />
       </span>
       <span class="cms-piece__tools">
         <button type="button" class="cms-btn" data-piece-move="-1" aria-label="Move up" ${index === 0 ? "disabled" : ""}>↑</button>
         <button type="button" class="cms-btn" data-piece-move="1" aria-label="Move down" ${index === pieces.length - 1 ? "disabled" : ""}>↓</button>
         <button type="button" class="cms-btn cms-btn--danger" data-piece-remove aria-label="Remove">✕</button>
       </span>`;
-    li.querySelector("[data-piece-move='-1']").addEventListener("click", () => movePiece(index, -1));
-    li.querySelector("[data-piece-move='1']").addEventListener("click", () => movePiece(index, 1));
+    li.querySelector("[data-piece-move='-1']").addEventListener("click", () => movePiece(index, index - 1));
+    li.querySelector("[data-piece-move='1']").addEventListener("click", () => movePiece(index, index + 1));
     li.querySelector("[data-piece-remove]").addEventListener("click", () => removePiece(index));
     li.querySelector(".cms-piece__caption").addEventListener("change", (e) => {
       captionPiece(index, e.target.value);
     });
+
+    /* Dragged by its handle only: the row itself must stay a normal place to
+       type a caption and select text */
+    const grip = li.querySelector(".cms-piece__grip");
+    grip.addEventListener("pointerdown", () => {
+      li.draggable = true;
+    });
+    grip.addEventListener("pointerup", () => {
+      li.draggable = false;
+    });
+    li.addEventListener("dragstart", (e) => {
+      dragFrom = index;
+      li.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(index));
+    });
+    li.addEventListener("dragend", () => {
+      li.draggable = false;
+      dragFrom = null;
+      clearDropMarks();
+      li.classList.remove("is-dragging");
+    });
     list.appendChild(li);
+  });
+}
+
+/* ---- Reordering by drag: which row, and which side of it, the pointer is on ---- */
+
+/** Index of the row being dragged (null when none is). */
+let dragFrom = null;
+
+function clearDropMarks() {
+  els.piecesList
+    ?.querySelectorAll(".is-before, .is-after")
+    .forEach((el) => el.classList.remove("is-before", "is-after"));
+}
+
+/** Where a dragged row would land: the gap it is over, as an index 0…n. */
+function dropGapAt(clientY) {
+  const rows = [...(els.piecesList?.querySelectorAll("[data-piece-index]") || [])];
+  for (const row of rows) {
+    const box = row.getBoundingClientRect();
+    if (clientY < box.top + box.height / 2) return { gap: Number(row.dataset.pieceIndex), row, side: "before" };
+  }
+  const last = rows[rows.length - 1];
+  return { gap: rows.length, row: last, side: "after" };
+}
+
+function bindPieceDrag() {
+  const list = els.piecesList;
+  if (!list) return;
+  list.addEventListener("dragover", (e) => {
+    if (dragFrom == null) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const { row, side } = dropGapAt(e.clientY);
+    clearDropMarks();
+    row?.classList.add(side === "before" ? "is-before" : "is-after");
+  });
+  list.addEventListener("drop", (e) => {
+    if (dragFrom == null) return;
+    e.preventDefault();
+    const from = dragFrom;
+    const { gap } = dropGapAt(e.clientY);
+    dragFrom = null;
+    clearDropMarks();
+    /* Taking the row out shifts the gaps after it by one */
+    movePiece(from, gap > from ? gap - 1 : gap);
   });
 }
 
@@ -732,11 +824,12 @@ async function savePieces(what) {
   }
 }
 
-function movePiece(index, dir) {
-  const to = index + dir;
-  if (to < 0 || to >= pieces.length) return;
+/** Move a material to another place in the list. */
+function movePiece(from, to) {
+  if (to < 0 || to >= pieces.length || to === from) return;
   const next = pieces.slice();
-  [next[index], next[to]] = [next[to], next[index]];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
   pieces = next;
   renderPieces();
   savePieces("Order changed");
@@ -826,87 +919,93 @@ async function preparePhoto(file) {
   return { blob, name: file.name, aspect };
 }
 
-async function uploadPiecePhotos(files) {
-  const photos = files.filter((f) => IMAGE_EXT_RE.test(f.name));
-  const skipped = files.length - photos.length;
-  if (!photos.length) {
-    setStatus("Photos must be JPG, PNG, WebP or AVIF.", "error");
-    return;
-  }
-  if (!roomForPieces(photos.length)) return;
-  if (activeUpload) {
-    setStatus("Another upload is still running.", "error");
-    return;
-  }
-  const target = { id: selectedId, isNew };
-  const added = [];
-  showProgress(true, "piece");
-  try {
-    for (let i = 0; i < photos.length; i += 1) {
-      const prefix = `Photo ${i + 1} of ${photos.length}…`;
-      setProgress(0, 0, "piece", prefix);
-      const { blob, name, aspect } = await preparePhoto(photos[i]);
-      const data = await sendFile(blob, name, {
-        onProgress: (loaded, total) => setProgress(loaded, total, "piece", prefix),
-      });
-      added.push(aspect ? { image: data.url, aspect } : { image: data.url });
-    }
-  } catch (err) {
-    setStatus(err.message || "Upload failed.", err.cancelled ? "" : "error");
-  }
-  showProgress(false, "piece");
-  const note = skipped ? ` (${skipped} skipped: not an image)` : "";
-  await addPieces(
-    target,
-    added,
-    `${added.length} photo${added.length === 1 ? "" : "s"} added${note}`
-  );
-}
+/** A run of uploads is going (also between two files, when nothing is being sent). */
+let piecesBusy = false;
 
-async function uploadPieceVideo(file) {
-  if (!VIDEO_EXT_RE.test(file.name)) {
+/**
+ * Upload several materials at once — photos, GIFs and videos mixed — and add
+ * them to the work in the order they were given. What was uploaded before an
+ * error or a cancel is kept.
+ */
+async function uploadPieces(files) {
+  const isVideo = (f) => VIDEO_EXT_RE.test(f.name);
+  const usable = files.filter((f) => IMAGE_EXT_RE.test(f.name) || isVideo(f));
+  const skipped = files.length - usable.length;
+  if (!usable.length) {
     setStatus(
-      "That format will not play in every browser. Export the video as MP4 (H.264) or WebM and upload it again.",
+      "Nothing to add: pictures must be JPG, PNG, WebP, AVIF or GIF, and videos MP4 (H.264) or WebM.",
       "error"
     );
     return;
   }
-  if (!roomForPieces()) return;
-  if (activeUpload) {
+  if (!roomForPieces(usable.length)) return;
+  if (activeUpload || piecesBusy) {
     setStatus("Another upload is still running.", "error");
     return;
   }
+
   const target = { id: selectedId, isNew };
-  setStatus(`Uploading ${file.name} (${formatBytes(file.size)}) — keep this tab open.`, "loading");
-  setProgress(0, file.size, "piece");
+  const added = [];
+  let stopped = "";
+  piecesBusy = true;
+  setStatus(
+    `Uploading ${usable.length} file${usable.length === 1 ? "" : "s"} — keep this tab open.`,
+    "loading"
+  );
   showProgress(true, "piece");
-  let data;
-  try {
-    data = await sendFile(file, file.name, {
-      onProgress: (loaded, total) => setProgress(loaded, total, "piece"),
-    });
-  } catch (err) {
-    showProgress(false, "piece");
-    setStatus(err.message || "Upload failed.", err.cancelled ? "" : "error");
+
+  for (let i = 0; i < usable.length; i += 1) {
+    const file = usable[i];
+    const prefix = `${i + 1} of ${usable.length} · ${file.name} ·`;
+    const onProgress = (loaded, total) => setProgress(loaded, total, "piece", prefix);
+    setProgress(0, 0, "piece", prefix);
+    try {
+      if (isVideo(file)) {
+        const data = await sendFile(file, file.name, { onProgress });
+        const piece = { video: data.url };
+        /* Its shape, and a frame to show before it is played */
+        try {
+          const probe = await probeVideo(data.url, {
+            seekTo: (duration) => Math.min(1.5, duration * 0.25),
+          });
+          if (probe.videoWidth && probe.videoHeight) {
+            piece.aspect = Number((probe.videoWidth / probe.videoHeight).toFixed(4));
+          }
+          const cover = await sendFile(await frameToBlob(probe), "piece-cover.jpg");
+          piece.poster = cover.url;
+        } catch {
+          /* It still plays: it just has no still of its own */
+        }
+        added.push(piece);
+      } else {
+        const { blob, name, aspect } = await preparePhoto(file);
+        const data = await sendFile(blob, name, { onProgress });
+        added.push(aspect ? { image: data.url, aspect } : { image: data.url });
+      }
+    } catch (err) {
+      stopped = err.cancelled ? "cancelled" : err.message || "the upload failed";
+      break;
+    }
+  }
+
+  showProgress(false, "piece");
+  piecesBusy = false;
+
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const videos = added.filter((p) => p.video).length;
+  const parts = [];
+  if (added.length - videos) parts.push(count(added.length - videos, "picture"));
+  if (videos) parts.push(count(videos, "video"));
+  const notes = [];
+  if (skipped) notes.push(`${count(skipped, "file")} skipped (not a picture or MP4 / WebM)`);
+  if (stopped) notes.push(`stopped at file ${added.length + 1}: ${stopped}`);
+  const note = notes.length ? ` (${notes.join("; ")})` : "";
+
+  if (!added.length) {
+    setStatus(`Nothing was added${note}.`, stopped === "cancelled" ? "" : "error");
     return;
   }
-  showProgress(false, "piece");
-
-  /* Its shape, and a frame to show before it is played */
-  const piece = { video: data.url };
-  try {
-    const probe = await probeVideo(data.url, {
-      seekTo: (duration) => Math.min(1.5, duration * 0.25),
-    });
-    if (probe.videoWidth && probe.videoHeight) {
-      piece.aspect = Number((probe.videoWidth / probe.videoHeight).toFixed(4));
-    }
-    const cover = await sendFile(await frameToBlob(probe), "piece-cover.jpg");
-    piece.poster = cover.url;
-  } catch {
-    /* It still plays: it just has no still of its own */
-  }
-  await addPieces(target, [piece], "Video added");
+  await addPieces(target, added, `${parts.join(" and ")} added${note}`);
 }
 
 async function addPieceLink() {
@@ -1058,12 +1157,53 @@ function bind() {
   document.querySelectorAll("[data-piece-upload]").forEach((input) => {
     input.addEventListener("change", () => {
       const files = [...(input.files || [])];
-      const kind = input.getAttribute("data-piece-upload");
       input.value = "";
-      if (!files.length) return;
-      if (kind === "photo") uploadPiecePhotos(files);
-      else uploadPieceVideo(files[0]);
+      if (files.length) uploadPieces(files);
     });
+  });
+
+  /* Files dropped anywhere on the Materials block are uploaded too */
+  const box = els.piecesBox;
+  if (box) {
+    const carriesFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    let depth = 0;
+    box.addEventListener("dragenter", (e) => {
+      if (!carriesFiles(e)) return;
+      e.preventDefault();
+      depth += 1;
+      box.classList.add("is-drop");
+    });
+    box.addEventListener("dragover", (e) => {
+      if (!carriesFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    });
+    box.addEventListener("dragleave", (e) => {
+      if (!carriesFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) box.classList.remove("is-drop");
+    });
+    box.addEventListener("drop", (e) => {
+      if (!carriesFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      box.classList.remove("is-drop");
+      const files = [...(e.dataTransfer.files || [])];
+      if (files.length) uploadPieces(files);
+    });
+    /* A file dropped just outside must not make the browser leave the CMS for it */
+    window.addEventListener("dragover", (e) => {
+      if (carriesFiles(e)) e.preventDefault();
+    });
+    window.addEventListener("drop", (e) => {
+      if (carriesFiles(e)) e.preventDefault();
+    });
+  }
+  bindPieceDrag();
+
+  /* The block sits under the form: a button at the top goes straight to it */
+  document.querySelector('[data-action="goto-materials"]')?.addEventListener("click", () => {
+    els.piecesBox?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   document.querySelector('[data-action="piece-link"]')?.addEventListener("click", addPieceLink);
   els.pieceLink?.addEventListener("keydown", (e) => {
