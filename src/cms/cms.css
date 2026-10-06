@@ -394,6 +394,25 @@ select.cms-input {
   color: var(--quiet);
 }
 
+/* ---------- While it opens ---------- */
+
+.cms-boot {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 0.95;
+  animation: cms-pulse 1.4s ease-in-out infinite;
+}
+
+.cms-boot span {
+  color: var(--faint);
+}
+
 /* ---------- Gate ---------- */
 
 .cms-gate {

@@ -96,6 +96,7 @@ async function api(path, opts = {}) {
 }
 
 function showGate(message = "") {
+  document.querySelector("[data-boot]")?.remove();
   els.gate.hidden = false;
   els.shell.hidden = true;
   if (els.gateError) {
@@ -105,6 +106,7 @@ function showGate(message = "") {
 }
 
 function showShell() {
+  document.querySelector("[data-boot]")?.remove();
   els.gate.hidden = true;
   els.shell.hidden = false;
 }
