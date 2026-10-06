@@ -1,5 +1,7 @@
 import "./cms.css";
-import { embedPageUrl } from "../data/youtube.js";
+import { embedPageUrl, splitEmbed, youtubePageUrl } from "../data/youtube.js";
+import { vimeoPageUrl } from "../data/vimeo.js";
+import { MAX_PIECES, normalizePieces } from "../data/pieces.js";
 
 const TOKEN_KEY = "recreo_cms_token";
 
@@ -24,6 +26,11 @@ const els = {
   frameCoverBtn: document.querySelector('[data-action="frame-cover"]'),
   removeVideoBtn: document.querySelector('[data-action="remove-video"]'),
   cancelUploadBtn: document.querySelector('[data-action="cancel-upload"]'),
+  piecesList: document.querySelector("[data-pieces-list]"),
+  pieceLink: document.querySelector("[data-piece-link]"),
+  pieceProgress: document.querySelector("[data-piece-progress]"),
+  pieceFill: document.querySelector("[data-piece-fill]"),
+  pieceLabel: document.querySelector("[data-piece-label]"),
 };
 
 /**
@@ -46,6 +53,8 @@ let selectedId = null;
 /** @type {"all" | "film" | "instagram"} */
 let filter = "all";
 let isNew = false;
+/** The further videos and photos of the work in the editor (src/data/pieces.js). */
+let pieces = [];
 
 function getToken() {
   return sessionStorage.getItem(TOKEN_KEY) || "";
@@ -229,6 +238,9 @@ function fillForm(work) {
 
   setPreview(els.coverPreview, map.img || thumbUrl(work), "cover");
   setPreview(els.videoPreview, map.video, "video");
+  pieces = normalizePieces(work.pieces);
+  renderPieces();
+  if (els.pieceLink) els.pieceLink.value = "";
   syncMediaButtons();
   setStatus("");
 }
@@ -268,6 +280,8 @@ function readForm() {
     /* Always sent, even empty: an empty box means "streams from nowhere" */
     embed: field("embed")?.value?.trim() ?? "",
     images: images.length ? images : undefined,
+    /* Always sent: an empty list means the work has none */
+    pieces,
     published: Boolean(field("published")?.checked),
   };
 }
@@ -343,7 +357,9 @@ async function saveWork(e) {
     setStatus(
       fields.includes("embed")
         ? "That is not a Vimeo or YouTube link. Paste the video's address, or empty the box."
-        : err.message || "Save failed.",
+        : fields.includes("pieces")
+          ? "One of the extra videos or photos could not be read. Remove it and add it again."
+          : err.message || "Save failed.",
       "error"
     );
   }
@@ -405,17 +421,25 @@ function formatBytes(bytes) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function showProgress(visible) {
-  if (els.progress) els.progress.hidden = !visible;
+/** The two progress bars: the main video's, and the one for a work's further pieces. */
+const BARS = {
+  main: () => ({ box: els.progress, fill: els.progressFill, label: els.progressLabel }),
+  piece: () => ({ box: els.pieceProgress, fill: els.pieceFill, label: els.pieceLabel }),
+};
+
+function showProgress(visible, which = "main") {
+  const { box } = BARS[which]();
+  if (box) box.hidden = !visible;
 }
 
-function setProgress(loaded, total) {
+function setProgress(loaded, total, which = "main", prefix = "Uploading…") {
+  const { fill, label } = BARS[which]();
   const ratio = total > 0 ? Math.min(1, loaded / total) : 0;
-  if (els.progressFill) els.progressFill.style.transform = `scaleX(${ratio})`;
-  if (els.progressLabel) {
-    els.progressLabel.textContent = total
-      ? `Uploading… ${Math.round(ratio * 100)}% · ${formatBytes(loaded)} of ${formatBytes(total)}`
-      : "Uploading…";
+  if (fill) fill.style.transform = `scaleX(${ratio})`;
+  if (label) {
+    label.textContent = total
+      ? `${prefix} ${Math.round(ratio * 100)}% · ${formatBytes(loaded)} of ${formatBytes(total)}`
+      : prefix;
   }
 }
 
@@ -642,6 +666,269 @@ async function uploadVideo(file) {
   }
 }
 
+/* ---------- A work's further videos and photos ---------- */
+
+/** Long side (px) and weight above which a photo is made lighter before upload. */
+const PHOTO_MAX_SIDE = 2560;
+const PHOTO_LIGHT_BYTES = 1.2 * 1024 * 1024;
+
+function pieceLabel(piece) {
+  if (piece.image) {
+    const kind = /\.gif(\?|$)/i.test(piece.image) ? "GIF" : "Photo";
+    return { kind, href: piece.image, text: piece.image.split("/").pop() };
+  }
+  if (piece.video) return { kind: "Video", href: piece.video, text: piece.video.split("/").pop() };
+  if (piece.youtube) {
+    return { kind: "YouTube", href: youtubePageUrl(piece.youtube), text: piece.youtube };
+  }
+  return { kind: "Vimeo", href: vimeoPageUrl(piece.vimeo), text: piece.vimeo };
+}
+
+function renderPieces() {
+  const list = els.piecesList;
+  if (!list) return;
+  list.innerHTML = "";
+  pieces.forEach((piece, index) => {
+    const { kind, href, text } = pieceLabel(piece);
+    const thumb = piece.image || piece.poster || "";
+    const li = document.createElement("li");
+    li.className = "cms-piece";
+    li.innerHTML = `
+      <span class="cms-piece__thumb">${
+        thumb
+          ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" />`
+          : piece.video
+            ? `<video src="${escapeAttr(piece.video)}#t=0.5" muted playsinline preload="metadata"></video>`
+            : escapeHtml(kind)
+      }</span>
+      <span class="cms-piece__body">
+        <p class="cms-piece__what">${index + 1}. ${escapeHtml(kind)} ·
+          <a href="${escapeAttr(href)}" target="_blank" rel="noopener">${escapeHtml(text)}</a></p>
+        <input class="cms-input cms-piece__caption" value="${escapeAttr(piece.caption || "")}"
+          placeholder="Caption (optional)" maxlength="300" aria-label="Caption of piece ${index + 1}" />
+      </span>
+      <span class="cms-piece__tools">
+        <button type="button" class="cms-btn" data-piece-move="-1" aria-label="Move up" ${index === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" class="cms-btn" data-piece-move="1" aria-label="Move down" ${index === pieces.length - 1 ? "disabled" : ""}>↓</button>
+        <button type="button" class="cms-btn cms-btn--danger" data-piece-remove aria-label="Remove">✕</button>
+      </span>`;
+    li.querySelector("[data-piece-move='-1']").addEventListener("click", () => movePiece(index, -1));
+    li.querySelector("[data-piece-move='1']").addEventListener("click", () => movePiece(index, 1));
+    li.querySelector("[data-piece-remove]").addEventListener("click", () => removePiece(index));
+    li.querySelector(".cms-piece__caption").addEventListener("change", (e) => {
+      captionPiece(index, e.target.value);
+    });
+    list.appendChild(li);
+  });
+}
+
+/** Write the list as it is now (existing works save at once, like cover and video). */
+async function savePieces(what) {
+  try {
+    const saved = await persistMedia({ pieces });
+    setStatus(`${what} — ${savedNote(saved)}`, "success");
+  } catch (err) {
+    setStatus(err.message || "Could not save — press Save.", "error");
+  }
+}
+
+function movePiece(index, dir) {
+  const to = index + dir;
+  if (to < 0 || to >= pieces.length) return;
+  const next = pieces.slice();
+  [next[index], next[to]] = [next[to], next[index]];
+  pieces = next;
+  renderPieces();
+  savePieces("Order changed");
+}
+
+function removePiece(index) {
+  const { kind } = pieceLabel(pieces[index]);
+  if (!window.confirm(`Remove this ${kind.toLowerCase()} from the work?`)) return;
+  pieces = pieces.filter((_, i) => i !== index);
+  renderPieces();
+  savePieces(`${kind} removed`);
+}
+
+function captionPiece(index, value) {
+  const caption = String(value || "").trim();
+  pieces = pieces.map((piece, i) => {
+    if (i !== index) return piece;
+    const next = { ...piece };
+    if (caption) next.caption = caption;
+    else delete next.caption;
+    return next;
+  });
+  savePieces("Caption changed");
+}
+
+/**
+ * Adds pieces to the work an upload was started for — the one in the editor,
+ * or, when the editor has moved on meanwhile, straight to that work.
+ */
+async function addPieces(target, added, what) {
+  if (!added.length) return;
+  if (selectedId === target.id && isNew === target.isNew) {
+    pieces = [...pieces, ...added].slice(0, MAX_PIECES);
+    renderPieces();
+    await savePieces(what);
+    return;
+  }
+  if (target.isNew || target.id == null) return;
+  try {
+    const work = works.find((w) => String(w.id) === String(target.id));
+    const next = [...normalizePieces(work?.pieces), ...added].slice(0, MAX_PIECES);
+    const res = await api(`/api/admin/works/${encodeURIComponent(String(target.id))}`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify({ pieces: next }),
+    });
+    const idx = works.findIndex((w) => String(w.id) === String(target.id));
+    if (idx >= 0) works[idx] = res.work;
+    renderList();
+    setStatus(`${what} for “${res.work.name}” — saved.`, "success");
+  } catch (err) {
+    setStatus(err.message || "Upload finished but could not be saved.", "error");
+  }
+}
+
+function roomForPieces(count = 1) {
+  if (pieces.length + count <= MAX_PIECES) return true;
+  setStatus(`A work can have up to ${MAX_PIECES} extra videos and photos.`, "error");
+  return false;
+}
+
+/** A photo's size, and a lighter copy of it when it is a heavy JPEG. */
+async function preparePhoto(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return { blob: file, name: file.name, aspect: undefined };
+  }
+  const { width, height } = bitmap;
+  const aspect = width && height ? Number((width / height).toFixed(4)) : undefined;
+  const side = Math.max(width, height);
+  const isJpeg = /\.jpe?g$/i.test(file.name);
+  if (!isJpeg || (side <= PHOTO_MAX_SIDE && file.size <= PHOTO_LIGHT_BYTES)) {
+    bitmap.close?.();
+    return { blob: file, name: file.name, aspect };
+  }
+  const scale = Math.min(1, PHOTO_MAX_SIDE / side);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+  /* Only if it really came out lighter */
+  if (!blob || blob.size >= file.size) return { blob: file, name: file.name, aspect };
+  return { blob, name: file.name, aspect };
+}
+
+async function uploadPiecePhotos(files) {
+  const photos = files.filter((f) => IMAGE_EXT_RE.test(f.name));
+  const skipped = files.length - photos.length;
+  if (!photos.length) {
+    setStatus("Photos must be JPG, PNG, WebP or AVIF.", "error");
+    return;
+  }
+  if (!roomForPieces(photos.length)) return;
+  if (activeUpload) {
+    setStatus("Another upload is still running.", "error");
+    return;
+  }
+  const target = { id: selectedId, isNew };
+  const added = [];
+  showProgress(true, "piece");
+  try {
+    for (let i = 0; i < photos.length; i += 1) {
+      const prefix = `Photo ${i + 1} of ${photos.length}…`;
+      setProgress(0, 0, "piece", prefix);
+      const { blob, name, aspect } = await preparePhoto(photos[i]);
+      const data = await sendFile(blob, name, {
+        onProgress: (loaded, total) => setProgress(loaded, total, "piece", prefix),
+      });
+      added.push(aspect ? { image: data.url, aspect } : { image: data.url });
+    }
+  } catch (err) {
+    setStatus(err.message || "Upload failed.", err.cancelled ? "" : "error");
+  }
+  showProgress(false, "piece");
+  const note = skipped ? ` (${skipped} skipped: not an image)` : "";
+  await addPieces(
+    target,
+    added,
+    `${added.length} photo${added.length === 1 ? "" : "s"} added${note}`
+  );
+}
+
+async function uploadPieceVideo(file) {
+  if (!VIDEO_EXT_RE.test(file.name)) {
+    setStatus(
+      "That format will not play in every browser. Export the video as MP4 (H.264) or WebM and upload it again.",
+      "error"
+    );
+    return;
+  }
+  if (!roomForPieces()) return;
+  if (activeUpload) {
+    setStatus("Another upload is still running.", "error");
+    return;
+  }
+  const target = { id: selectedId, isNew };
+  setStatus(`Uploading ${file.name} (${formatBytes(file.size)}) — keep this tab open.`, "loading");
+  setProgress(0, file.size, "piece");
+  showProgress(true, "piece");
+  let data;
+  try {
+    data = await sendFile(file, file.name, {
+      onProgress: (loaded, total) => setProgress(loaded, total, "piece"),
+    });
+  } catch (err) {
+    showProgress(false, "piece");
+    setStatus(err.message || "Upload failed.", err.cancelled ? "" : "error");
+    return;
+  }
+  showProgress(false, "piece");
+
+  /* Its shape, and a frame to show before it is played */
+  const piece = { video: data.url };
+  try {
+    const probe = await probeVideo(data.url, {
+      seekTo: (duration) => Math.min(1.5, duration * 0.25),
+    });
+    if (probe.videoWidth && probe.videoHeight) {
+      piece.aspect = Number((probe.videoWidth / probe.videoHeight).toFixed(4));
+    }
+    const cover = await sendFile(await frameToBlob(probe), "piece-cover.jpg");
+    piece.poster = cover.url;
+  } catch {
+    /* It still plays: it just has no still of its own */
+  }
+  await addPieces(target, [piece], "Video added");
+}
+
+async function addPieceLink() {
+  const value = els.pieceLink?.value?.trim() || "";
+  if (!value) {
+    els.pieceLink?.focus();
+    return;
+  }
+  const { vimeo, youtube } = splitEmbed(value);
+  if (!vimeo && !youtube) {
+    setStatus("That is not a Vimeo or YouTube link. Paste the video's address.", "error");
+    return;
+  }
+  if (!roomForPieces()) return;
+  els.pieceLink.value = "";
+  await addPieces(
+    { id: selectedId, isNew },
+    [youtube ? { youtube } : { vimeo }],
+    `${youtube ? "YouTube" : "Vimeo"} video added`
+  );
+}
+
 async function useFrameAsCover() {
   const video = els.videoPreview?.querySelector("video");
   if (!video) return;
@@ -764,6 +1051,27 @@ function bind() {
   els.frameCoverBtn?.addEventListener("click", useFrameAsCover);
   els.removeVideoBtn?.addEventListener("click", removeVideo);
   els.cancelUploadBtn?.addEventListener("click", () => activeUpload?.abort());
+  document
+    .querySelector('[data-action="cancel-piece-upload"]')
+    ?.addEventListener("click", () => activeUpload?.abort());
+
+  document.querySelectorAll("[data-piece-upload]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const files = [...(input.files || [])];
+      const kind = input.getAttribute("data-piece-upload");
+      input.value = "";
+      if (!files.length) return;
+      if (kind === "photo") uploadPiecePhotos(files);
+      else uploadPieceVideo(files[0]);
+    });
+  });
+  document.querySelector('[data-action="piece-link"]')?.addEventListener("click", addPieceLink);
+  els.pieceLink?.addEventListener("keydown", (e) => {
+    /* Enter adds the link; it must not submit (save) the whole form */
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    addPieceLink();
+  });
 
   /* A long upload should not be lost to an accidental tab close. */
   window.addEventListener("beforeunload", (e) => {

@@ -535,3 +535,88 @@ textarea {
   text-transform: uppercase;
   color: var(--muted);
 }
+
+/* ---- A work's further videos and photos ---- */
+.cms-pieces {
+  list-style: none;
+  margin: 0.85rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cms-pieces:empty::before {
+  content: "None yet — this work shows its main film only.";
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.cms-piece {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+}
+
+.cms-piece__thumb {
+  width: 72px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--soft);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cms-piece__thumb img,
+.cms-piece__thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cms-piece__body {
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.cms-piece__what {
+  margin: 0;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cms-piece__what a {
+  color: inherit;
+}
+
+.cms-piece__caption {
+  padding: 0.3rem 0.45rem;
+  font-size: 0.75rem;
+}
+
+.cms-piece__tools {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.cms-piece__tools .cms-btn {
+  min-width: 2rem;
+  padding-inline: 0.5rem;
+}
+
+.cms-pieces__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
