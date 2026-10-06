@@ -1207,8 +1207,11 @@ body.detail-open .patio {
   height: 100%;
 }
 
+/* Stage and film sit in the detail's own scroller (.detail__scroll, see
+   detail-case.css): placed with the numbers of the view, they scroll away
+   with the page when the work has more pieces under them. */
 .detail__stage {
-  position: fixed;
+  position: absolute;
   z-index: 91;
   display: flex;
   flex-direction: column;
@@ -1250,9 +1253,11 @@ body.detail-open .patio {
 }
 
 .detail__media {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
+  /* Like the stage around it: only its controls take the pointer */
+  pointer-events: none;
   overflow: hidden;
   background: var(--ink-soft);
   transform-origin: center center;

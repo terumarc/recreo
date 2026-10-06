@@ -6,6 +6,8 @@ import { createVimeoMedia } from "./vimeo-media.js";
 import { createYouTubeMedia } from "./youtube-media.js";
 import { vimeoRef } from "./data/vimeo.js";
 import { youtubeId } from "./data/youtube.js";
+import { normalizePieces } from "./data/pieces.js";
+import { layoutBento } from "./detail-bento.js";
 import "./detail-case.css";
 
 let detailEl = null;
@@ -30,6 +32,21 @@ let navList = [];
 let changeCb = null;
 let switchTween = null;
 let stillsToken = 0;
+
+/* Every player in the open detail (the main film and any further videos of
+   the work). One plays at a time, and that one has the keyboard. */
+const players = new Set();
+let activePlayer = null;
+/** Watch the work's further pieces: build a video when it is near, show a piece as it arrives. */
+let nearObserver = null;
+let seenObserver = null;
+/* The further pieces as the mosaic lays them out, and what keeps it in step */
+/** @type {{ el: HTMLElement, aspect: number, video: boolean }[]} */
+let bentoItems = [];
+let bentoFrame = 0;
+let bentoWatch = null;
+/** From this width up the further pieces form a mosaic; under it they stack. */
+const BENTO_MIN_W = 800;
 
 /** Frames taken from the film for the strip under it. */
 const STILL_COUNT = 4;
@@ -122,8 +139,8 @@ function showSourceTile(tileEl) {
 
 function revealPlayer(posterEl) {
   const mediaEl =
-    detailEl?.querySelector(".detail__player-iframe") ||
-    detailEl?.querySelector(".detail__player-video");
+    detailEl?.querySelector(".detail__media .detail__player-iframe") ||
+    detailEl?.querySelector(".detail__media .detail__player-video");
   if (!mediaEl || !iframeReady) return;
   gsap.killTweensOf([mediaEl, posterEl]);
   gsap.to(mediaEl, {
@@ -153,12 +170,18 @@ function queuePlayerReveal(posterEl) {
  *   { youtube } the same from YouTube, through youtube-media.js.
  *              On touch screens Vimeo keeps its own bar instead: there the tap
  *              that starts the sound has to land inside Vimeo's player.
+ *
+ * `extra` is for a work's further videos, further down its page: such a player
+ * waits for the visitor to press play, and lives until the work is left.
+ * `onAspect` is told the film's real shape once it is known.
  */
-function createVideoPlayer(container, source, title, posterEl) {
-  destroyPlayer();
+function createVideoPlayer(container, source, title, posterEl, { extra = false, onAspect } = {}) {
+  if (!extra) {
+    destroyPlayer();
+    iframeReady = false;
+    playerRevealQueued = false;
+  }
   container.innerHTML = "";
-  iframeReady = false;
-  playerRevealQueued = false;
 
   const src = source.src || "";
   const isCoarse = window.matchMedia("(pointer: coarse)").matches;
@@ -188,12 +211,15 @@ function createVideoPlayer(container, source, title, posterEl) {
   const mediaEl = vimeoMedia ? vimeoMedia.el : video;
   mediaEl.className = "detail__player-video detail__player-iframe";
   if (!vimeoMedia) {
+    const posterSrc = posterEl?.src || source.poster || "";
     video.playsInline = true;
-    video.preload = "auto";
+    /* A further video only fetches enough to show itself until it is played */
+    video.preload = extra ? "metadata" : "auto";
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    if (posterEl?.src) video.poster = posterEl.src;
-    video.src = src;
+    if (posterSrc) video.poster = posterSrc;
+    /* Without a cover, "#t" makes phones draw the first frame instead of black */
+    video.src = extra && !posterSrc && !src.includes("#") ? `${src}#t=0.01` : src;
   }
 
   const scrim = document.createElement("div");
@@ -282,6 +308,11 @@ function createVideoPlayer(container, source, title, posterEl) {
   let scrubbing = false;
   let idleTimer = null;
   let destroyed = false;
+
+  /* This player among the detail's players */
+  const self = { extra, pause: () => video.pause(), destroy: () => {} };
+  players.add(self);
+  if (!extra) activePlayer = self;
 
   const duration = () => (Number.isFinite(video.duration) ? video.duration : 0);
 
@@ -427,7 +458,7 @@ function createVideoPlayer(container, source, title, posterEl) {
   document.addEventListener("fullscreenchange", onFsChange);
 
   const onKeydown = (e) => {
-    if (!isOpen || destroyed) return;
+    if (!isOpen || destroyed || activePlayer !== self) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
@@ -467,12 +498,20 @@ function createVideoPlayer(container, source, title, posterEl) {
   retryBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     if (destroyed) return;
+    if (extra) {
+      self.destroy();
+      createVideoPlayer(container, source, title, posterEl, { extra, onAspect });
+      return;
+    }
     const wasQueued = playerRevealQueued;
     createVideoPlayer(container, source, title, posterEl);
     if (wasQueued) queuePlayerReveal(posterEl);
   });
 
   video.addEventListener("play", () => {
+    /* One film at a time: starting this one stops the others */
+    activePlayer = self;
+    for (const other of players) if (other !== self) other.pause();
     setPlaying(true);
     setLoading(false);
     showChrome();
@@ -538,6 +577,13 @@ function createVideoPlayer(container, source, title, posterEl) {
     frame.style.setProperty("--picture-inset-x", `${insetX < 1 ? 0 : insetX.toFixed(1)}px`);
     frame.style.setProperty("--picture-inset-y", `${insetY < 1 ? 0 : insetY.toFixed(1)}px`);
   };
+  const reportAspect = () => {
+    if (!destroyed && video.videoWidth && video.videoHeight) {
+      onAspect?.(video.videoWidth / video.videoHeight);
+    }
+  };
+  video.addEventListener("loadedmetadata", reportAspect);
+  video.addEventListener("resize", reportAspect);
   video.addEventListener("loadedmetadata", fitChromeToPicture);
   video.addEventListener("resize", fitChromeToPicture);
   const frameResize =
@@ -548,11 +594,32 @@ function createVideoPlayer(container, source, title, posterEl) {
   setProgressRatio(0);
   setMuted(false);
 
+  /* Scrolled out of view while playing: it stops (nothing plays unseen) */
+  const scrollRoot = container.closest(".detail__scroll");
+  const viewWatch =
+    scrollRoot && typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          ([entry]) => {
+            if (destroyed || entry.isIntersecting || document.fullscreenElement) return;
+            if (!video.paused) video.pause();
+          },
+          { root: scrollRoot }
+        )
+      : null;
+  viewWatch?.observe(frame);
+
   const onReady = () => {
     if (destroyed) return;
     timeDuration.textContent = formatTime(duration());
     setLoading(false);
     setError(false);
+    if (extra) {
+      /* Shown as soon as it can be; it plays when the visitor says so */
+      gsap.to(mediaEl, { opacity: 1, duration: motionDur(0.4), ease: EASE.out });
+      chrome.classList.add("is-visible");
+      reportAspect();
+      return;
+    }
     iframeReady = true;
     if (playerRevealQueued) revealPlayer(posterEl);
     video.play().catch(() => {
@@ -561,16 +628,22 @@ function createVideoPlayer(container, source, title, posterEl) {
     showChrome();
   };
 
-  if (video.readyState >= 2) onReady();
-  else video.addEventListener("loadeddata", onReady, { once: true });
+  /* A further video file is ready once its size and length are known */
+  const readyOnMeta = extra && !vimeoMedia;
+  if (video.readyState >= (readyOnMeta ? 1 : 2)) onReady();
+  else video.addEventListener(readyOnMeta ? "loadedmetadata" : "loadeddata", onReady, { once: true });
   video.addEventListener("error", () => {
     if (!destroyed) setError(true);
   });
 
-  playerCleanup = () => {
+  self.destroy = () => {
+    if (destroyed) return;
     destroyed = true;
+    players.delete(self);
+    if (activePlayer === self) activePlayer = null;
     clearTimeout(idleTimer);
     frameResize?.disconnect();
+    viewWatch?.disconnect();
     document.removeEventListener("fullscreenchange", onFsChange);
     window.removeEventListener("keydown", onKeydown);
     if (document.fullscreenElement === frame) {
@@ -584,9 +657,13 @@ function createVideoPlayer(container, source, title, posterEl) {
       video.load();
     }
     container.innerHTML = "";
-    iframeReady = false;
-    playerRevealQueued = false;
+    if (!extra) {
+      iframeReady = false;
+      playerRevealQueued = false;
+    }
   };
+  if (!extra) playerCleanup = self.destroy;
+  return self;
 }
 
 /* ---------- The work being shown ---------- */
@@ -624,6 +701,8 @@ function workFromProject(p) {
     igUrl: isReel ? p.url || "" : "",
     url: isReel ? "" : p.url || "",
     aspect: clampAspect(p.aspect),
+    /* More videos and photos of the work, shown under the main film */
+    pieces: normalizePieces(p.pieces),
   };
 }
 
@@ -652,6 +731,7 @@ function workFromTile(tileEl) {
         igUrl: tileEl.dataset.instagramUrl ?? "",
         url: tileEl.dataset.url ?? "",
         aspect: 16 / 9,
+        pieces: [],
       };
 
   /* What the tile is showing wins for cover and proportion: the flight lands on it */
@@ -714,6 +794,9 @@ function parts(el = detailEl) {
     closeBtn: el.querySelector(".detail__close"),
     navEl: el.querySelector(".detail__nav"),
     countEl: el.querySelector(".detail__count"),
+    scrollEl: el.querySelector(".detail__scroll"),
+    moreEl: el.querySelector(".detail__more"),
+    cueEl: el.querySelector(".detail__cue"),
   };
 }
 
@@ -786,6 +869,203 @@ function renderWork(work) {
   }
 
   if (p.spacer) p.spacer.style.aspectRatio = `${work.aspect}`;
+
+  renderMore(work);
+}
+
+/* ---------- More of the work: further videos and photos, down the page ---------- */
+
+function destroyExtraPlayers() {
+  for (const player of [...players]) if (player.extra) player.destroy();
+}
+
+function clearMore() {
+  nearObserver?.disconnect();
+  seenObserver?.disconnect();
+  bentoWatch?.disconnect();
+  nearObserver = null;
+  seenObserver = null;
+  bentoWatch = null;
+  window.cancelAnimationFrame(bentoFrame);
+  bentoFrame = 0;
+  bentoItems = [];
+  destroyExtraPlayers();
+  const { moreEl, scrollEl, cueEl, el } = parts();
+  if (moreEl) {
+    moreEl.innerHTML = "";
+    moreEl.hidden = true;
+  }
+  if (cueEl) cueEl.hidden = true;
+  el?.classList.remove("detail--more");
+  if (scrollEl) scrollEl.scrollTop = 0;
+}
+
+/**
+ * Lay the further pieces out. Wide screens: a mosaic (detail-bento.js) — rows
+ * that fill the width, nothing cropped. Narrow ones: one under another.
+ */
+function layoutPieces() {
+  bentoFrame = 0;
+  const { moreEl } = parts();
+  const piecesEl = moreEl?.querySelector(".detail__pieces");
+  if (!piecesEl || !bentoItems.length) return;
+
+  const mosaic = window.innerWidth >= BENTO_MIN_W;
+  piecesEl.classList.toggle("detail__pieces--bento", mosaic);
+  if (!mosaic) {
+    piecesEl.style.height = "";
+    for (const { el } of bentoItems) {
+      el.style.left = el.style.top = el.style.width = el.style.height = "";
+    }
+    return;
+  }
+
+  const width = piecesEl.clientWidth;
+  const gap = gsap.utils.clamp(8, 14, width * 0.011);
+  const { boxes, height } = layoutBento(bentoItems, width, {
+    gap,
+    maxRowHeight: window.innerHeight * 0.8,
+  });
+  piecesEl.style.height = `${height.toFixed(1)}px`;
+  boxes.forEach((box, i) => {
+    const { style } = bentoItems[i].el;
+    style.left = `${box.left.toFixed(1)}px`;
+    style.top = `${box.top.toFixed(1)}px`;
+    style.width = `${box.width.toFixed(1)}px`;
+    style.height = `${box.height.toFixed(1)}px`;
+  });
+}
+
+/** A piece's shape became known, or the width changed: lay out again, once per frame. */
+function queueLayoutPieces() {
+  if (!bentoFrame) bentoFrame = window.requestAnimationFrame(layoutPieces);
+}
+
+/**
+ * The work's further pieces under the main film, in their order. Videos get
+ * the site's player (built when the visitor gets near, played when they say
+ * so). Photos, GIFs and videos share one mosaic on wide screens.
+ */
+function renderMore(work) {
+  clearMore();
+  const pieces = work.pieces || [];
+  if (!pieces.length) return;
+
+  const { moreEl, scrollEl, cueEl, el } = parts();
+  const title = work.name || work.meta || "Recreo";
+  moreEl.hidden = false;
+  cueEl.hidden = false;
+  cueEl.classList.remove("is-away");
+  cueEl.querySelector(".detail__cue-count").textContent = `(${String(pieces.length).padStart(2, "0")})`;
+  cueEl.setAttribute(
+    "aria-label",
+    pieces.length === 1 ? "Ver una pieza más" : `Ver ${pieces.length} piezas más`
+  );
+  el.classList.add("detail--more");
+
+  const canWatch = typeof IntersectionObserver === "function";
+  if (canWatch) {
+    /* Near the view: time to build its player */
+    nearObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          nearObserver?.unobserve(entry.target);
+          entry.target.mountPlayer?.();
+        }
+      },
+      { root: scrollEl, rootMargin: "60% 0px 60% 0px" }
+    );
+    /* In the view: it comes in */
+    seenObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          seenObserver?.unobserve(entry.target);
+          entry.target.classList.add("is-in");
+        }
+      },
+      { root: scrollEl, rootMargin: "0px 0px -6% 0px" }
+    );
+  }
+
+  const piecesEl = document.createElement("div");
+  piecesEl.className = "detail__pieces";
+  moreEl.appendChild(piecesEl);
+
+  pieces.forEach((piece, index) => {
+    const fig = document.createElement("figure");
+    fig.className = "detail__piece";
+    /* Until a piece says otherwise: a photo is 3:2, a film 16:9 */
+    const item = { el: fig, aspect: piece.image ? 1.5 : 16 / 9, video: !piece.image };
+    bentoItems.push(item);
+    const setShape = (ratio) => {
+      if (!(ratio > 0)) return;
+      item.aspect = clampAspect(ratio);
+      fig.style.setProperty("--piece-ar", String(item.aspect));
+      queueLayoutPieces();
+    };
+    if (piece.aspect) setShape(piece.aspect);
+
+    if (piece.image) {
+      fig.classList.add("detail__piece--photo");
+      const img = document.createElement("img");
+      img.className = "detail__piece-img";
+      img.alt = piece.caption || `${title} — imagen ${index + 1}`;
+      img.decoding = "async";
+      img.loading = "lazy";
+      img.addEventListener("load", () => setShape(img.naturalWidth / img.naturalHeight), {
+        once: true,
+      });
+      img.src = piece.image;
+      fig.appendChild(img);
+    } else {
+      fig.classList.add("detail__piece--video");
+      const film = document.createElement("div");
+      film.className = "detail__piece-film";
+      const holder = document.createElement("div");
+      holder.className = "detail__player";
+      film.appendChild(holder);
+      fig.appendChild(film);
+      const source = piece.video
+        ? { src: piece.video, poster: piece.poster || "" }
+        : piece.youtube
+          ? { youtube: piece.youtube }
+          : { vimeo: piece.vimeo };
+      fig.mountPlayer = () => {
+        fig.mountPlayer = null;
+        createVideoPlayer(holder, source, piece.caption || title, null, {
+          extra: true,
+          /* A stored shape stands; otherwise the film says what it is */
+          onAspect: piece.aspect ? undefined : setShape,
+        });
+      };
+    }
+    piecesEl.appendChild(fig);
+
+    if (piece.caption) {
+      const cap = document.createElement("figcaption");
+      cap.className = "detail__piece-caption";
+      cap.textContent = piece.caption;
+      fig.appendChild(cap);
+    }
+
+    if (canWatch) {
+      seenObserver.observe(fig);
+      if (fig.mountPlayer) nearObserver.observe(fig);
+    } else {
+      fig.classList.add("is-in");
+      fig.mountPlayer?.();
+    }
+  });
+
+  bindCursorTargets(moreEl);
+
+  layoutPieces();
+  if (typeof ResizeObserver === "function") {
+    bentoWatch = new ResizeObserver(queueLayoutPieces);
+    bentoWatch.observe(piecesEl);
+  }
 }
 
 /**
@@ -799,7 +1079,7 @@ function layoutFor(work) {
     /* The stage's own flow must match the numbers the media box is placed with */
     head.style.minHeight = `${m.headReserve}px`;
     gsap.set(stage, {
-      position: "fixed",
+      position: "absolute",
       top: m.stage.top,
       left: m.stage.left,
       width: m.stage.width,
@@ -814,6 +1094,18 @@ function layoutFor(work) {
   if (need > metrics.footReserve + 1) {
     metrics = layoutMetrics(work.aspect, need);
     place(metrics);
+  }
+
+  /* The work's further pieces start under the stage, a breath below it */
+  const { moreEl } = parts();
+  if (moreEl) {
+    const under = metrics.stage.top + stage.offsetHeight;
+    const breath = gsap.utils.clamp(36, 90, window.innerHeight * 0.08);
+    moreEl.style.marginTop = `${Math.round(under + breath)}px`;
+    /* Its edges line up with the film's when the film is about as wide */
+    const wide = metrics.stage.width >= metrics.moreWidth * 0.8;
+    moreEl.style.width = `${Math.round(wide ? metrics.stage.width : metrics.moreWidth)}px`;
+    layoutPieces();
   }
   return metrics;
 }
@@ -905,7 +1197,7 @@ async function buildStills(work, token) {
 }
 
 function playFrom(seconds) {
-  const video = detailEl?.querySelector(".detail__player-video");
+  const video = detailEl?.querySelector(".detail__media .detail__player-video");
   if (!video || !Number.isFinite(seconds)) return;
   video.currentTime = seconds;
   video.play().catch(() => {});
@@ -963,6 +1255,7 @@ function step(dir) {
 
   const p = parts();
   const { above, below } = chromeOf(p);
+  const more = [p.moreEl, p.cueEl];
   const swap = () => {
     renderWork(next);
     const metrics = layoutFor(next);
@@ -991,6 +1284,7 @@ function step(dir) {
     .to(above, { autoAlpha: 0, y: -10, duration: 0.2, ease: EASE.in }, 0)
     .to(below, { autoAlpha: 0, y: 10, duration: 0.2, ease: EASE.in }, 0)
     .to(p.media, { autoAlpha: 0, x: -shift, duration: 0.24, ease: "power2.in" }, 0)
+    .to(more, { autoAlpha: 0, duration: 0.2, ease: EASE.in }, 0)
     .add(() => {
       swap();
       gsap.set(p.media, { x: shift });
@@ -998,6 +1292,7 @@ function step(dir) {
     .to(p.media, { autoAlpha: 1, x: 0, duration: 0.55, ease: EASE.out, clearProps: "x" })
     .to(above, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: EASE.out }, "<0.06")
     .to(below, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: EASE.out }, "<0.06")
+    .to(more, { autoAlpha: 1, duration: 0.5, ease: EASE.out }, "<")
     .add(() => queuePlayerReveal(p.poster), "<0.2");
 }
 
@@ -1012,6 +1307,7 @@ function buildDetail() {
   detailEl.className = "detail";
   detailEl.innerHTML = `
     <div class="detail__backdrop" data-detail-close></div>
+    <div class="detail__scroll">
     <div class="detail__stage">
       <header class="detail__head">
         <h2 class="detail__title"></h2>
@@ -1028,11 +1324,18 @@ function buildDetail() {
           <a class="detail__link" target="_blank" rel="noopener" hidden></a>
         </div>
       </footer>
-      <div class="detail__media">
-        <img class="detail__poster" alt="" />
-        <div class="detail__player"></div>
-      </div>
     </div>
+    <div class="detail__media">
+      <img class="detail__poster" alt="" />
+      <div class="detail__player"></div>
+    </div>
+    <section class="detail__more" aria-label="Más piezas del proyecto" hidden></section>
+    </div>
+    <button class="detail__cue" type="button" data-cursor="Scroll" data-detail-more hidden>
+      <span class="detail__cue-label">Más</span>
+      <span class="detail__cue-count"></span>
+      <span class="detail__cue-arrow" aria-hidden="true">↓</span>
+    </button>
     <nav class="detail__nav" aria-label="Otros trabajos" hidden>
       <button class="detail__step detail__step--prev" type="button" aria-label="Trabajo anterior" data-cursor="Prev" data-detail-prev>Prev</button>
       <p class="detail__count" aria-live="polite"></p>
@@ -1069,8 +1372,23 @@ function buildDetail() {
     }
     if (e.target.closest("[data-detail-prev]")) step(-1);
     else if (e.target.closest("[data-detail-next]")) step(1);
+    else if (e.target.closest("[data-detail-more]")) scrollToMore();
     else if (e.target.closest("[data-detail-close]")) closeDetail();
+    /* The page scrolls over the backdrop: a click on its empty parts is a click outside */
+    else if (e.target.matches(".detail__scroll, .detail__more, .detail__pieces")) closeDetail();
   });
+
+  /* Once the visitor is on their way down, the "more" cue has done its job */
+  const scrollEl = detailEl.querySelector(".detail__scroll");
+  scrollEl.addEventListener(
+    "scroll",
+    () => {
+      detailEl
+        ?.querySelector(".detail__cue")
+        ?.classList.toggle("is-away", scrollEl.scrollTop > 24);
+    },
+    { passive: true }
+  );
   window.addEventListener("keydown", (e) => {
     if (!isOpen) return;
     if (e.key === "Escape") {
@@ -1082,6 +1400,21 @@ function buildDetail() {
       return;
     }
     if (document.fullscreenElement) return;
+    /* A work with more pieces is a page: up / down move through it */
+    if (currentWork?.pieces?.length) {
+      const view = window.innerHeight;
+      const by =
+        e.key === "ArrowDown" ? view * 0.3
+        : e.key === "ArrowUp" ? -view * 0.3
+        : e.key === "PageDown" ? view * 0.85
+        : e.key === "PageUp" ? -view * 0.85
+        : 0;
+      if (by) {
+        e.preventDefault();
+        scrollEl.scrollBy({ top: by, behavior: isReduced() ? "auto" : "smooth" });
+      }
+      return;
+    }
     /* Up / down walk through the works (left / right belong to the player when there is one) */
     const sideways = !currentWork?.video && !currentWork?.vimeo && !currentWork?.youtube;
     if (e.key === "ArrowDown" || e.key === "PageDown" || (sideways && e.key === "ArrowRight")) {
@@ -1094,6 +1427,14 @@ function buildDetail() {
   });
 
   return detailEl;
+}
+
+/** Down to the work's further pieces, the first one settling near the top. */
+function scrollToMore() {
+  const { scrollEl, moreEl } = parts();
+  if (!scrollEl || !moreEl || moreEl.hidden) return;
+  const top = moreEl.offsetTop - window.innerHeight * 0.1;
+  scrollEl.scrollTo({ top: Math.max(0, top), behavior: isReduced() ? "auto" : "smooth" });
 }
 
 /**
@@ -1148,6 +1489,8 @@ function layoutMetrics(aspect = 16 / 9, footNeed = 0) {
     headReserve,
     footReserve,
     stageGap,
+    /* The work's further pieces take the full width a film may have */
+    moreWidth: maxMediaW,
     stage: { top: stageTop, left: stageLeft, width },
     media: {
       top: mediaTop,
@@ -1187,12 +1530,13 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   const p = parts(el);
   const { stage, media, poster, player, head, foot, backdrop, closeBtn, navEl } = p;
   const { above, below } = chromeOf(p);
+  const more = [p.moreEl, p.cueEl];
   const reduced = isReduced();
 
   killActive();
   switchTween?.kill();
   switchTween = null;
-  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below]);
+  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below, ...more]);
 
   navList = (Array.isArray(list) ? list : getCatalog()).filter(isOpenable).map(workFromProject);
   changeCb = typeof onChange === "function" ? onChange : null;
@@ -1212,7 +1556,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   gsap.set(poster, { autoAlpha: 1 });
   gsap.set(player, { autoAlpha: 1 });
   gsap.set(media, {
-    position: "fixed",
+    position: "absolute",
     ...mediaDest,
     autoAlpha: 0,
     x: 0,
@@ -1232,6 +1576,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   gsap.set(above, { autoAlpha: 0, y: -14 });
   gsap.set(below, { autoAlpha: 0, y: 12 });
   gsap.set(navEl, { autoAlpha: 0 });
+  gsap.set(more, { autoAlpha: 0 });
   gsap.set(backdrop, { autoAlpha: 0 });
   gsap.set(closeBtn, { autoAlpha: 0, scale: 0.88, rotation: 0 });
 
@@ -1247,7 +1592,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   if (reduced) {
     gsap.set(backdrop, { autoAlpha: 1 });
     gsap.set(media, { ...mediaDest, autoAlpha: 1 });
-    gsap.set([...above, ...below, closeBtn, navEl], { autoAlpha: 1, y: 0, scale: 1, rotation: 0 });
+    gsap.set([...above, ...below, closeBtn, navEl, ...more], { autoAlpha: 1, y: 0, scale: 1, rotation: 0 });
     tileTransition.hide();
     queuePlayerReveal(poster);
     return;
@@ -1293,6 +1638,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
       `chrome+=${DUR.chromeStagger * 3}`
     )
     .to(navEl, { autoAlpha: 1, duration: 0.55 }, `chrome+=${DUR.chromeStagger * 4}`)
+    .to(more, { autoAlpha: 1, duration: 0.6 }, `chrome+=${DUR.chromeStagger * 5}`)
     /* Landed: the real media box is already underneath when the flyer lets go */
     .addLabel("land", DUR.open)
     .set(media, { autoAlpha: 1 }, "land")
@@ -1316,16 +1662,18 @@ export function closeDetail() {
   const p = parts(el);
   const { stage, media, head, foot, poster, player, backdrop, closeBtn, navEl } = p;
   const { above, below } = chromeOf(p);
+  const more = [p.moreEl, p.cueEl];
   const reduced = isReduced();
 
   isClosing = true;
   stillsToken += 1;
   killActive();
-  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below]);
+  gsap.killTweensOf([el, stage, media, head, foot, poster, backdrop, closeBtn, player, navEl, ...above, ...below, ...more]);
   window.dispatchEvent(new CustomEvent("recreo:detail-close"));
 
   const finishClose = () => {
     destroyPlayer();
+    clearMore();
     tileTransition.hide();
     isOpen = false;
     isClosing = false;
@@ -1347,6 +1695,20 @@ export function closeDetail() {
     if (reduced) {
       showSourceTile(tile);
       finishClose();
+      return;
+    }
+
+    /* Scrolled down the work's page until the film is out of view: there is
+       nothing to fly back from, so the page fades and the grid is there. */
+    if (media.getBoundingClientRect().bottom < 80) {
+      for (const one of [...players]) one.pause();
+      showSourceTile(tile);
+      activeTween = gsap.to(el, {
+        autoAlpha: 0,
+        duration: 0.45,
+        ease: EASE.soft,
+        onComplete: finishClose,
+      });
       return;
     }
 
@@ -1372,6 +1734,7 @@ export function closeDetail() {
       .to(above, { autoAlpha: 0, y: -12, duration: 0.3, stagger: 0.04, ease: EASE.in }, "dismiss")
       .to(below, { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.03, ease: EASE.in }, "dismiss")
       .to(navEl, { autoAlpha: 0, duration: 0.2 }, "dismiss")
+      .to(more, { autoAlpha: 0, duration: 0.2 }, "dismiss")
       .to(closeBtn, { autoAlpha: 0, scale: 0.9, rotation: -8, duration: 0.26 }, "dismiss")
       .to(player, { autoAlpha: 0, duration: 0.2, ease: EASE.in }, "dismiss")
       .add(() => destroyPlayer(), 0.26)

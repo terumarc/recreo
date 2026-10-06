@@ -276,3 +276,268 @@ body.has-cursor .detail__step {
   .detail__hit {
   pointer-events: auto;
 }
+
+/* The big play mark of a paused film sits in the middle of the picture.
+   (The generic control size, declared later in style.css, used to shrink its
+   button to a corner square.) */
+.detail__player-chrome .detail__ctrl--center {
+  width: auto;
+  height: auto;
+}
+
+.detail__player-chrome .detail__ctrl--center:hover,
+.detail__player-chrome .detail__ctrl--center:focus-visible {
+  color: #000000;
+}
+
+.detail__player-chrome .detail__ctrl--center:active {
+  transform: none;
+}
+
+/* ==========================================================================
+   A work with more pieces — the detail as a page.
+   The main film opens as always; under it, the work's further videos and
+   photos follow one another and the page scrolls down through them
+   (detail.js: renderMore). A work without them never scrolls.
+   ========================================================================== */
+
+.detail__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  /* No bar: the page is the picture. The cue below says there is more. */
+  scrollbar-width: none;
+}
+
+.detail__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.detail--more .detail__scroll {
+  overflow-y: auto;
+}
+
+.detail__more {
+  position: relative;
+  z-index: 91;
+  max-width: calc(100vw - var(--gutter) * 2);
+  margin-inline: auto;
+  /* Room to scroll the last piece up to the middle of the view */
+  padding-bottom: 22vh;
+}
+
+.detail__more[hidden],
+.detail__cue[hidden] {
+  display: none;
+}
+
+/* One under another (phones, narrow windows)… */
+.detail__pieces {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 2.6vw, 1rem);
+}
+
+.detail__piece {
+  --piece-ar: 1.7778;
+  position: relative;
+  margin: 0;
+  /* As wide as the page allows, never taller than the view */
+  width: min(100%, calc(86vh * var(--piece-ar)));
+  margin-inline: auto;
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.9s var(--ease-expo-out);
+}
+
+.detail__piece.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.detail__piece-film {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--piece-ar);
+  overflow: hidden;
+  border-radius: 6px;
+  background: #101010;
+  container-type: inline-size;
+}
+
+.detail__piece-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--piece-ar);
+  object-fit: cover;
+  border-radius: 6px;
+  background: #101010;
+}
+
+.detail__piece-caption {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* …and, on wide screens, a mosaic: detail.js places every piece (left, top,
+   width, height) from detail-bento.js. Rows fill the width; nothing is cropped. */
+.detail__pieces--bento {
+  display: block;
+}
+
+.detail__pieces--bento > .detail__piece {
+  position: absolute;
+  margin: 0;
+}
+
+.detail__pieces--bento .detail__piece-film,
+.detail__pieces--bento .detail__piece-img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+/* In the mosaic a caption sits on its piece, not under it */
+.detail__pieces--bento .detail__piece-caption {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.7rem;
+  right: 0.7rem;
+  z-index: 5;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* A film in a narrow tile keeps play, sound and full screen; the clock goes */
+@container (max-width: 300px) {
+  .detail__time {
+    display: none;
+  }
+}
+
+/* ---- "More" cue: says the page goes on, and takes you there ---- */
+.detail__cue {
+  position: fixed;
+  left: 50%;
+  bottom: var(--chrome-edge);
+  z-index: 93;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  margin: 0;
+  /* On black, so it reads over the mosaic when its first row shows under it */
+  padding: 0.32em 0.55em 0.36em;
+  border: 0;
+  background: #000000;
+  font-family: var(--font-display);
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* (detail.js fades the cue itself; hover and "away" act on what is inside) */
+.detail__cue > span {
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.detail__cue-count {
+  font-family: var(--font-body);
+  font-size: 0.62em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail__cue-arrow {
+  display: inline-block;
+  animation: detail-cue-nudge 1.8s var(--ease-out) infinite;
+}
+
+@keyframes detail-cue-nudge {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(0.28em);
+  }
+}
+
+.detail__cue:hover > span {
+  opacity: 0.55;
+}
+
+.detail__cue:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+/* On the way down: the cue steps aside (it stays hidden, not just see-through) */
+.detail__cue.is-away {
+  pointer-events: none;
+}
+
+.detail__cue.is-away > span {
+  opacity: 0;
+}
+
+body.has-cursor .detail__cue {
+  cursor: none;
+}
+
+@media (max-width: 799px) {
+  .detail__piece-film,
+  .detail__piece-img {
+    border-radius: 4px;
+  }
+
+  /* Above the Prev / Next dock */
+  .detail__cue {
+    bottom: calc(var(--chrome-edge) + 2.4rem);
+    font-size: clamp(0.95rem, 4.2vw, 1.2rem);
+  }
+
+  .detail__more {
+    padding-bottom: 30vh;
+  }
+
+  /* The dock stays readable while pieces pass under it */
+  .detail--more .detail__nav::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 5.5rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail__piece {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .detail__cue-arrow {
+    animation: none;
+  }
+}
