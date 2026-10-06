@@ -5,10 +5,46 @@
    positioned by detail.js; the foot is measured, so it may grow.
    ========================================================================== */
 
-/* The head keeps the height detail.js reserves for it, title sitting on the film */
+/* The head keeps the height detail.js reserves for it (measured from what the
+   title needs), title sitting on the film */
 .detail__head {
   align-items: flex-end;
   align-items: last baseline;
+}
+
+/* The stage is as wide as the film. Under an upright film it is narrow, so
+   the title scales to it and sits over its credit line instead of beside it —
+   it used to wrap and run into the picture. */
+.detail__stage {
+  container-type: inline-size;
+}
+
+.detail__title {
+  font-size: min(clamp(1.75rem, 4vw, 3.25rem), max(1.3rem, 13.5cqi));
+  overflow-wrap: break-word;
+}
+
+@container (max-width: 560px) {
+  .detail .detail__head {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.35rem;
+  }
+
+  .detail .detail__meta {
+    text-align: left;
+    max-width: none;
+  }
+}
+
+/* More text than the view holds: the page scrolls to it */
+.detail--tall .detail__scroll {
+  overflow-y: auto;
+}
+
+.detail--tall .detail__stage {
+  padding-bottom: 2.5rem;
 }
 
 .detail__foot {

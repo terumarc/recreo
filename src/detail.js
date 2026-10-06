@@ -45,6 +45,8 @@ let seenObserver = null;
 let bentoItems = [];
 let bentoFrame = 0;
 let bentoWatch = null;
+/** Width (px) the title and text of a work always have, however narrow its film. */
+const TEXT_MIN_W = 520;
 /** From this width up the further pieces form a mosaic; under it they stack. */
 const BENTO_MIN_W = 800;
 
@@ -1075,9 +1077,15 @@ function renderMore(work) {
  */
 function layoutFor(work) {
   const { stage, head, foot } = parts();
+  const { spacer } = parts();
   const place = (m) => {
     /* The stage's own flow must match the numbers the media box is placed with */
     head.style.minHeight = `${m.headReserve}px`;
+    if (spacer) {
+      /* The film's height exactly (the stage may be wider than the film) */
+      spacer.style.aspectRatio = "auto";
+      spacer.style.height = `${m.media.height}px`;
+    }
     gsap.set(stage, {
       position: "absolute",
       top: m.stage.top,
@@ -1088,13 +1096,34 @@ function layoutFor(work) {
     });
   };
 
+  /* What the title block really needs, without the room reserved for it */
+  const headNeeds = () => {
+    head.style.minHeight = "0px";
+    return Math.ceil(head.offsetHeight);
+  };
+
+  /* Title and text are measured, never assumed: a long title on a narrow
+     (upright) film wraps, a description takes lines. The film gives up the
+     room they need — which can narrow the stage and wrap them further, so it
+     is done until it settles. Reserves only grow, so it always does. */
   let metrics = layoutMetrics(work.aspect);
   place(metrics);
-  const need = Math.ceil(foot.offsetHeight);
-  if (need > metrics.footReserve + 1) {
-    metrics = layoutMetrics(work.aspect, need);
+  for (let pass = 0; pass < 5; pass += 1) {
+    const headNeed = Math.max(headNeeds(), metrics.headReserve);
+    head.style.minHeight = `${metrics.headReserve}px`;
+    const footNeed = Math.max(Math.ceil(foot.offsetHeight), metrics.footReserve);
+    if (headNeed <= metrics.headReserve + 1 && footNeed <= metrics.footReserve + 1) break;
+    const next = layoutMetrics(work.aspect, footNeed, headNeed);
+    if (next.headReserve === metrics.headReserve && next.footReserve === metrics.footReserve) break;
+    metrics = next;
     place(metrics);
   }
+
+  /* Still more text than the view holds (a long list of credits): the page
+     scrolls down to it rather than cutting it off */
+  const el = detailEl;
+  const bottom = metrics.stage.top + stage.offsetHeight;
+  el?.classList.toggle("detail--tall", bottom > window.innerHeight - 6);
 
   /* The work's further pieces start under the stage, a breath below it */
   const { moreEl } = parts();
@@ -1103,8 +1132,8 @@ function layoutFor(work) {
     const breath = gsap.utils.clamp(36, 90, window.innerHeight * 0.08);
     moreEl.style.marginTop = `${Math.round(under + breath)}px`;
     /* Its edges line up with the film's when the film is about as wide */
-    const wide = metrics.stage.width >= metrics.moreWidth * 0.8;
-    moreEl.style.width = `${Math.round(wide ? metrics.stage.width : metrics.moreWidth)}px`;
+    const wide = metrics.media.width >= metrics.moreWidth * 0.8;
+    moreEl.style.width = `${Math.round(wide ? metrics.media.width : metrics.moreWidth)}px`;
     layoutPieces();
   }
   return metrics;
@@ -1440,12 +1469,18 @@ function scrollToMore() {
 /**
  * @param {number} [aspect]
  * @param {number} [footNeed] height the foot's content needs (px), when measured
+ * @param {number} [headNeed] height the title block needs (px), when measured
  */
-function layoutMetrics(aspect = 16 / 9, footNeed = 0) {
+function layoutMetrics(aspect = 16 / 9, footNeed = 0, headNeed = 0) {
   const gutter =
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 32;
   const isMobile = window.innerWidth < 800;
-  const headReserve = isMobile ? 68 : 52;
+  const headBase = isMobile ? 68 : 52;
+  /* Room the title block may take from the film, at most */
+  const headReserve = Math.min(
+    Math.max(headBase, headNeed),
+    Math.max(headBase, window.innerHeight * 0.3)
+  );
   const footBase = isMobile ? 96 : 68;
   /* Room the foot may take from the film, at most */
   const footReserve = Math.min(
@@ -1481,8 +1516,25 @@ function layoutMetrics(aspect = 16 / 9, footNeed = 0) {
 
   const totalStageH = headReserve + stageGap + height + stageGap + footReserve;
   const stageTop = (window.innerHeight - dockReserve - totalStageH) / 2;
-  const stageLeft = (window.innerWidth - width) / 2;
+  const mediaLeft = (window.innerWidth - width) / 2;
   const mediaTop = stageTop + headReserve + stageGap;
+
+  /* Title and text need room of their own: an upright film is narrow, and
+     text held to its width wraps into a tall column (which then takes the
+     film's height). So the stage is never narrower than a readable measure.
+     Wide screens: it starts at the film's left edge and runs on to its right,
+     short of the Next label. Small ones: it takes the width a film may have,
+     the film centred in it. */
+  let stageWidth = width;
+  let stageLeft = mediaLeft;
+  if (isMobile) {
+    stageWidth = Math.max(width, maxMediaW);
+    stageLeft = (window.innerWidth - stageWidth) / 2;
+  } else {
+    const nextClear = Math.max(104, window.innerWidth * 0.085);
+    const reach = window.innerWidth - gutter - nextClear - mediaLeft;
+    stageWidth = Math.max(width, Math.min(TEXT_MIN_W, reach));
+  }
 
   return {
     aspect: ratio,
@@ -1491,10 +1543,10 @@ function layoutMetrics(aspect = 16 / 9, footNeed = 0) {
     stageGap,
     /* The work's further pieces take the full width a film may have */
     moreWidth: maxMediaW,
-    stage: { top: stageTop, left: stageLeft, width },
+    stage: { top: stageTop, left: stageLeft, width: stageWidth },
     media: {
       top: mediaTop,
-      left: stageLeft,
+      left: mediaLeft,
       width,
       height,
       borderRadius: isMobile ? "4px" : "6px",
