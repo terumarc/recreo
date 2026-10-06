@@ -829,6 +829,8 @@ select.cms-input {
    its name large on the left, a quiet line on the right. ---------- */
 
 .cms-section {
+  /* A readable measure, however wide the screen */
+  max-width: 88rem;
   padding: 2.25rem 0 1.25rem;
   border-bottom: 1px solid var(--line);
   /* Stops under the head that stays on screen (its height is measured) */
@@ -873,6 +875,8 @@ select.cms-input {
 
 .cms-media__preview {
   aspect-ratio: 16 / 9;
+  /* On a large screen the two previews must not push the rest out of sight */
+  max-height: 42vh;
   margin: 0 0 0.85rem;
   display: grid;
   place-items: center;
