@@ -1,5 +1,6 @@
 import { vimeoRef } from "../../src/data/vimeo.js";
 import { splitEmbed, youtubeId } from "../../src/data/youtube.js";
+import { MAX_PIECES, normalizePieces } from "../../src/data/pieces.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -103,6 +104,16 @@ export function parseWorkBody(input, { requireId = false } = {}) {
     if (String(raw.embed).trim() && !vimeo && !youtube) errors.push("embed");
   }
 
+  /* More videos and photos shown under the main film (src/data/pieces.js).
+     One that cannot be shown (a link that is neither Vimeo nor YouTube, an
+     empty row) is an error rather than silently dropped. */
+  let pieces;
+  if (Array.isArray(raw.pieces)) {
+    pieces = normalizePieces(raw.pieces);
+    if (pieces.length !== Math.min(raw.pieces.length, MAX_PIECES)) errors.push("pieces");
+    if (!pieces.length) pieces = undefined;
+  }
+
   const work = {
     id,
     name,
@@ -116,6 +127,7 @@ export function parseWorkBody(input, { requireId = false } = {}) {
        `video` file takes precedence over both; YouTube over Vimeo. */
     vimeo: vimeo || undefined,
     youtube: youtube || undefined,
+    pieces,
     /* Light clip for the grid (see src/data/preview.js) */
     preview: raw.preview ? String(raw.preview).trim() : undefined,
     source,
