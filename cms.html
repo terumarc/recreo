@@ -279,8 +279,59 @@
                     </span>
                   </div>
 
+                  <div class="cms-media" data-pieces>
+                    <p class="cms-label">More videos and photos</p>
+                    <span class="cms-help">
+                      Shown under the main film in the work's page, in this order — the page
+                      scrolls down through them. On computers they form a mosaic (nothing is cropped); on
+                      phones they sit one under another.
+                    </span>
+                    <ol class="cms-pieces" data-pieces-list></ol>
+                    <div class="cms-media__actions">
+                      <label class="cms-upload">
+                        <input type="file" accept="image/*" multiple data-piece-upload="photo" hidden />
+                        <span class="cms-btn">Add photos / GIFs</span>
+                      </label>
+                      <label class="cms-upload">
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,.mp4,.webm"
+                          data-piece-upload="video"
+                          hidden
+                        />
+                        <span class="cms-btn">Add video file</span>
+                      </label>
+                    </div>
+                    <div class="cms-pieces__link">
+                      <input
+                        class="cms-input"
+                        data-piece-link
+                        placeholder="Or paste a Vimeo / YouTube link"
+                        inputmode="url"
+                        autocomplete="off"
+                        aria-label="Vimeo or YouTube link of another video"
+                      />
+                      <button type="button" class="cms-btn" data-action="piece-link">Add link</button>
+                    </div>
+                    <div class="cms-progress" data-piece-progress hidden>
+                      <div class="cms-progress__track">
+                        <div class="cms-progress__fill" data-piece-fill></div>
+                      </div>
+                      <div class="cms-progress__row">
+                        <span class="cms-progress__label" data-piece-label>Uploading…</span>
+                        <button type="button" class="cms-btn" data-action="cancel-piece-upload">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                    <span class="cms-help">
+                      For videos, a Vimeo or YouTube link is best: files take the server's disk
+                      space. Big photos are made lighter as they upload.
+                    </span>
+                  </div>
+
                   <label class="cms-field">
-                    <span class="cms-label">Extra images (comma-separated URLs)</span>
+                    <span class="cms-label">Grid tile slideshow (comma-separated image URLs)</span>
                     <textarea
                       class="cms-input cms-textarea"
                       name="images"
