@@ -1,13 +1,12 @@
 import gsap from "gsap";
-import { openAbout, closeAbout, isAboutOpen } from "./about.js";
-import { ABOUT_ENABLED } from "./site-config.js";
-import { openWorks, closeWorks, isWorksOpen } from "./works.js";
-import { openTeam, closeTeam, isTeamOpen } from "./team.js";
-import { openContact, closeContact } from "./contact.js";
 import { bindCursorTargets } from "./cursor.js";
+import { goTo, currentScreen } from "./go.js";
 
 /**
- * Top-center (Menu) disclosure — expands downward to Works · About · Team · Contact.
+ * Top-center (Menu) disclosure — expands downward to Works · Studio · Contact.
+ * Also wires every link that opens a screen from elsewhere on the page:
+ * [data-contact-open] → Contact, [data-services-open] → Studio · Services,
+ * [data-works-open] → Works (the skip link).
  */
 export function initNav() {
   const nav = document.querySelector("#site-nav");
@@ -30,11 +29,8 @@ export function initNav() {
     });
   };
 
-  setActive("works");
+  setActive(null);
 
-  if (!ABOUT_ENABLED) {
-    nav.querySelector('[data-nav="about"]')?.setAttribute("hidden", "");
-  }
 
   const killTween = () => {
     if (tween) {
@@ -92,7 +88,6 @@ export function initNav() {
     killTween();
 
     document.dispatchEvent(new CustomEvent("recreo:menu-open"));
-    closeContact();
 
     gsap.set(panel, { height: "auto", overflow: "hidden" });
     const full = panel.offsetHeight;
@@ -141,60 +136,33 @@ export function initNav() {
   links.forEach((link) => {
     link.addEventListener("click", (e) => {
       const name = link.dataset.nav;
-
-      if (name === "about") {
-        e.preventDefault();
-        closeMenu();
-        if (isWorksOpen()) closeWorks();
-        if (isTeamOpen()) closeTeam();
-        openAbout();
-        setActive("about");
-        return;
-      }
-
-      if (name === "works") {
-        e.preventDefault();
-        closeMenu();
-        if (isAboutOpen()) closeAbout();
-        /* Team → Works hands over without going through home (see screens.js) */
-        const swap = isTeamOpen();
-        if (swap) closeTeam({ swap });
-        closeContact();
-        openWorks({ swap });
-        setActive("works");
-        return;
-      }
-
-      if (name === "team") {
-        e.preventDefault();
-        closeMenu();
-        if (isAboutOpen()) closeAbout();
-        const swap = isWorksOpen();
-        if (swap) closeWorks({ swap });
-        closeContact();
-        openTeam({ swap });
-        setActive("team");
-        return;
-      }
-
-      if (name === "contact") {
-        e.preventDefault();
-        closeMenu();
-        if (isAboutOpen()) closeAbout();
-        if (isWorksOpen()) closeWorks();
-        if (isTeamOpen()) closeTeam();
-        setActive("contact");
-        openContact();
-        return;
-      }
-
+      e.preventDefault();
       closeMenu();
+
+      /* The Studio link always lands on the people first */
+      goTo(name, name === "team" ? { tab: "team" } : {});
+      setActive(name);
     });
+  });
+
+  /* Links that open a screen from anywhere (home corner, Studio, stamps…) */
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const contact = e.target.closest("[data-contact-open]");
+    const services = e.target.closest("[data-services-open]");
+    const works = e.target.closest("[data-works-open]");
+    if (!contact && !services && !works) return;
+    e.preventDefault();
+    closeMenu();
+    if (contact) goTo("contact");
+    else if (works) goTo("works");
+    else goTo("team", { tab: "services" });
   });
 
   document.addEventListener("pointerdown", (e) => {
     if (!open) return;
-    if (nav.contains(e.target)) return;
+    /* The veil behind the links is the nav itself (::before): a press on it closes */
+    if (nav.contains(e.target) && e.target !== nav) return;
     closeMenu();
   });
 
@@ -205,40 +173,26 @@ export function initNav() {
     }
   });
 
-  document.addEventListener("recreo:contact-open", () => {
-    if (open) closeMenu();
-  });
-
-  document.querySelectorAll("[data-about-close]").forEach((el) => {
-    el.addEventListener("click", () => setActive("works"));
-  });
-
-  document.querySelectorAll("[data-works-close]").forEach((el) => {
-    el.addEventListener("click", () => setActive("works"));
-  });
-
-  /* Screens opened without the menu (a direct link, Back / Forward) */
-  window.addEventListener("recreo:works-open", () => setActive("works"));
-  window.addEventListener("recreo:team-open", () => setActive("team"));
-
-  window.addEventListener("recreo:about-close", () => {
-    if (!isTeamOpen()) setActive("works");
-  });
-  window.addEventListener("recreo:works-close", () => {
-    if (!isTeamOpen()) setActive("works");
-  });
-  window.addEventListener("recreo:team-close", () => {
-    /* Team closing because another overlay took over keeps that one active */
-    if (!isAboutOpen() && !isWorksOpen()) setActive("works");
-  });
+  /* The active link follows whatever screen is up, however it was opened */
+  const follow = () => {
+    const now = currentScreen();
+    if (now !== "home") setActive(now);
+    else setActive(null);
+  };
+  [
+    "recreo:works-open",
+    "recreo:works-close",
+    "recreo:team-open",
+    "recreo:team-close",
+    "recreo:contact-open",
+    "recreo:contact-close",
+  ].forEach((type) => window.addEventListener(type, follow));
 
   /* Brand returns to patio (closes overlays) */
   document.querySelector(".corners__brand")?.addEventListener("click", (e) => {
-    if (!isAboutOpen() && !isWorksOpen() && !isTeamOpen()) return;
+    if (currentScreen() === "home") return;
     e.preventDefault();
-    if (isAboutOpen()) closeAbout();
-    if (isWorksOpen()) closeWorks();
-    if (isTeamOpen()) closeTeam();
-    setActive("works");
+    goTo("home");
+    setActive(null);
   });
 }

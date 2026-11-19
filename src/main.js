@@ -4,7 +4,6 @@ import { initCursor } from "./cursor.js";
 import { buildPatio, initPatio } from "./patio.js";
 import { initNav } from "./nav.js";
 import { initContact } from "./contact.js";
-import { initAbout } from "./about.js";
 import { initWorks } from "./works.js";
 import { initTeam } from "./team.js";
 import { initMotto } from "./motto.js";
@@ -178,12 +177,9 @@ async function boot() {
   initCursor();
   initNav();
   initContact();
-  initAbout();
   initWorks();
   initTeam();
   initRouter();
-
-  /* (The corner brand is the metallic logo image; the 3D mark in logo3d.js is no longer used.) */
 
   const mm = gsap.matchMedia();
   mm.add(

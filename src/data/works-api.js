@@ -1,3 +1,4 @@
+import { translateWork } from "./catalog-words.js";
 import {
   PROJECTS as SEED_PROJECTS,
   getProjects as getSeedProjects,
@@ -63,6 +64,8 @@ export async function hydrateWorksFromApi({
       const data = await res.json();
       const works = Array.isArray(data.works) ? data.works : null;
       if (!works?.length) throw new Error("Empty works payload");
+      /* Works written in Spanish in /cms read in English on the site */
+      works.forEach((work) => translateWork(work));
       liveCatalog = works;
       hydratedFromApi = true;
       return liveCatalog;

@@ -205,7 +205,7 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
   }
 
   function captionHTML(project) {
-    const name = formatName(project.name) || "Trabajo Recreo";
+    const name = formatName(project.name) || "A Recreo work";
     const meta = project.meta ? `(${project.meta})` : "";
     return `${escapeHtml(name)} <span class="works__caption-meta">${escapeHtml(meta)}</span>`;
   }
@@ -500,15 +500,16 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
   /* ---------- Cards ---------- */
 
   function cardHTML(project) {
-    const name = formatName(project.name) || "Trabajo Recreo";
+    const name = formatName(project.name) || "A Recreo work";
     return `
-      <button type="button" class="works-card__hit" data-cursor="Ver" tabindex="-1" aria-label="Ver ${escapeHtml(name)}">
+      <button type="button" class="works-card__hit" data-cursor="Watch" tabindex="-1" aria-label="Watch ${escapeHtml(name)}">
         <span class="works-card__frame">
+          <span class="works-card__name" aria-hidden="true">${escapeHtml(name)}</span>
           <img
             class="works-card__img"
             src="${COVER_PLACEHOLDER}"
             data-src="${escapeHtml(project.img || COVER_PLACEHOLDER)}"
-            alt="Fotograma de ${escapeHtml(name)}"
+            alt="Still from ${escapeHtml(name)}"
             decoding="async"
             draggable="false"
           />

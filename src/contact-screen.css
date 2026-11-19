@@ -1,0 +1,537 @@
+/* ==========================================================================
+   Contact — its own screen
+   Same overlay grammar as Works and Studio: name top-left, Close top-right,
+   a note at each bottom corner. In between, the statement on the left and the
+   form on the right (stacked on a phone, where the screen scrolls).
+   Tokens (--font-display, --chrome-edge, --topbar-ui, eases) come from style.css.
+   ========================================================================== */
+
+.contact-screen {
+  --contact-red: #ff2d2d;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  color: #ffffff;
+  font-family: var(--font-body);
+  background: #000000;
+  overflow: hidden;
+}
+
+.contact-screen:not([hidden]) {
+  pointer-events: auto;
+}
+
+/* ---- Corner chrome ---- */
+.contact-screen__bar,
+.contact-screen__dock {
+  position: absolute;
+  left: var(--chrome-edge);
+  right: var(--chrome-edge);
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.contact-screen__bar {
+  top: var(--chrome-edge);
+  align-items: center;
+  font-family: var(--font-display);
+}
+
+/* The page scrolls under the chrome on short screens: black fades in behind it */
+.contact-screen__bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--chrome-edge)) -1.75rem;
+  background: linear-gradient(#000000 60%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.contact-screen__dock {
+  bottom: var(--chrome-edge);
+  align-items: flex-end;
+}
+
+.contact-screen__bar > *,
+.contact-screen__dock > * {
+  pointer-events: auto;
+}
+
+.contact-screen__name {
+  margin: 0;
+  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.contact-screen__close {
+  margin: 0;
+  padding: 0;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.contact-screen__close:hover {
+  opacity: 0.55;
+}
+
+.contact-screen__close:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+.contact-screen__note {
+  margin: 0;
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Body: the lockup dead centre, the direct lines in the bottom corners ---- */
+.contact-screen__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.contact-screen__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.contact-screen__scroll:focus {
+  outline: none;
+}
+
+.contact-screen__stage {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: clamp(5.5rem, 13vh, 7.5rem) var(--chrome-edge) clamp(5rem, 12vh, 6.5rem);
+}
+
+/* SAY [ postcard ] HELLO — words a size down from Team so the card can be wide */
+.contact-lockup {
+  --lockup-font: min(6.8vw, 22vh);
+}
+
+.contact-screen__dock {
+  position: absolute;
+  left: var(--chrome-edge);
+  right: var(--chrome-edge);
+  bottom: var(--chrome-edge);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.contact-screen__direct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.contact-screen__direct-label {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 400;
+}
+
+.contact-screen__direct a {
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-expo-out);
+}
+
+.contact-screen__direct a:hover,
+.contact-screen__direct a:focus-visible {
+  background-size: 100% 1px;
+  outline: none;
+}
+
+/* ==========================================================================
+   The postcard — the form. Same paper and ink as the back of the Team stamps.
+   ========================================================================== */
+.postcard {
+  --paper: #ececea;
+  --ink: #0b0b0b;
+  --ink-soft: rgba(11, 11, 11, 0.55);
+  --rule: rgba(11, 11, 11, 0.22);
+  --line-h: 2.05rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  width: min(48vw, 48rem, (100vh - 13rem) * 1.6);
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* A little tooth to the card, like the grain on the stamps */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  font-family: var(--font-body);
+  text-align: left;
+}
+
+.postcard__message,
+.postcard__address {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.1rem, 2vw, 1.75rem);
+}
+
+.postcard__message {
+  border-right: 1px solid var(--rule);
+}
+
+.postcard__dear {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin-bottom: 0.4rem;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.postcard__message:focus-within .postcard__dear {
+  color: #ff2d2d;
+}
+
+/* Ruled lines, scrolling with what is written */
+.postcard__text {
+  flex: 1;
+  width: 100%;
+  min-height: calc(var(--line-h) * 6);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  color: var(--ink);
+  caret-color: #ff2d2d;
+  font: 500 clamp(1rem, 1.2vw, 1.12rem) / var(--line-h) var(--font-body);
+  letter-spacing: -0.015em;
+  background: linear-gradient(transparent calc(var(--line-h) - 1px), var(--rule) 0) 0 0 /
+    100% var(--line-h) local;
+  outline: none;
+  appearance: none;
+}
+
+.postcard__text::placeholder,
+.postcard__input::placeholder {
+  color: rgba(11, 11, 11, 0.36);
+}
+
+/* ---- Address side ---- */
+.postcard__address {
+  gap: 0.95rem;
+  padding-top: calc(clamp(1.1rem, 2vw, 1.75rem) + 4.6rem);
+}
+
+/* Stamp: a perforated paper edge around the brand red, the Recreo mark on it */
+.postcard__stamp {
+  position: absolute;
+  top: clamp(0.9rem, 1.6vw, 1.3rem);
+  right: clamp(0.9rem, 1.6vw, 1.3rem);
+  width: 3.4rem;
+  height: 4.1rem;
+  padding: 0.3rem;
+  box-sizing: border-box;
+  background: radial-gradient(circle, transparent 0.15rem, #fbfbf9 0.16rem) -0.2rem -0.2rem /
+    0.4rem 0.4rem;
+  rotate: 3deg;
+}
+
+.postcard__stamp-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ff2d2d;
+  position: relative;
+}
+
+.postcard__stamp-mark::after {
+  content: "";
+  position: absolute;
+  inset: 22% 16%;
+  background: #ececea;
+  -webkit-mask: url("/favicon-mark.png") center / contain no-repeat;
+  mask: url("/favicon-mark.png") center / contain no-repeat;
+}
+
+/* Postmark: only once the card has gone */
+.postcard__postmark {
+  position: absolute;
+  top: clamp(0.6rem, 1.2vw, 1rem);
+  right: clamp(3.4rem, 5.5vw, 4.4rem);
+  display: grid;
+  place-content: center;
+  width: 5.2rem;
+  height: 5.2rem;
+  margin: 0;
+  border: 1.5px solid rgba(11, 11, 11, 0.62);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.22rem var(--paper), inset 0 0 0 0.32rem rgba(11, 11, 11, 0.62);
+  color: rgba(11, 11, 11, 0.7);
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  rotate: -12deg;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.postcard.is-sent .postcard__postmark {
+  visibility: visible;
+  opacity: 1;
+}
+
+.postcard__line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.postcard__label {
+  font-size: 0.75rem;
+  letter-spacing: -0.005em;
+  color: var(--ink-soft);
+}
+
+.postcard__input {
+  width: 100%;
+  margin: 0;
+  padding: 0.2rem 0 0.4rem;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: #ff2d2d;
+  font: 500 clamp(1rem, 1.2vw, 1.12rem) / 1.3 var(--font-body);
+  letter-spacing: -0.015em;
+  outline: none;
+  appearance: none;
+  transition: border-color 0.35s var(--ease-expo-out);
+}
+
+.postcard__input:hover {
+  border-bottom-color: rgba(11, 11, 11, 0.45);
+}
+
+.postcard__input:focus {
+  border-bottom-color: var(--ink);
+}
+
+.postcard__to {
+  display: flex;
+  flex-direction: column;
+  margin: 0.35rem 0 0;
+}
+
+.postcard__to-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.7vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.postcard__to-city {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.postcard__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+}
+
+.postcard__status {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.postcard__status[data-state="error"] {
+  color: #d41f1f;
+}
+
+.postcard__send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: var(--ink);
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.postcard__arrow {
+  display: inline-block;
+  transition: transform 0.5s var(--ease-expo-out);
+}
+
+.postcard__send:hover,
+.postcard__send:focus-visible {
+  color: #ff2d2d;
+  outline: none;
+}
+
+.postcard__send:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+
+.postcard__send:hover .postcard__arrow,
+.postcard__send:focus-visible .postcard__arrow {
+  transform: translateX(0.18em);
+}
+
+.postcard__send:active {
+  transform: translateY(1px);
+}
+
+.postcard__send[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---- Home chrome steps aside while Contact is up; (Menu) stays usable ---- */
+body.contact-open .corners__brand,
+body.contact-open .contact,
+body.contact-open .corners__services,
+body.contact-open .corners__statement,
+body.contact-open .corners__mark,
+body.contact-open .corners__tagline,
+body.contact-open .motto-verb-layer {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease-expo-out),
+    visibility 0.45s var(--ease-expo-out);
+}
+
+body.contact-open .nav {
+  z-index: 120;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+body.contact-open .patio {
+  pointer-events: none;
+}
+
+/* ---- Narrow: SAY HELLO on one line, the postcard under it; the screen scrolls ---- */
+@media (max-width: 960px) {
+  .contact-screen__stage {
+    place-items: start center;
+    padding-bottom: 2rem;
+  }
+
+  .contact-lockup {
+    --lockup-font: min(17vw, 7.5rem);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: calc(var(--lockup-font) * 0.24);
+    row-gap: clamp(1.25rem, 4vw, 2rem);
+  }
+
+  .contact-lockup .lockup__word {
+    font-size: var(--lockup-font);
+  }
+
+  .contact-lockup .postcard {
+    order: 3;
+    width: min(100%, 40rem);
+  }
+
+  .contact-screen__dock {
+    position: static;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0 var(--chrome-edge) var(--chrome-edge);
+  }
+
+  .contact-screen__direct {
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-screen__name {
+    font-size: clamp(1.55rem, 7.5vw, 2.1rem);
+  }
+
+  .contact-screen__close {
+    font-size: clamp(1.05rem, 5.5vw, 1.45rem);
+  }
+
+  .postcard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .postcard__message {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    padding-top: 5.4rem;
+  }
+
+  .postcard__text {
+    min-height: calc(var(--line-h) * 5);
+  }
+
+  /* The stamp moves to the top of the card, over the message */
+  .postcard__address {
+    position: static;
+    padding-top: clamp(1.1rem, 2vw, 1.75rem);
+  }
+}

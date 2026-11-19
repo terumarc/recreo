@@ -13,13 +13,13 @@ import { slugify } from "../../src/data/slug.js";
  * about it and its cover. People are never sent here; they get the real site.
  *
  *   GET /share/work/<slug>     a work  (slug = its id, as in the site's address)
- *   GET /share/page/<name>     home · works · team
+ *   GET /share/page/<name>     home · works · studio · services · contact (team = studio)
  */
 
 const BRAND = "RECREO®";
-const SITE_TITLE = `${BRAND} — Hacemos vídeo que se siente`;
+const SITE_TITLE = `${BRAND} — Video you can feel`;
 const SITE_DESCRIPTION =
-  "Recreo — estudio creativo de vídeo. Dirección, producción y postproducción de historias que se sienten antes de entenderse.";
+  "Recreo is a creative video studio in Barcelona & Madrid. Direction, production and post-production for stories you feel before you understand them.";
 /** Shown when a page has no picture of its own (public/og.jpg). */
 const DEFAULT_IMAGE = "/og.jpg";
 
@@ -28,14 +28,27 @@ const PAGES = {
   works: {
     path: "/works",
     title: `Works — ${BRAND}`,
-    description: "Todos los trabajos de Recreo: campañas, piezas de marca, fashion films y reels.",
+    description: "Every Recreo work: campaigns, brand pieces, fashion films and reels.",
   },
-  team: {
-    path: "/team",
-    title: `Team — ${BRAND}`,
-    description: "Quién hace Recreo.",
+  studio: {
+    path: "/studio",
+    title: `Studio — ${BRAND}`,
+    description: "Who makes Recreo, and what we do.",
+  },
+  services: {
+    path: "/studio/services",
+    title: `Services — ${BRAND}`,
+    description:
+      "Video production, full campaigns, brand identity and AI content.",
+  },
+  contact: {
+    path: "/contact",
+    title: `Contact — ${BRAND}`,
+    description: "Tell us about your project. Barcelona & Madrid.",
   },
 };
+/* Old address */
+PAGES.team = PAGES.studio;
 
 function escapeHtml(value) {
   return String(value ?? "")

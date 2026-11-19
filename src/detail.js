@@ -205,7 +205,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   frame.classList.toggle("detail__player-frame--youtube", Boolean(source.youtube));
   frame.classList.toggle("detail__player-frame--native", nativeControls);
   frame.setAttribute("role", "region");
-  frame.setAttribute("aria-label", `Reproductor: ${title || "Recreo"}`);
+  frame.setAttribute("aria-label", `Player: ${title || "Recreo"}`);
   frame.tabIndex = 0;
 
   /* `video` is what the controls below talk to: the <video> itself, or the
@@ -245,8 +245,8 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   const chrome = document.createElement("div");
   chrome.className = "detail__player-chrome";
   chrome.innerHTML = `
-    <button type="button" class="detail__hit" aria-label="Reproducir o pausar" tabindex="-1"></button>
-    <button type="button" class="detail__ctrl detail__ctrl--center" aria-label="Reproducir" data-cursor="Play">
+    <button type="button" class="detail__hit" aria-label="Play or pause" tabindex="-1"></button>
+    <button type="button" class="detail__ctrl detail__ctrl--center" aria-label="Play" data-cursor="Play">
       <span class="detail__ctrl-mark" aria-hidden="true">
         <svg class="detail__ctrl-icon detail__ctrl-icon--play-lg" viewBox="0 0 24 24"><path d="M8.2 5.4v13.2L18.8 12z" fill="currentColor"/></svg>
       </span>
@@ -258,10 +258,10 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
             <div class="detail__progress-buffer"></div>
             <div class="detail__progress-fill"></div>
           </div>
-          <input type="range" class="detail__progress-input" min="0" max="1" step="0.001" value="0" aria-label="Progreso del vídeo" />
+          <input type="range" class="detail__progress-input" min="0" max="1" step="0.001" value="0" aria-label="Video progress" />
         </div>
         <div class="detail__player-controls">
-          <button type="button" class="detail__ctrl detail__ctrl--play" aria-label="Reproducir" data-cursor="Play">
+          <button type="button" class="detail__ctrl detail__ctrl--play" aria-label="Play" data-cursor="Play">
             <svg class="detail__ctrl-icon detail__ctrl-icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
             <svg class="detail__ctrl-icon detail__ctrl-icon--pause" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="6.5" y="5" width="3" height="14" fill="currentColor"/><rect x="14.5" y="5" width="3" height="14" fill="currentColor"/></svg>
           </button>
@@ -269,11 +269,11 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
             <span class="detail__time-current">0:00</span><span class="detail__time-sep">—</span><span class="detail__time-duration">0:00</span>
           </span>
           <div class="detail__player-actions">
-            <button type="button" class="detail__ctrl detail__ctrl--mute" aria-label="Silenciar" data-cursor="Mute">
+            <button type="button" class="detail__ctrl detail__ctrl--mute" aria-label="Mute" data-cursor="Mute">
               <svg class="detail__ctrl-icon detail__ctrl-icon--vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3.6L12 19.2V4.8L7.6 9H4zm9.2 3c0-1.5-.8-2.8-2-3.5v7c1.2-.7 2-2 2-3.5z" fill="currentColor"/><path d="M13.2 4.5v1.6c2.7.9 4.6 3.4 4.6 6.4s-1.9 5.5-4.6 6.4v1.6c3.6-1 6.2-4.3 6.2-8s-2.6-7-6.2-8z" fill="currentColor"/></svg>
               <svg class="detail__ctrl-icon detail__ctrl-icon--muted" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3.4 3.4l17.2 17.2-.9.9-2.9-2.9L12 19.2v-4.6L8.2 11H4V9h3.6L12 4.8v3.4L2.5 2.5z" fill="currentColor"/><path d="M15.4 9.1l1.2-1.2c1.3 1.1 2.2 2.8 2.2 4.6 0 .7-.1 1.3-.3 1.9l-1.3-1.3c.1-.2.2-.4.2-.6 0-1.5-.8-2.8-2-3.4z" fill="currentColor"/></svg>
             </button>
-            <button type="button" class="detail__ctrl detail__ctrl--fs" aria-label="Pantalla completa" data-cursor="Full">
+            <button type="button" class="detail__ctrl detail__ctrl--fs" aria-label="Fullscreen" data-cursor="Full">
               <svg class="detail__ctrl-icon detail__ctrl-icon--fs" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v1.6H5.6V9H4zm10 0V5.6H18.4V4H14v5h0zm0 6h0v5h4.4v-1.6H15.6V15H14zM4 15h1.6v3.4H9V20H4v-5z" fill="currentColor"/></svg>
               <svg class="detail__ctrl-icon detail__ctrl-icon--fs-exit" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8.5 4v4.5H4V7h3V4h1.5zM16 4h1.5v3H21v1.5h-4.5V4zM4 16.5H8.5V21H7v-3H4v-1.5zM16.5 16.5H21V18h-3v3h-1.5v-4.5z" fill="currentColor"/></svg>
             </button>
@@ -327,7 +327,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   };
 
   const setPlaying = (playing) => {
-    const label = playing ? "Pausar" : "Reproducir";
+    const label = playing ? "Pause" : "Play";
     playBtn.setAttribute("aria-label", label);
     centerPlayBtn.setAttribute("aria-label", label);
     hitBtn.setAttribute("aria-label", label);
@@ -338,14 +338,14 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   };
 
   const setMuted = (muted) => {
-    muteBtn.setAttribute("aria-label", muted ? "Activar sonido" : "Silenciar");
+    muteBtn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
     muteBtn.dataset.cursor = muted ? "Unmute" : "Mute";
     setHidden(iconVol, muted);
     setHidden(iconMuted, !muted);
   };
 
   const setFullscreenUi = (active) => {
-    fsBtn.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Pantalla completa");
+    fsBtn.setAttribute("aria-label", active ? "Exit fullscreen" : "Fullscreen");
     fsBtn.dataset.cursor = active ? "Exit" : "Full";
     setHidden(iconFs, active);
     setHidden(iconFsExit, !active);
@@ -701,7 +701,7 @@ function workFromProject(p) {
     youtube: p.video ? "" : youtubeId(p.youtube),
     vimeo: p.video || youtubeId(p.youtube) ? "" : vimeoRef(p.vimeo),
     poster: p.img || (Array.isArray(p.images) ? p.images[0] : "") || "",
-    alt: p.name ? `Fotograma de ${p.name}` : "",
+    alt: p.name ? `Still from ${p.name}` : "",
     igUrl: isReel ? p.url || "" : "",
     url: isReel ? "" : p.url || "",
     aspect: clampAspect(p.aspect),
@@ -760,8 +760,8 @@ function escapeHtml(str) {
 /** Client, year and credits ("Role: Name" per line) as label / value pairs. */
 function factsHTML(work) {
   const pairs = [];
-  if (work.client) pairs.push(["Cliente", work.client]);
-  if (work.year) pairs.push(["Año", work.year]);
+  if (work.client) pairs.push(["Client", work.client]);
+  if (work.year) pairs.push(["Year", work.year]);
   String(work.credits || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -845,7 +845,7 @@ function renderWork(work) {
   p.linkEl.hidden = !external;
   if (external) {
     p.linkEl.href = external;
-    p.linkEl.textContent = work.igUrl ? "Ver en Instagram" : "Ver proyecto";
+    p.linkEl.textContent = work.igUrl ? "Watch on Instagram" : "See project";
   } else {
     p.linkEl.removeAttribute("href");
     p.linkEl.textContent = "";
@@ -1046,8 +1046,8 @@ function hasStory(work) {
 /**
  * The work's page, under its film — what makes it a portfolio entry:
  *   (Proyecto)  the explanation, and client / year / credits beside it
- *   (Fotos)     its photos and further videos, in a mosaic
- *   (Siguiente) the next work, as a way on
+ *   (Photos)    its photos and further videos, in a mosaic
+ *   (Next)      the next work, as a way on
  * Only what the work has is shown; the way on is there whenever there is
  * another work.
  */
@@ -1069,7 +1069,7 @@ function renderMore(work) {
   cueEl.hidden = !story;
   cueEl.classList.remove("is-away");
   cueEl.querySelector(".detail__cue-count").textContent = "";
-  cueEl.setAttribute("aria-label", "Ver el proyecto");
+  cueEl.setAttribute("aria-label", "See the project");
 
   /* (Proyecto) */
   const text = paragraphsHTML(work.caption);
@@ -1078,14 +1078,14 @@ function renderMore(work) {
     const about = document.createElement("section");
     about.className = "case__about case__reveal";
     about.innerHTML = `
-      <p class="case__label">(Proyecto)</p>
+      <p class="case__label">(Project)</p>
       ${text ? `<div class="case__text">${text}</div>` : ""}
       ${facts ? `<dl class="case__facts">${facts}</dl>` : ""}`;
     about.classList.toggle("case__about--facts-only", !text);
     moreEl.appendChild(about);
   }
 
-  /* (Fotos) — or (Galería) when there are films among them — as a strip of
+  /* (Photos) — or (Gallery) when there are films among them — as a strip of
      frames: on wide screens the page's scroll runs it sideways, on phones
      (and with reduced motion) it is swiped. */
   let piecesEl = null;
@@ -1093,11 +1093,11 @@ function renderMore(work) {
     const section = document.createElement("section");
     section.className = "case__reel";
     const allPhotos = pieces.every((piece) => piece.image);
-    section.setAttribute("aria-label", allPhotos ? "Fotos del proyecto" : "Galería del proyecto");
+    section.setAttribute("aria-label", allPhotos ? "Project photos" : "Project gallery");
     section.innerHTML = `
       <div class="case__reel-pin">
         <header class="case__reel-head">
-          <p class="case__label">(${allPhotos ? "Fotos" : "Galería"})</p>
+          <p class="case__label">(${allPhotos ? "Photos" : "Gallery"})</p>
           <p class="case__count case__reel-count" aria-live="polite">01 / ${pad(pieces.length)}</p>
         </header>
         <div class="case__reel-track" tabindex="0"></div>
@@ -1106,21 +1106,21 @@ function renderMore(work) {
     moreEl.appendChild(section);
   }
 
-  /* (Siguiente proyecto) */
+  /* (Next project) */
   if (nextWork) {
     const next = document.createElement("button");
     next.type = "button";
     next.className = "case__next case__reveal";
     next.dataset.detailNext = "";
     next.dataset.cursor = "Next";
-    next.setAttribute("aria-label", `Siguiente proyecto: ${nextWork.name || nextWork.meta}`);
+    next.setAttribute("aria-label", `Next project: ${nextWork.name || nextWork.meta}`);
     next.innerHTML = `
       <span class="case__next-body">
         <span class="case__next-name" data-text="${escapeHtml(nextWork.name || "Reel")}">${escapeHtml(nextWork.name || "Reel")}</span>
         ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(nextWork.poster)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
       </span>
       <span class="case__next-foot">
-        <span class="case__label">(Siguiente proyecto${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""})</span>
+        <span class="case__label">(Next project${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""})</span>
         <span class="case__count">${pad(((index + 1) % navList.length) + 1)} / ${pad(navList.length)}</span>
       </span>`;
     moreEl.appendChild(next);
@@ -1428,7 +1428,7 @@ async function buildStills(work, token) {
       btn.className = "detail__still";
       btn.dataset.time = t.toFixed(2);
       btn.dataset.cursor = "Play";
-      btn.setAttribute("aria-label", `Ir al minuto ${formatTime(t)}`);
+      btn.setAttribute("aria-label", `Jump to ${formatTime(t)}`);
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
@@ -1568,7 +1568,7 @@ function buildDetail() {
       <div class="detail__media-spacer" aria-hidden="true"></div>
       <footer class="detail__foot">
         <div class="detail__side">
-          <div class="detail__stills" role="group" aria-label="Momentos del vídeo" hidden></div>
+          <div class="detail__stills" role="group" aria-label="Video stills" hidden></div>
           <a class="detail__link" target="_blank" rel="noopener" hidden></a>
         </div>
       </footer>
@@ -1577,19 +1577,19 @@ function buildDetail() {
       <img class="detail__poster" alt="" />
       <div class="detail__player"></div>
     </div>
-    <section class="detail__more" aria-label="El proyecto" hidden></section>
+    <section class="detail__more" aria-label="The project" hidden></section>
     </div>
     <button class="detail__cue" type="button" data-cursor="Scroll" data-detail-more hidden>
-      <span class="detail__cue-label">Proyecto</span>
+      <span class="detail__cue-label">Project</span>
       <span class="detail__cue-count"></span>
       <span class="detail__cue-arrow" aria-hidden="true">↓</span>
     </button>
-    <nav class="detail__nav" aria-label="Otros trabajos" hidden>
-      <button class="detail__step detail__step--prev" type="button" aria-label="Trabajo anterior" data-cursor="Prev" data-detail-prev>Prev</button>
+    <nav class="detail__nav" aria-label="Other works" hidden>
+      <button class="detail__step detail__step--prev" type="button" aria-label="Previous work" data-cursor="Prev" data-detail-prev>Prev</button>
       <p class="detail__count" aria-live="polite"></p>
-      <button class="detail__step detail__step--next" type="button" aria-label="Trabajo siguiente" data-cursor="Next" data-detail-next>Next</button>
+      <button class="detail__step detail__step--next" type="button" aria-label="Next work" data-cursor="Next" data-detail-next>Next</button>
     </nav>
-    <button class="detail__close" type="button" aria-label="Cerrar" data-cursor="Cerrar" data-detail-close>
+    <button class="detail__close" type="button" aria-label="Close" data-cursor="Close" data-detail-close>
       <svg viewBox="0 0 24 24" aria-hidden="true" class="detail__close-icon">
         <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"/>
       </svg>
@@ -1635,7 +1635,7 @@ function buildDetail() {
       updateReel();
       const away = scrollEl.scrollTop > 24;
       detailEl?.querySelector(".detail__cue")?.classList.toggle("is-away", away);
-      /* Down in the project, the way on is its own "Siguiente": Prev / Next step aside */
+      /* Down in the project, the way on is its own "Next": Prev / Next step aside */
       const moreTop = detailEl?.querySelector(".detail__more:not([hidden])")?.getBoundingClientRect().top;
       detailEl?.classList.toggle("detail--down", moreTop != null && moreTop < window.innerHeight * 0.55);
     },

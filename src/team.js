@@ -2,7 +2,7 @@ import "./team.css";
 import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
 import { createLockupCarousel } from "./lockup.js";
-import { openContact } from "./contact.js";
+import { goTo } from "./go.js";
 import {
   HANDOVER_IN_AT,
   HANDOVER_OUT_S,
@@ -25,6 +25,8 @@ let carousel = null;
 let isOpen = false;
 let openTween = null;
 let closeTween = null;
+/** "team" | "services" */
+let tab = "team";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -67,8 +69,7 @@ export function initTeam() {
   /* A click turns the stamp over (a drag never gets here: the carousel swallows its click) */
   carouselEl.addEventListener("click", (e) => {
     if (e.target instanceof Element && e.target.closest("[data-team-contact]")) {
-      closeTeam();
-      openContact();
+      goTo("contact");
       return;
     }
     toggleFlip();
@@ -78,6 +79,25 @@ export function initTeam() {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     toggleFlip();
+  });
+
+  const servicesCount = teamEl.querySelector("[data-services-count]");
+  if (servicesCount) {
+    servicesCount.textContent = String(teamEl.querySelectorAll(".svc").length);
+  }
+
+  /* Tabs: Team · Services */
+  const tabs = [...teamEl.querySelectorAll("[data-studio-tab]")];
+  tabs.forEach((btn) => {
+    btn.addEventListener("click", () => setStudioTab(btn.dataset.studioTab));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      e.stopPropagation();
+      const next = tabs[(tabs.indexOf(btn) + 1) % tabs.length];
+      setStudioTab(next.dataset.studioTab);
+      next.focus();
+    });
   });
 
   teamEl.querySelectorAll("[data-team-close]").forEach((el) => {
@@ -94,6 +114,7 @@ export function initTeam() {
     /* (Menu) takes its keys first when it is open */
     if (!isOpen || e.defaultPrevented) return;
     if (e.key === "Escape") closeTeam();
+    else if (tab !== "team") return;
     else if (e.key === "ArrowRight") carousel.step(1);
     else if (e.key === "ArrowLeft") carousel.step(-1);
   });
@@ -131,22 +152,87 @@ export function isTeamOpen() {
   return isOpen;
 }
 
+/** Which Studio tab is showing: "team" | "services". */
+export function studioTab() {
+  return tab;
+}
+
+/**
+ * Show one of the Studio tabs. Team keeps the carousel and its controls; Services
+ * is a scrolling list of what the studio does.
+ * @param {"team" | "services"} next
+ * @param {{ immediate?: boolean }} [opts]
+ */
+export function setStudioTab(next, { immediate = false } = {}) {
+  if (!teamEl) return;
+  const want = next === "services" ? "services" : "team";
+  const changed = want !== tab;
+  tab = want;
+
+  teamEl.dataset.tab = want;
+  teamEl.querySelectorAll("[data-studio-tab]").forEach((btn) => {
+    const on = btn.dataset.studioTab === want;
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+    btn.tabIndex = on ? 0 : -1;
+  });
+
+  const stage = teamEl.querySelector(".team__stage");
+  const dock = teamEl.querySelector(".team__dock");
+  const services = teamEl.querySelector("[data-studio-services]");
+  const showing = want === "services" ? [services] : [stage, dock];
+  const leaving = want === "services" ? [stage, dock] : [services];
+
+  leaving.forEach((el) => el && (el.hidden = true));
+  showing.forEach((el) => el && (el.hidden = false));
+
+  if (want === "services") {
+    carousel?.stop();
+    unflip();
+    if (services) services.scrollTop = 0;
+  } else if (isOpen) {
+    carousel?.start();
+  }
+
+  if (changed && isOpen && !immediate && !carousel?.reducedMotion) {
+    if (want === "services") {
+      const rows = services.querySelectorAll(
+        ".studio-services__intro > *, .svc, .studio-how, .studio-services__cta"
+      );
+      gsap.fromTo(
+        rows,
+        { autoAlpha: 0, y: 24 },
+        { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.05, ease: "expo.out", clearProps: "all" }
+      );
+    } else {
+      gsap.fromTo(
+        [...stage.querySelectorAll(".lockup__word"), carouselEl],
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.06, ease: "expo.out", clearProps: "all" }
+      );
+      gsap.fromTo(dock, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6, clearProps: "all" });
+    }
+  }
+
+  if (changed) window.dispatchEvent(new CustomEvent("recreo:studio-tab"));
+}
+
 /* ---------- Open / close (the shared moves are in screens.js) ---------- */
 
 /** What the transitions move: corner chrome, the two words, the card. */
 function parts() {
   return {
-    name: teamEl.querySelector(".team__name"),
+    name: teamEl.querySelector(".team__head"),
     close: teamEl.querySelector(".team__close"),
     dock: teamEl.querySelector(".team__dock"),
-    stage: teamEl.querySelector(".team__stage"),
+    /* Whichever tab is showing rides the curtain out */
+    stage: [...teamEl.querySelectorAll(".team__stage, [data-studio-services]")],
     words: [...teamEl.querySelectorAll(".lockup__word")],
   };
 }
 
 function resetParts() {
   const { name, close, dock, stage, words } = parts();
-  const all = [name, close, dock, stage, ...words, carouselEl].filter(Boolean);
+  const all = [name, close, dock, ...stage, ...words, carouselEl].filter(Boolean);
   gsap.killTweensOf([teamEl, ...all]);
   gsap.set(all, { clearProps: "transform,opacity,visibility" });
 }
@@ -154,10 +240,12 @@ function resetParts() {
 /**
  * @param {object} [opts]
  * @param {boolean} [opts.swap] another screen is handing over (no curtain: the black stays)
+ * @param {"team" | "services"} [opts.tab] which Studio tab to open on
  */
-export function openTeam({ swap = false } = {}) {
+export function openTeam({ swap = false, tab: wantTab = "team" } = {}) {
   if (!teamEl || !carousel || isOpen) return;
   isOpen = true;
+  setStudioTab(wantTab, { immediate: true });
 
   holdLayer("team");
   handoverClear(teamEl);
@@ -174,6 +262,10 @@ export function openTeam({ swap = false } = {}) {
   window.dispatchEvent(new CustomEvent("recreo:team-open"));
 
   const onDone = () => {
+    if (tab === "services") {
+      teamEl.querySelector("[data-studio-services]")?.focus({ preventScroll: true });
+      return;
+    }
     carouselEl.focus({ preventScroll: true });
     carousel.start();
   };
@@ -217,6 +309,18 @@ export function openTeam({ swap = false } = {}) {
     )
     .to(dock, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.12)
     .to(top, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.2);
+
+  if (tab === "services") {
+    const rows = teamEl.querySelectorAll(
+      ".studio-services__intro > *, .svc, .studio-how, .studio-services__cta"
+    );
+    openTween.fromTo(
+      rows,
+      { autoAlpha: 0, y: 28 },
+      { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.06, clearProps: "all" },
+      at
+    );
+  }
 }
 
 /**
@@ -245,7 +349,7 @@ export function closeTeam({ swap = false } = {}) {
   };
 
   const { name, close, dock, stage, words } = parts();
-  gsap.killTweensOf([teamEl, name, close, dock, stage, ...words, carouselEl]);
+  gsap.killTweensOf([teamEl, name, close, dock, ...stage, ...words, carouselEl]);
 
   if (carousel?.reducedMotion) {
     finish();

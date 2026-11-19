@@ -6,6 +6,7 @@ import { ensureDir } from "./store.js";
 import { slugify } from "../../src/data/slug.js";
 import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
 import { splitEmbed } from "../../src/data/youtube.js";
+import { CATALOG_WORDS, translateWork } from "../../src/data/catalog-words.js";
 
 /**
  * One-time, idempotent clean-up so the catalog only references Recreo's own files:
@@ -34,6 +35,10 @@ import { splitEmbed } from "../../src/data/youtube.js";
  *   unpublish: work ids to take off the site. They stay in /cms as drafts.
  *   publish:   work ids to put back on the site.
  *   embed:     { workId: "a Vimeo or YouTube link" } — where a work streams from.
+ *   translate: { "Spanish word": "English word" } — the site is in English: each
+ *              part of a work's category line ("Dirección · Campaña") and each
+ *              role in its credits ("Dirección: Name") that matches exactly is
+ *              swapped. Anything else is left as written.
  */
 const CATALOG_EDITS = [
   {
@@ -73,6 +78,11 @@ const CATALOG_EDITS = [
       "ig:DVJfm_diCjG",
       "ig:DUiXmYCCDT5",
     ],
+  },
+  {
+    /* Nov 2026: the whole site in English */
+    id: "2026-11-19-catalog-in-english",
+    translate: CATALOG_WORDS,
   },
 ];
 
@@ -139,7 +149,7 @@ export async function migrateWorks({
   if (!Array.isArray(db.works)) return { changed: false };
 
   let changed = false;
-  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0, published: 0, embeds: 0 };
+  const report = { converted: 0, covers: 0, coverErrors: 0, vimeo: 0, unpublished: 0, published: 0, embeds: 0, translated: 0 };
 
   /* 1 — legacy hosted works → own content */
   const taken = new Set(
@@ -216,6 +226,11 @@ export async function migrateWorks({
       else delete work.youtube;
       report.embeds += 1;
     }
+    if (edit.translate) {
+      for (const work of db.works) {
+        if (translateWork(work, edit.translate)) report.translated += 1;
+      }
+    }
     applied.add(edit.id);
     db.edits = [...applied];
     changed = true;
@@ -229,7 +244,8 @@ export async function migrateWorks({
         (report.vimeo ? `, ${report.vimeo} films connected to Vimeo` : "") +
         (report.unpublished ? `, ${report.unpublished} works taken off the site (kept as drafts)` : "") +
         (report.published ? `, ${report.published} works put back on the site` : "") +
-        (report.embeds ? `, ${report.embeds} works pointed at a new stream` : "")
+        (report.embeds ? `, ${report.embeds} works pointed at a new stream` : "") +
+        (report.translated ? `, ${report.translated} works' categories and credits put in English` : "")
     );
   }
 

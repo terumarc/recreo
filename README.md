@@ -1,6 +1,6 @@
 # RECREO® — Portfolio
 
-Sitio portfolio de una página para Recreo, estudio creativo de vídeo. Construido con Vite (vanilla JS), GSAP (ScrollTrigger + SplitText) y Lenis.
+Sitio portfolio de una página para Recreo, estudio creativo de vídeo. Construido con Vite (vanilla JS) y GSAP.
 
 ## Comandos
 
@@ -15,7 +15,7 @@ npm run preview   # previsualizar el build
 
 - `index.html` — toda la estructura de la página (preloader, nav, hero, trabajo, estudio, marquee, reconocimientos, footer).
 - `src/style.css` — sistema de diseño: variables, tipografía fluida con `clamp()`, grid del portfolio, temas de color.
-- `src/main.js` — orquestador: Lenis + ScrollTrigger, transiciones de fondo entre secciones, reveals, parallax, marquee reactivo a la velocidad de scroll, contadores.
+- `src/main.js` — arranque: loader, intro de la home y puesta en marcha de cada pantalla (Works, Studio, Contact) y del router.
 - `src/preloader.js` — animación de carga (letras + contador + cortina).
 - `src/cursor.js` — cursor personalizado (punto + anillo, píldora «Ver» sobre proyectos).
 

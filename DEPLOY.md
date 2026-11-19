@@ -27,7 +27,7 @@ La web se publica en dos mitades que salen del mismo repositorio:
 
 | Parte | Dónde | Qué hace |
 |---|---|---|
-| **Web** (páginas, Works, Team, `/cms`) | Vercel | Construye con `npm run build` y sirve `dist/` |
+| **Web** (páginas, Works, Studio, Contact, `/cms`) | Vercel | Construye con `npm run build` y sirve `dist/` |
 | **API** (contacto, catálogo, subidas del CMS) | Un host con servidor y disco, p. ej. Railway | Ejecuta `npm start` (`server/index.js`) |
 
 El dominio apunta solo a Vercel. Vercel reenvía `/api/*` y `/uploads/*` a la API (`vercel.json`), así que el visitante siempre ve tu dominio.
@@ -89,7 +89,7 @@ En Vercel, proyecto → Domains → añade el dominio y copia en tu proveedor lo
 
 - **El catálogo de producción empieza desde `src/data/`** (los archivos de siembra). Lo que hayas editado en el CMS local vive en `server/data/works.json`, que no se sube.
 - **Los cambios hechos en el CMS de producción viven en el volumen**, no en git. Conviene descargar una copia de `works.json` de vez en cuando.
-- **Direcciones propias.** `/works`, `/team` y `/work/<id>` abren la misma página (última regla de `vercel.json`); cada trabajo tiene su enlace y el botón atrás funciona.
+- **Direcciones propias.** `/works`, `/studio`, `/studio/services`, `/contact`, `/team` y `/work/<id>` abren la misma página (última regla de `vercel.json`); cada trabajo tiene su enlace y el botón atrás funciona.
 - **Tarjetas al compartir.** Al pegar un enlace en WhatsApp, LinkedIn, etc., la tarjeta la sirve la API (`/share/…`): por eso `vercel.json` manda ahí a esos robots y a las personas no. Si la API está caída, la tarjeta sale genérica.
 - **Los vídeos pesan.** Vigila el tamaño del volumen según crezca el catálogo.
 - **CMS bloqueado.** Tras 10 contraseñas incorrectas desde una misma dirección, esa dirección espera 15 minutos.

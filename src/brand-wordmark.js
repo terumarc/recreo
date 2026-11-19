@@ -29,7 +29,7 @@ export function initBrandWordmark() {
     const raw = getComputedStyle(document.documentElement)
       .getPropertyValue("--accent")
       .trim();
-    return raw || "#002fa7";
+    return raw || "#3b6cff";
   };
 
   const colorAtTime = () => {
