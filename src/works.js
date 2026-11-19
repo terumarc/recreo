@@ -111,7 +111,15 @@ function buildFilters() {
   if (!host) return;
   host.innerHTML = "";
 
-  FILTERS.forEach((f) => {
+  /* Only channels that have works. With one channel left, "All" is that
+     channel: no filters at all. */
+  const shown = FILTERS.filter(
+    (f) => f.id === "all" || getProjects({ channel: f.id }).length > 0
+  );
+  host.hidden = shown.length <= 2;
+  if (host.hidden) return;
+
+  shown.forEach((f) => {
     const active = f.id === activeFilter;
     const btn = document.createElement("button");
     btn.type = "button";

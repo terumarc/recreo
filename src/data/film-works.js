@@ -12,6 +12,14 @@
  * `vimeo` = the film on Vimeo (link or number), played in the detail when the
  *           work has no `video` file. Defaults to VIMEO_SEED in ./vimeo.js.
  *
+ * The project page (what opens when a work is clicked) also shows, when set:
+ * `caption` = the explanation of the project (blank line = new paragraph).
+ * `client`, `year` = shown beside it.
+ * `credits` = one "Role: Name" per line, e.g. "Dirección: Marc Teruel\nDOP: …".
+ * `pieces`  = the photos (and extra videos) of the work, in order:
+ *             [{ image: "/works/<id>/01.jpg" }, { image: "…", caption: "…" }, …]
+ *             Photos go in public/works/<id>/.
+ *
  * This is the seed + offline fallback. Day-to-day editing happens in /cms,
  * which stores the live catalog in server/data/works.json.
  */
@@ -45,18 +53,6 @@ export const FILM_WORKS = [
     name: "VELODROME",
     meta: "Dirección",
     img: "https://i.vimeocdn.com/video/1927161342-2b1e9a4bebf95cb6a3eb1be5cf94e43270cc45c0fb4e1bba65707b6db7a6e15f-d_1280?region=us",
-  },
-  {
-    id: "rendermaster-4k",
-    name: "RENDERMASTER 4K",
-    meta: "3D · Motion",
-    img: "https://i.vimeocdn.com/video/1840927576-e08ede40c2f2296cb5ede92f4c47b9513a8bc44745888e742f4c6f595896060d-d_1280?region=us",
-  },
-  {
-    id: "discover-must",
-    name: "DISCOVER MUST",
-    meta: "Documental · Serie",
-    img: "https://i.vimeocdn.com/video/1592482731-066808352bcb7a3cd3c4300a8e3c700b078c8226d50f312f1c05ceddd8b0ae55-d_1280?region=us",
   },
   {
     id: "kyoto-13-youth",

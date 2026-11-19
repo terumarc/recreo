@@ -771,7 +771,7 @@ function factsHTML(work) {
   return pairs
     .map(
       ([label, value]) =>
-        `<div class="detail__fact">${label ? `<dt>${escapeHtml(label)}</dt>` : ""}<dd>${escapeHtml(value)}</dd></div>`
+        `<div class="case__fact">${label ? `<dt>(${escapeHtml(label)})</dt>` : ""}<dd>${escapeHtml(value)}</dd></div>`
     )
     .join("");
 }
@@ -787,8 +787,6 @@ function parts(el = detailEl) {
     foot: el.querySelector(".detail__foot"),
     titleEl: el.querySelector(".detail__title"),
     metaEl: el.querySelector(".detail__meta"),
-    descEl: el.querySelector(".detail__desc"),
-    factsEl: el.querySelector(".detail__facts"),
     stillsEl: el.querySelector(".detail__stills"),
     linkEl: el.querySelector(".detail__link"),
     spacer: el.querySelector(".detail__media-spacer"),
@@ -806,7 +804,7 @@ function parts(el = detailEl) {
 function chromeOf(p) {
   return {
     above: [p.titleEl, p.metaEl],
-    below: [p.descEl, p.factsEl, p.stillsEl, p.linkEl],
+    below: [p.stillsEl, p.linkEl].filter(Boolean),
   };
 }
 
@@ -839,13 +837,6 @@ function renderWork(work) {
 
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
   p.metaEl.textContent = work.meta;
-
-  /* Only what the work really has: no stock description */
-  p.descEl.textContent = work.caption;
-  p.descEl.hidden = !work.caption;
-  const facts = factsHTML(work);
-  p.factsEl.innerHTML = facts;
-  p.factsEl.hidden = !facts;
 
   const external = work.igUrl || work.url;
   p.linkEl.hidden = !external;
@@ -898,7 +889,7 @@ function clearMore() {
     moreEl.hidden = true;
   }
   if (cueEl) cueEl.hidden = true;
-  el?.classList.remove("detail--more");
+  el?.classList.remove("detail--more", "detail--down");
   if (scrollEl) scrollEl.scrollTop = 0;
 }
 
@@ -948,22 +939,103 @@ function queueLayoutPieces() {
  * the site's player (built when the visitor gets near, played when they say
  * so). Photos, GIFs and videos share one mosaic on wide screens.
  */
+/** The explanation, split into paragraphs at blank lines. */
+function paragraphsHTML(text) {
+  return String(text || "")
+    .split(/\r?\n\s*\r?\n/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map((para) => `<p>${escapeHtml(para).replace(/\r?\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+/** Does the work have a page under its film (explanation, credits, photos)? */
+function hasStory(work) {
+  return Boolean(
+    work &&
+      (work.caption || work.client || work.year || work.credits || work.pieces?.length)
+  );
+}
+
+/**
+ * The work's page, under its film — what makes it a portfolio entry:
+ *   (Proyecto)  the explanation, and client / year / credits beside it
+ *   (Fotos)     its photos and further videos, in a mosaic
+ *   (Siguiente) the next work, as a way on
+ * Only what the work has is shown; the way on is there whenever there is
+ * another work.
+ */
 function renderMore(work) {
   clearMore();
   const pieces = work.pieces || [];
-  if (!pieces.length) return;
+  const story = hasStory(work);
+  const index = navIndex(work);
+  const nextWork = index >= 0 && navList.length > 1 ? navList[(index + 1) % navList.length] : null;
+  if (!story && !nextWork) return;
 
   const { moreEl, scrollEl, cueEl, el } = parts();
   const title = work.name || work.meta || "Recreo";
+  const pad = (n) => String(n).padStart(2, "0");
   moreEl.hidden = false;
-  cueEl.hidden = false;
-  cueEl.classList.remove("is-away");
-  cueEl.querySelector(".detail__cue-count").textContent = `(${String(pieces.length).padStart(2, "0")})`;
-  cueEl.setAttribute(
-    "aria-label",
-    pieces.length === 1 ? "Ver una pieza más" : `Ver ${pieces.length} piezas más`
-  );
   el.classList.add("detail--more");
+
+  /* The cue only promises what is really there: the project itself */
+  cueEl.hidden = !story;
+  cueEl.classList.remove("is-away");
+  cueEl.querySelector(".detail__cue-count").textContent = "";
+  cueEl.setAttribute("aria-label", "Ver el proyecto");
+
+  /* (Proyecto) */
+  const text = paragraphsHTML(work.caption);
+  const facts = factsHTML(work);
+  if (text || facts) {
+    const about = document.createElement("section");
+    about.className = "case__about case__reveal";
+    about.innerHTML = `
+      <p class="case__label">(Proyecto)</p>
+      ${text ? `<div class="case__text">${text}</div>` : ""}
+      ${facts ? `<dl class="case__facts">${facts}</dl>` : ""}`;
+    about.classList.toggle("case__about--facts-only", !text);
+    moreEl.appendChild(about);
+  }
+
+  /* (Fotos) — or (Galería) when there are films among them */
+  let piecesEl = null;
+  if (pieces.length) {
+    const gallery = document.createElement("section");
+    gallery.className = "case__gallery";
+    const allPhotos = pieces.every((piece) => piece.image);
+    gallery.innerHTML = `
+      <header class="case__head case__reveal">
+        <p class="case__label">(${allPhotos ? "Fotos" : "Galería"})</p>
+        <p class="case__count">${pad(pieces.length)}</p>
+      </header>`;
+    piecesEl = document.createElement("div");
+    piecesEl.className = "detail__pieces";
+    gallery.appendChild(piecesEl);
+    moreEl.appendChild(gallery);
+  }
+
+  /* (Siguiente proyecto) */
+  if (nextWork) {
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "case__next case__reveal";
+    next.dataset.detailNext = "";
+    next.dataset.cursor = "Next";
+    next.setAttribute("aria-label", `Siguiente proyecto: ${nextWork.name || nextWork.meta}`);
+    next.innerHTML = `
+      <span class="case__next-top">
+        <span class="case__label">(Siguiente proyecto)</span>
+        <span class="case__count">${pad(((index + 1) % navList.length) + 1)} / ${pad(navList.length)}</span>
+      </span>
+      <span class="case__next-body">
+        <span class="case__next-name">${escapeHtml(nextWork.name || "Reel")}</span>
+        ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(nextWork.poster)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
+      </span>
+      ${nextWork.meta ? `<span class="case__next-meta">${escapeHtml(nextWork.meta)}</span>` : ""}`;
+    moreEl.appendChild(next);
+  }
 
   const canWatch = typeof IntersectionObserver === "function";
   if (canWatch) {
@@ -991,9 +1063,11 @@ function renderMore(work) {
     );
   }
 
-  const piecesEl = document.createElement("div");
-  piecesEl.className = "detail__pieces";
-  moreEl.appendChild(piecesEl);
+  /* Texts and headings come in as they reach the view, like the pieces */
+  for (const block of moreEl.querySelectorAll(".case__reveal")) {
+    if (canWatch) seenObserver.observe(block);
+    else block.classList.add("is-in");
+  }
 
   pieces.forEach((piece, index) => {
     const fig = document.createElement("figure");
@@ -1063,6 +1137,7 @@ function renderMore(work) {
 
   bindCursorTargets(moreEl);
 
+  if (!piecesEl) return;
   layoutPieces();
   if (typeof ResizeObserver === "function") {
     bentoWatch = new ResizeObserver(queueLayoutPieces);
@@ -1130,10 +1205,10 @@ function layoutFor(work) {
   if (moreEl) {
     const under = metrics.stage.top + stage.offsetHeight;
     const breath = gsap.utils.clamp(36, 90, window.innerHeight * 0.08);
-    moreEl.style.marginTop = `${Math.round(under + breath)}px`;
+    /* The film has the first screen to itself; the project starts below it */
+    moreEl.style.marginTop = `${Math.round(Math.max(under + breath, window.innerHeight))}px`;
     /* Its edges line up with the film's when the film is about as wide */
-    const wide = metrics.media.width >= metrics.moreWidth * 0.8;
-    moreEl.style.width = `${Math.round(wide ? metrics.media.width : metrics.moreWidth)}px`;
+    moreEl.style.width = `${Math.round(Math.max(metrics.media.width, metrics.moreWidth))}px`;
     layoutPieces();
   }
   return metrics;
@@ -1344,10 +1419,6 @@ function buildDetail() {
       </header>
       <div class="detail__media-spacer" aria-hidden="true"></div>
       <footer class="detail__foot">
-        <div class="detail__text">
-          <p class="detail__desc" hidden></p>
-          <dl class="detail__facts" hidden></dl>
-        </div>
         <div class="detail__side">
           <div class="detail__stills" role="group" aria-label="Momentos del vídeo" hidden></div>
           <a class="detail__link" target="_blank" rel="noopener" hidden></a>
@@ -1358,10 +1429,10 @@ function buildDetail() {
       <img class="detail__poster" alt="" />
       <div class="detail__player"></div>
     </div>
-    <section class="detail__more" aria-label="Más piezas del proyecto" hidden></section>
+    <section class="detail__more" aria-label="El proyecto" hidden></section>
     </div>
     <button class="detail__cue" type="button" data-cursor="Scroll" data-detail-more hidden>
-      <span class="detail__cue-label">Más</span>
+      <span class="detail__cue-label">Proyecto</span>
       <span class="detail__cue-count"></span>
       <span class="detail__cue-arrow" aria-hidden="true">↓</span>
     </button>
@@ -1404,7 +1475,7 @@ function buildDetail() {
     else if (e.target.closest("[data-detail-more]")) scrollToMore();
     else if (e.target.closest("[data-detail-close]")) closeDetail();
     /* The page scrolls over the backdrop: a click on its empty parts is a click outside */
-    else if (e.target.matches(".detail__scroll, .detail__more, .detail__pieces")) closeDetail();
+    else if (e.target.matches(".detail__scroll")) closeDetail();
   });
 
   /* Once the visitor is on their way down, the "more" cue has done its job */
@@ -1412,9 +1483,11 @@ function buildDetail() {
   scrollEl.addEventListener(
     "scroll",
     () => {
-      detailEl
-        ?.querySelector(".detail__cue")
-        ?.classList.toggle("is-away", scrollEl.scrollTop > 24);
+      const away = scrollEl.scrollTop > 24;
+      detailEl?.querySelector(".detail__cue")?.classList.toggle("is-away", away);
+      /* Down in the project, the way on is its own "Siguiente": Prev / Next step aside */
+      const moreTop = detailEl?.querySelector(".detail__more:not([hidden])")?.getBoundingClientRect().top;
+      detailEl?.classList.toggle("detail--down", moreTop != null && moreTop < window.innerHeight * 0.55);
     },
     { passive: true }
   );
@@ -1430,7 +1503,7 @@ function buildDetail() {
     }
     if (document.fullscreenElement) return;
     /* A work with more pieces is a page: up / down move through it */
-    if (currentWork?.pieces?.length) {
+    if (hasStory(currentWork)) {
       const view = window.innerHeight;
       const by =
         e.key === "ArrowDown" ? view * 0.3

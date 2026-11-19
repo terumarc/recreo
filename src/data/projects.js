@@ -51,6 +51,10 @@ const FILM_PROJECTS = FILM_WORKS.map((w) => ({
   vimeo: w.vimeo || VIMEO_SEED[w.id] || undefined,
   url: w.url || undefined,
   caption: w.caption || undefined,
+  client: w.client || undefined,
+  year: w.year || undefined,
+  credits: w.credits || undefined,
+  pieces: Array.isArray(w.pieces) && w.pieces.length ? w.pieces : undefined,
   aspect:
     typeof w.aspect === "number" && w.aspect > 0 ? w.aspect : ASPECT_LANDSCAPE,
   source: "local",

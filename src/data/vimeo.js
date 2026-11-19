@@ -95,8 +95,6 @@ export const VIMEO_SEED = {
   "dior-homme-nick-true-love": "1094081760",
   "kings-league-cupra": "1063822308",
   velodrome: "1009895630",
-  "rendermaster-4k": "939200762",
-  "discover-must": "791343181",
   "kyoto-13-youth": "791340695",
   "mejor-k-ayer": "791339869",
   hubert: "790204257",
