@@ -31,23 +31,40 @@ export async function ensureDir(path) {
   await mkdir(path, { recursive: true });
 }
 
+/* Blob storage can take a few seconds to show a fresh write everywhere. This
+   instance remembers what it last wrote to each document (stamped with
+   _savedAt) and never answers with an older copy than that, so two saves in
+   a row from the CMS cannot undo each other. */
+const lastWrites = new Map();
+
+function newest(path, fetched) {
+  const mine = lastWrites.get(path);
+  if (!mine) return fetched;
+  const theirs = Number(fetched?._savedAt) || 0;
+  return theirs >= mine._savedAt ? fetched : structuredClone(mine);
+}
+
 function fallbackValue(fallback) {
   return typeof fallback === "function" ? fallback() : fallback;
 }
 
 export async function readJson(file, fallback) {
   if (USE_BLOB) {
-    const res = await get(blobPath(file), { access: "public", useCache: false }).catch((err) => {
+    const path = blobPath(file);
+    const res = await get(path, { access: "public", useCache: false }).catch((err) => {
       if (err?.name === "BlobNotFoundError") return null;
       throw err;
     });
-    if (!res || res.statusCode !== 200 || !res.stream) return fallbackValue(fallback);
-    const raw = await new Response(res.stream).text();
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return fallbackValue(fallback);
+    let data = null;
+    if (res && res.statusCode === 200 && res.stream) {
+      try {
+        data = JSON.parse(await new Response(res.stream).text());
+      } catch {
+        data = null;
+      }
     }
+    if (data == null && !lastWrites.has(path)) return fallbackValue(fallback);
+    return newest(path, data);
   }
   try {
     const raw = await readFile(file, "utf8");
@@ -61,17 +78,21 @@ export async function readJson(file, fallback) {
 }
 
 export async function writeJson(file, data) {
-  const body = `${JSON.stringify(data, null, 2)}\n`;
   if (USE_BLOB) {
-    await put(blobPath(file), body, {
+    const path = blobPath(file);
+    const stamped = { ...data, _savedAt: Date.now() };
+    const body = `${JSON.stringify(stamped, null, 2)}\n`;
+    await put(path, body, {
       access: "public",
       allowOverwrite: true,
       addRandomSuffix: false,
       contentType: "application/json",
       cacheControlMaxAge: 60,
     });
+    lastWrites.set(path, structuredClone(stamped));
     return;
   }
+  const body = `${JSON.stringify(data, null, 2)}\n`;
   await ensureDir(dirname(file));
   const tmp = `${file}.${process.pid}.tmp`;
   await writeFile(tmp, body, "utf8");
