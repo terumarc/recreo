@@ -16,9 +16,10 @@ import {
 } from "./screens.js";
 
 /**
- * Contact — its own screen, same grammar as Works and Studio: name top-left,
- * Close top-right, the statement and the form in between. It used to be a
- * disclosure in the top-right corner, which opened over the home statement.
+ * Contact — SAY [ postcard ] HELLO, the same lockup as Works and Team, with the
+ * form as the card in the middle: message on the left, sender and address on
+ * the right. Once it is sent, the postcard gets a postmark with today's date.
+ * It used to be a disclosure in the top-right corner, over the home statement.
  *
  * Every link that should open it carries [data-contact-open] (see nav.js).
  * The form posts to /api/contact (lib/contact-api.js).
@@ -28,7 +29,6 @@ let screenEl = null;
 let isOpen = false;
 let openTween = null;
 let closeTween = null;
-let clockTimer = 0;
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,10 +49,14 @@ export function initContact() {
 
   const form = screenEl.querySelector("[data-contact-form]");
   const status = screenEl.querySelector("[data-contact-status]");
-  form?.addEventListener("submit", (e) => {
+  form?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    submitContactForm(form, { statusEl: status });
+    form.classList.remove("is-sent");
+    const sent = await submitContactForm(form, { statusEl: status });
+    if (sent) stampPostmark(form);
   });
+  /* Writing a new message takes the old postmark off */
+  form?.addEventListener("input", () => form.classList.remove("is-sent"));
 
   window.addEventListener("keydown", (e) => {
     /* (Menu) takes its keys first when it is open */
@@ -61,32 +65,34 @@ export function initContact() {
   });
 }
 
-/* ---------- Local time in the studio ---------- */
+/* ---------- Postmark: today's date, stamped once the card is sent ---------- */
 
-function tickClock() {
-  const el = screenEl?.querySelector("[data-contact-clock]");
+function setPostmarkDate() {
+  const el = screenEl?.querySelector("[data-postmark-date]");
   if (!el) return;
   try {
-    const time = new Intl.DateTimeFormat("en-GB", {
+    el.textContent = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Europe/Madrid",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date());
-    el.textContent = `Barcelona ${time}`;
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+      .format(new Date())
+      .toUpperCase();
   } catch {
-    el.textContent = "Barcelona";
+    el.textContent = "";
   }
 }
 
-function startClock() {
-  tickClock();
-  window.clearInterval(clockTimer);
-  clockTimer = window.setInterval(tickClock, 20000);
-}
-
-function stopClock() {
-  window.clearInterval(clockTimer);
-  clockTimer = 0;
+function stampPostmark(card) {
+  card.classList.add("is-sent");
+  const mark = card.querySelector(".postcard__postmark");
+  if (!mark || reducedMotion()) return;
+  gsap.fromTo(
+    mark,
+    { autoAlpha: 0, scale: 1.6, rotation: -24 },
+    { autoAlpha: 1, scale: 1, rotation: -12, duration: 0.5, ease: "back.out(2.2)", clearProps: "transform,opacity,visibility" }
+  );
 }
 
 /* ---------- Open / close (the shared moves are in screens.js) ---------- */
@@ -96,12 +102,8 @@ function parts() {
     name: screenEl.querySelector(".contact-screen__name"),
     close: screenEl.querySelector(".contact-screen__close"),
     dock: screenEl.querySelector(".contact-screen__dock"),
-    lines: [
-      ...screenEl.querySelectorAll(
-        ".contact-screen__eyebrow, .contact-screen__title-line, .contact-screen__title-aside, .contact-screen__meta"
-      ),
-    ],
-    fields: [...screenEl.querySelectorAll(".contact-form__field, .contact-form__foot")],
+    lines: [...screenEl.querySelectorAll(".lockup__word")],
+    fields: [...screenEl.querySelectorAll(".postcard")],
     scroll: screenEl.querySelector(".contact-screen__scroll"),
   };
 }
@@ -133,7 +135,7 @@ export function openContactScreen({ swap = false } = {}) {
   gsap.set(screenEl, { autoAlpha: 1, clearProps: "clipPath" });
   const { name, close, dock, lines, fields, scroll } = parts();
   if (scroll) scroll.scrollTop = 0;
-  startClock();
+  setPostmarkDate();
   window.dispatchEvent(new CustomEvent("recreo:contact-open"));
 
   const onDone = () => {
@@ -151,8 +153,8 @@ export function openContactScreen({ swap = false } = {}) {
 
   gsap.set(top, { autoAlpha: 0, y: -14 });
   gsap.set(dock, { autoAlpha: 0, y: 16 });
-  gsap.set(lines, { autoAlpha: 0, y: 28 });
-  gsap.set(fields, { autoAlpha: 0, y: 22 });
+  gsap.set(lines, { autoAlpha: 0, y: 18 });
+  gsap.set(fields, { autoAlpha: 0, scale: 0.92, rotation: -6 });
 
   openTween = gsap.timeline({
     defaults: { ease: "expo.out" },
@@ -166,10 +168,15 @@ export function openContactScreen({ swap = false } = {}) {
     openTween.add(curtainIn(screenEl), 0);
   }
 
-  /* The statement rises line by line, the form follows, the chrome drops in last */
+  /* Same entrance grammar as Works and Team: the words rise, the card is set
+     down, the chrome drops in last */
   openTween
-    .to(lines, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07, clearProps: "all" }, at)
-    .to(fields, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.06, clearProps: "all" }, at + 0.14)
+    .to(lines, { autoAlpha: 1, y: 0, duration: 0.95, stagger: 0.09, clearProps: "all" }, at)
+    .to(
+      fields,
+      { autoAlpha: 1, scale: 1, rotation: 0, duration: 1, clearProps: "transform,opacity,visibility" },
+      at + 0.08
+    )
     .to(dock, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.2)
     .to(top, { autoAlpha: 1, y: 0, duration: 0.85, clearProps: "all" }, at + 0.22);
 }
@@ -185,7 +192,6 @@ export function closeContactScreen({ swap = false } = {}) {
   openTween?.kill();
   closeTween?.kill();
   handoverClear(screenEl);
-  stopClock();
 
   const finish = () => {
     closeTween = null;
@@ -215,7 +221,7 @@ export function closeContactScreen({ swap = false } = {}) {
       .to(name, { autoAlpha: 0, y: -14 }, 0)
       .to(dock, { autoAlpha: 0, y: 16 }, 0)
       .to(lines, { autoAlpha: 0, y: -18, stagger: 0.02 }, 0)
-      .to(fields, { autoAlpha: 0, y: -12, stagger: 0.02 }, 0)
+      .to(fields, { autoAlpha: 0, scale: 0.92, rotation: 5 }, 0)
       .to({}, { duration: 0.15 });
     return;
   }

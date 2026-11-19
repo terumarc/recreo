@@ -979,7 +979,9 @@
       </div>
     </section>
 
-    <!-- ===== Contact — its own screen (contact-screen.css / contact.js) ===== -->
+    <!-- ===== Contact — SAY [ postcard ] HELLO (same lockup as Works and Team).
+         The form is the postcard: message on the left, sender and address on the
+         right, a stamp and a postmark with today's date. contact.js / contact-screen.css ===== -->
     <section
       id="contact"
       class="contact-screen"
@@ -1000,105 +1002,110 @@
         </button>
       </header>
 
-      <div class="contact-screen__scroll" data-lenis-prevent>
-        <div class="contact-screen__grid">
-          <div class="contact-screen__lead">
-            <p class="contact-screen__eyebrow">
-              (New projects, collabs or just a hello)
-            </p>
-            <h1 id="contact-title" class="contact-screen__title">
-              <span class="contact-screen__title-line">Let&rsquo;s</span>
-              <span class="contact-screen__title-line">play</span>
-              <span class="contact-screen__title-aside">(but seriously)</span>
-            </h1>
-            <div class="contact-screen__meta">
-              <a
-                class="contact-screen__email"
-                href="mailto:hello.recreo@gmail.com"
-                data-cursor="Email"
-                >hello.recreo@gmail.com</a
-              >
-              <a
-                class="contact-screen__line"
-                href="tel:+34647233220"
-                data-cursor="Call"
-                >+34 647 233 220</a
-              >
-            </div>
-          </div>
+      <div class="contact-screen__scroll" data-lenis-prevent tabindex="-1">
+        <div class="contact-screen__stage">
+          <h1 id="contact-title" class="lockup-sr">Say hello</h1>
 
-          <form class="contact-form" data-contact-form novalidate>
-            <label class="contact-form__field">
-              <span class="contact-form__label"
-                ><span class="contact-form__num">01</span>Your name</span
-              >
-              <input
-                class="contact-form__input"
-                type="text"
-                name="name"
-                autocomplete="name"
-                required
-              />
-            </label>
-            <label class="contact-form__field">
-              <span class="contact-form__label"
-                ><span class="contact-form__num">02</span>Email</span
-              >
-              <input
-                class="contact-form__input"
-                type="email"
-                name="email"
-                autocomplete="email"
-                required
-              />
-            </label>
-            <label class="contact-form__field">
-              <span class="contact-form__label"
-                ><span class="contact-form__num">03</span>Tell us about the
-                project</span
-              >
-              <textarea
-                class="contact-form__input contact-form__textarea"
-                name="message"
-                rows="4"
-                required
-              ></textarea>
-            </label>
-            <div class="hp-field" aria-hidden="true">
-              <label>
-                Website
-                <input type="text" name="website" tabindex="-1" autocomplete="off" />
-              </label>
-              <label>
-                Company
-                <input type="text" name="company" tabindex="-1" autocomplete="off" />
-              </label>
-            </div>
-            <div class="contact-form__foot">
-              <p
-                class="contact-form__status"
-                data-contact-status
-                hidden
-                aria-live="polite"
-              ></p>
-              <button
-                type="submit"
-                class="contact-form__submit"
-                data-cursor="Send"
-              >
-                Send<span class="contact-form__arrow" aria-hidden="true">→</span>
-              </button>
-            </div>
-          </form>
+          <div class="lockup contact-lockup">
+            <span class="lockup__word lockup__word--start" aria-hidden="true"
+              >Say</span
+            >
+
+            <form class="postcard" data-contact-form novalidate>
+              <div class="postcard__message">
+                <label class="postcard__dear" for="postcard-message"
+                  >Dear Recreo,</label
+                >
+                <textarea
+                  id="postcard-message"
+                  class="postcard__text"
+                  name="message"
+                  rows="6"
+                  required
+                  placeholder="Tell us about the project: what it is, when, and a budget if you have one."
+                ></textarea>
+              </div>
+
+              <div class="postcard__address">
+                <div class="postcard__stamp" aria-hidden="true">
+                  <span class="postcard__stamp-mark"></span>
+                </div>
+                <p class="postcard__postmark" aria-hidden="true">
+                  <span class="postcard__postmark-city">Barcelona</span>
+                  <span class="postcard__postmark-date" data-postmark-date></span>
+                </p>
+
+                <label class="postcard__line">
+                  <span class="postcard__label">From</span>
+                  <input
+                    class="postcard__input"
+                    type="text"
+                    name="name"
+                    autocomplete="name"
+                    placeholder="Your name"
+                    required
+                  />
+                </label>
+                <label class="postcard__line">
+                  <span class="postcard__label">Reply to</span>
+                  <input
+                    class="postcard__input"
+                    type="email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="you@email.com"
+                    required
+                  />
+                </label>
+
+                <p class="postcard__to">
+                  <span class="postcard__label">To</span>
+                  <span class="postcard__to-name">Recreo&reg;</span>
+                  <span class="postcard__to-city">Barcelona &amp; Madrid</span>
+                </p>
+
+                <div class="hp-field" aria-hidden="true">
+                  <label>
+                    Website
+                    <input type="text" name="website" tabindex="-1" autocomplete="off" />
+                  </label>
+                  <label>
+                    Company
+                    <input type="text" name="company" tabindex="-1" autocomplete="off" />
+                  </label>
+                </div>
+
+                <div class="postcard__foot">
+                  <p
+                    class="postcard__status"
+                    data-contact-status
+                    hidden
+                    aria-live="polite"
+                  ></p>
+                  <button type="submit" class="postcard__send" data-cursor="Send">
+                    Send<span class="postcard__arrow" aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <span class="lockup__word lockup__word--end" aria-hidden="true"
+              >Hello</span
+            >
+          </div>
+        </div>
+
+        <div class="contact-screen__dock">
+          <p class="contact-screen__direct">
+            <span class="contact-screen__direct-label">Or straight to us</span>
+            <a href="mailto:hello.recreo@gmail.com" data-cursor="Email"
+              >hello.recreo@gmail.com</a
+            >
+            <a href="tel:+34647233220" data-cursor="Call">+34 647 233 220</a>
+          </p>
         </div>
       </div>
 
-      <div class="contact-screen__dock">
-        <p class="contact-screen__note">Based in Barcelona &amp; Madrid</p>
-        <p class="contact-screen__note contact-screen__note--end">
-          (<span data-contact-clock>Barcelona</span>)
-        </p>
-      </div>
     </section>
 
     <script type="module" src="/src/main.js"></script>
