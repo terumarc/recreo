@@ -62,3 +62,45 @@ body .detail__meta {
   align-self: flex-end;
   padding-bottom: 0.35em;
 }
+
+/* ---- Home: same layout, captions in the shared voice ----
+   The motto stays the one big thing; the hint under it and the two bottom lines
+   read like credits, so nothing competes with it. */
+body .corners__motto-hint {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .corners__services,
+body .corners__tagline {
+  font-size: clamp(0.66rem, 0.8vw, 0.8rem);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+body .corners__tagline {
+  color: var(--meta-dim);
+}
+
+body .corners__services {
+  color: #fff;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-expo-out);
+}
+
+body .corners__services:hover,
+body .corners__services:focus-visible {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .corners__services {
+    transition: none;
+  }
+}
