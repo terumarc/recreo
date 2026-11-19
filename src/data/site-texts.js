@@ -25,7 +25,7 @@ export const SITE_TEXT_GROUPS = [
     id: "home",
     title: "Portada",
     items: [
-      { key: "home.services", label: "Frase de arriba", type: "text", default: "We make ads, campaigns and brand films." },
+      { key: "home.services", label: "Frase de arriba", type: "text", default: "We build creative solutions that drive real growth." },
       { key: "home.motto.before", label: "Lema · primera línea", type: "text", default: "We like to" },
       {
         key: "home.motto.words",
