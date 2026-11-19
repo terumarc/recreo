@@ -279,14 +279,11 @@
       <header class="team__bar">
         <div class="team__head">
           <h1 id="studio-title" class="team__name">Studio</h1>
-          <div class="studio-tabs" role="tablist" aria-label="Studio">
+          <nav class="studio-tabs" aria-label="Studio">
             <button
               type="button"
               class="studio-tabs__tab"
-              role="tab"
-              id="studio-tab-team"
-              aria-controls="studio-panel-team"
-              aria-selected="true"
+              aria-current="true"
               data-studio-tab="team"
               data-cursor="Team"
             >
@@ -295,17 +292,12 @@
             <button
               type="button"
               class="studio-tabs__tab"
-              role="tab"
-              id="studio-tab-services"
-              aria-controls="studio-panel-services"
-              aria-selected="false"
-              tabindex="-1"
               data-studio-tab="services"
               data-cursor="Services"
             >
               Services<sup data-services-count></sup>
             </button>
-          </div>
+          </nav>
         </div>
         <button
           type="button"
@@ -318,12 +310,9 @@
         </button>
       </header>
 
-      <div
-        class="team__stage"
-        id="studio-panel-team"
-        role="tabpanel"
-        aria-labelledby="studio-tab-team"
-      >
+      <!-- One scroll: the faces first, what we do underneath -->
+      <div class="studio-scroll" data-studio-scroll tabindex="-1">
+      <section class="team__stage" id="studio-team" aria-label="Team">
         <h2 class="lockup-sr">The Team</h2>
 
         <div class="lockup">
@@ -465,132 +454,113 @@
             >Team</span
           >
         </div>
-      </div>
+      </section>
 
-      <!-- Services tab. One <li> per service: title, a line on what it is and
-           what it covers. Rows take their colour in order from the brand palette. -->
-      <div
+      <!-- Services, under the team. One <li> per service: title, a line on what
+           it is and what it covers. Rows take their colour in order from the brand palette. -->
+      <section
         class="studio-services"
-        id="studio-panel-services"
-        role="tabpanel"
-        aria-labelledby="studio-tab-services"
+        id="studio-services"
+        aria-label="Services"
         data-studio-services
-       
-        tabindex="-1"
-        hidden
       >
         <div class="studio-services__inner">
-          <div class="studio-services__intro">
-            <h2 class="studio-services__title">
-              <span>What</span> <span>we do</span>
-            </h2>
-            <p class="studio-services__lede">
+          <div class="ed-block ed-block--lead">
+            <p class="ed-label" aria-hidden="true">(Studio)</p>
+            <p class="ed-statement" data-text="services.lede">
               From the first idea to the final cut. We shape the concept, shoot
               it and finish it, on film, with AI or both, depending on what the
               project needs.
             </p>
           </div>
 
-          <ol class="svc-list">
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">01</span>
-              <h3 class="svc__title" data-text="services.1.title">Video production</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.1.desc">
-                  You explain the idea, we make it real. We bring your brand to
-                  life, from paper to screen.
-                </p>
-                <ul class="svc__tags" data-text-list="services.1.tags">
-                  <li>TV advertising</li>
-                  <li>Reels &amp; social ads</li>
-                  <li>Photoshoots</li>
-                  <li>Shoot production</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">02</span>
-              <h3 class="svc__title" data-text="services.2.title">Full campaigns</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.2.desc">
-                  No time to brainstorm? Leave it to us. Complete, multi-format
-                  campaign ideas built around your budget.
-                </p>
-                <ul class="svc__tags" data-text-list="services.2.tags">
-                  <li>Campaign ideas</li>
-                  <li>End-to-end projects</li>
-                  <li>Multi-format</li>
-                  <li>Short &amp; long-term campaigns</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">03</span>
-              <h3 class="svc__title" data-text="services.3.title">Brand identity</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.3.desc">
-                  A new brand that needs to look like itself. We define how it
-                  looks, sounds and who it speaks to.
-                </p>
-                <ul class="svc__tags" data-text-list="services.3.tags">
-                  <li>Visual concept</li>
-                  <li>Art direction</li>
-                  <li>Marketing</li>
-                  <li>Audience &amp; positioning</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">04</span>
-              <h3 class="svc__title" data-text="services.4.title">AI content</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.4.desc">
-                  Modern times, modern tools. Quality content made with AI and
-                  supervised by people who know film.
-                </p>
-                <ul class="svc__tags" data-text-list="services.4.tags">
-                  <li>UGC</li>
-                  <li>Product media</li>
-                  <li>Storyboards</li>
-                  <li>Fully generated ads</li>
-                  <li>VFX</li>
-                </ul>
-              </div>
-            </li>
-          </ol>
-
-          <section class="studio-how" aria-labelledby="studio-how-title">
-            <h3 id="studio-how-title" class="studio-how__title">How we work</h3>
-            <ul class="studio-how__list">
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.1.title">Ideas first</h4>
-                <p class="studio-how__text" data-text="about.1.text">
-                  Creative direction, treatment and story come before any
-                  camera, so every project starts on solid ground.
-                </p>
+          <section class="ed-block" aria-labelledby="studio-how-title">
+            <h2 class="ed-label" id="studio-how-title">(How we work)</h2>
+            <ul class="ed-how">
+              <li class="ed-how__item">
+                <p class="ed-how__text"><strong class="ed-how__name" data-text="about.1.title">Ideas first</strong> <span data-text="about.1.text">Creative direction, treatment and story come before any camera, so every project starts on solid ground.</span></p>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.2.title">Form follows the idea</h4>
-                <p class="studio-how__text" data-text="about.2.text">
-                  Film, AI or both. Each project gets the process, tools and
-                  visual language it needs.
-                </p>
+              <li class="ed-how__item">
+                <p class="ed-how__text"><strong class="ed-how__name" data-text="about.2.title">Form follows the idea</strong> <span data-text="about.2.text">Film, AI or both. Each project gets the process, tools and visual language it needs.</span></p>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.3.title">Built for speed</h4>
-                <p class="studio-how__text" data-text="about.3.text">
-                  Lean teams and smart pipelines. We move fast without giving up
-                  craft or creative control.
-                </p>
+              <li class="ed-how__item">
+                <p class="ed-how__text"><strong class="ed-how__name" data-text="about.3.title">Built for speed</strong> <span data-text="about.3.text">Lean teams and smart pipelines. We move fast without giving up craft or creative control.</span></p>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.4.title">Premium, without the drama</h4>
-                <p class="studio-how__text" data-text="about.4.text">
-                  High-end work with clear scopes, transparent budgets and no
-                  inflated process.
-                </p>
+              <li class="ed-how__item">
+                <p class="ed-how__text"><strong class="ed-how__name" data-text="about.4.title">Premium, without the drama</strong> <span data-text="about.4.text">High-end work with clear scopes, transparent budgets and no inflated process.</span></p>
               </li>
             </ul>
+          </section>
+
+          <section class="ed-block" aria-labelledby="studio-services-title">
+            <h2 class="ed-label" id="studio-services-title">(What we do)</h2>
+            <ol class="svc-list">
+              <li class="svc">
+                <span class="svc__num" aria-hidden="true">01</span>
+                <h3 class="svc__title" data-text="services.1.title">Video production</h3>
+                <div class="svc__body">
+                  <p class="svc__desc" data-text="services.1.desc">
+                    You explain the idea, we make it real. We bring your brand to
+                    life, from paper to screen.
+                  </p>
+                  <ul class="svc__tags" data-text-list="services.1.tags">
+                    <li>TV advertising</li>
+                    <li>Reels &amp; social ads</li>
+                    <li>Photoshoots</li>
+                    <li>Shoot production</li>
+                  </ul>
+                </div>
+              </li>
+              <li class="svc">
+                <span class="svc__num" aria-hidden="true">02</span>
+                <h3 class="svc__title" data-text="services.2.title">Full campaigns</h3>
+                <div class="svc__body">
+                  <p class="svc__desc" data-text="services.2.desc">
+                    No time to brainstorm? Leave it to us. Complete, multi-format
+                    campaign ideas built around your budget.
+                  </p>
+                  <ul class="svc__tags" data-text-list="services.2.tags">
+                    <li>Campaign ideas</li>
+                    <li>End-to-end projects</li>
+                    <li>Multi-format</li>
+                    <li>Short &amp; long-term campaigns</li>
+                  </ul>
+                </div>
+              </li>
+              <li class="svc">
+                <span class="svc__num" aria-hidden="true">03</span>
+                <h3 class="svc__title" data-text="services.3.title">Brand identity</h3>
+                <div class="svc__body">
+                  <p class="svc__desc" data-text="services.3.desc">
+                    A new brand that needs to look like itself. We define how it
+                    looks, sounds and who it speaks to.
+                  </p>
+                  <ul class="svc__tags" data-text-list="services.3.tags">
+                    <li>Visual concept</li>
+                    <li>Art direction</li>
+                    <li>Marketing</li>
+                    <li>Audience &amp; positioning</li>
+                  </ul>
+                </div>
+              </li>
+              <li class="svc">
+                <span class="svc__num" aria-hidden="true">04</span>
+                <h3 class="svc__title" data-text="services.4.title">AI content</h3>
+                <div class="svc__body">
+                  <p class="svc__desc" data-text="services.4.desc">
+                    Modern times, modern tools. Quality content made with AI and
+                    supervised by people who know film.
+                  </p>
+                  <ul class="svc__tags" data-text-list="services.4.tags">
+                    <li>UGC</li>
+                    <li>Product media</li>
+                    <li>Storyboards</li>
+                    <li>Fully generated ads</li>
+                    <li>VFX</li>
+                  </ul>
+                </div>
+              </li>
+            </ol>
           </section>
 
           <div class="studio-services__cta">
@@ -604,6 +574,7 @@
             >
           </div>
         </div>
+      </section>
       </div>
 
       <div class="team__dock">
@@ -625,7 +596,9 @@
             Next
           </button>
         </div>
-        <p class="team__note">(Click to turn the stamp · drag to change)</p>
+        <button type="button" class="team__more" data-studio-tab="services" data-cursor="Services">
+          (What we do<span aria-hidden="true"> ↓</span>)
+        </button>
         <p class="team__counter" data-team-counter>(01 / 03)</p>
       </div>
     </section>

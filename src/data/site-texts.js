@@ -61,6 +61,7 @@ export const SITE_TEXT_GROUPS = [
     id: "services",
     title: "Servicios (Studio → Services)",
     items: [
+      { key: "services.lede", label: "Frase de entrada", type: "multiline", default: "From the first idea to the final cut. We shape the concept, shoot it and finish it, on film, with AI or both, depending on what the project needs." },
       { key: "services.1.title", label: "Servicio 1 · nombre", type: "text", default: "Video production" },
       { key: "services.1.desc", label: "Servicio 1 · texto", type: "multiline", default: "You explain the idea, we make it real. We bring your brand to life, from paper to screen." },
       { key: "services.1.tags", label: "Servicio 1 · etiquetas", type: "list", hint: "Una por línea", default: "TV advertising\nReels & social ads\nPhotoshoots\nShoot production" },

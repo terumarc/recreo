@@ -63,7 +63,7 @@
   /* Chrome edge padding (no geometric frame) */
   --chrome-edge: 1.25rem;
   --corner-ui: 0.9375rem; /* 15px — SLAPS corner UI scale */
-  --topbar-ui: clamp(1.35rem, 2.8vw, 2.35rem); /* Menu + Contact shared scale */
+  --topbar-ui: clamp(1.05rem, 1.75vw, 1.5rem); /* Menu + Contact shared scale, in proportion to the logo */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart-out: cubic-bezier(0.25, 1, 0.5, 1);
@@ -299,22 +299,21 @@ a.corners__services:focus-visible {
   pointer-events: none;
 }
 
-/* Bottom corners — Bold (same scale L/R) */
+/* Bottom corners — one line each, set like captions (same scale L/R) */
 .corners__services,
 .corners__tagline {
-  font-size: clamp(1.22rem, 2.5vw, 2.1rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  font-size: clamp(0.85rem, 1.05vw, 1rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   text-transform: none;
   color: var(--cream);
-  text-wrap: pretty;
+  white-space: nowrap;
 }
 
 .corners__services {
   bottom: var(--chrome-edge);
   left: var(--chrome-edge);
-  max-width: min(18ch, 42vw);
 }
 
 /* Center stack — motto + hint; absolute centering lives here */
@@ -349,7 +348,7 @@ a.corners__services:focus-visible {
   padding-inline: 0.35rem;
   gap: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.35rem, 6.8vw, 5.75rem);
+  font-size: clamp(1.9rem, 4.4vw, 3.75rem);
   font-weight: 700;
   letter-spacing: var(--tracking-display);
   /* Poster density — lines lock together */
@@ -545,7 +544,6 @@ a.corners__services:focus-visible {
 .corners__tagline {
   bottom: var(--chrome-edge);
   right: var(--chrome-edge);
-  max-width: min(14ch, 42vw);
   text-align: right;
 }
 
@@ -683,24 +681,16 @@ body.detail-open .motto-verb-layer {
 }
 
 @media (max-width: 900px) {
-  .corners__services {
-    max-width: min(16ch, 48vw);
-  }
-
   .corners__statement {
     max-width: min(92vw, 26em);
   }
 
   .corners__motto {
-    font-size: clamp(2.1rem, 7.5vw, 4.25rem);
+    font-size: clamp(1.8rem, 5.4vw, 3rem);
   }
 
   .motto-verb-layer {
-    font-size: clamp(2.1rem, 7.5vw, 4.25rem);
-  }
-
-  .corners__tagline {
-    max-width: min(12ch, 48vw);
+    font-size: clamp(1.8rem, 5.4vw, 3rem);
   }
 }
 
@@ -717,18 +707,22 @@ body.detail-open .motto-verb-layer {
   .nav__trigger,
   .nav__link,
   .contact__trigger {
-    font-size: clamp(1.05rem, 5.5vw, 1.45rem);
+    font-size: clamp(0.95rem, 4.4vw, 1.15rem);
     letter-spacing: -0.035em;
   }
 
+  /* Phones: the two lines stack in the left corner instead of meeting in the middle */
   .corners__services,
   .corners__tagline {
-    font-size: clamp(0.95rem, 4.95vw, 1.3rem);
-    letter-spacing: -0.035em;
+    font-size: clamp(0.75rem, 3.3vw, 0.875rem);
   }
 
-  .corners__services {
-    max-width: 14ch;
+  .corners__tagline {
+    right: auto;
+    left: var(--chrome-edge);
+    bottom: calc(var(--chrome-edge) + 1.35em);
+    text-align: left;
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .corners__statement {
@@ -736,7 +730,7 @@ body.detail-open .motto-verb-layer {
   }
 
   .corners__motto {
-    font-size: clamp(1.85rem, 9.5vw, 2.75rem);
+    font-size: clamp(1.6rem, 8vw, 2.3rem);
     padding-inline: 0.25rem;
     line-height: 0.94;
   }
@@ -752,15 +746,11 @@ body.detail-open .motto-verb-layer {
   }
 
   .motto-verb-layer {
-    font-size: clamp(1.85rem, 9.5vw, 2.75rem);
+    font-size: clamp(1.6rem, 8vw, 2.3rem);
   }
 
   .corners__mark-img {
     width: clamp(2.1rem, 9.9vw, 2.9rem);
-  }
-
-  .corners__tagline {
-    max-width: 10ch;
   }
 
   .nav__panel {
