@@ -68,7 +68,19 @@
     <!-- ===== Corner chrome ===== -->
     <header class="corners" aria-label="Recreo">
       <div class="corners__top">
-        <a href="/" class="corners__brand">Recreo®</a>
+        <a href="/" class="corners__brand" aria-label="Recreo®, inicio">
+          <span class="corners__mark" aria-hidden="true">
+            <span id="logo-canvas" class="logo-3d"></span>
+            <img
+              class="corners__mark-img"
+              src="/recreo-slide.png"
+              alt=""
+              width="120"
+              height="72"
+              decoding="async"
+            />
+          </span>
+        </a>
 
         <nav id="site-nav" class="nav" aria-label="Site navigation">
           <button
@@ -227,18 +239,6 @@
           <span class="corners__motto-line">(but seriously)</span>
         </p>
         <p class="corners__motto-hint">(Drag and click to see our works)</p>
-      </div>
-
-      <div class="corners__mark" aria-hidden="true">
-        <div id="logo-canvas" class="logo-3d"></div>
-        <img
-          class="corners__mark-img"
-          src="/recreo-slide.png"
-          alt=""
-          width="120"
-          height="72"
-          decoding="async"
-        />
       </div>
 
       <p class="corners__tagline">Welcome to our playground.</p>

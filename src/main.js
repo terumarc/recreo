@@ -9,7 +9,6 @@ import { initWorks } from "./works.js";
 import { initTeam } from "./team.js";
 import { initMotto } from "./motto.js";
 import { initFavicon } from "./favicon.js";
-import { initBrandWordmark } from "./brand-wordmark.js";
 import { BRAND_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
 import { initRouter, startRouter } from "./router.js";
@@ -168,7 +167,6 @@ function buildIntro(patioEntrance) {
 
 async function boot() {
   initFavicon();
-  initBrandWordmark();
   await hydrateWorksFromApi({ timeoutMs: 2000 });
   buildPatio();
   initCursor();

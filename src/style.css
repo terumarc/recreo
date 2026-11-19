@@ -184,20 +184,36 @@ sup {
   pointer-events: auto;
 }
 
-/* Top-left — brand wordmark (color cycled via GSAP — brand-wordmark.js) */
+/* Top-left — the brand: the metallic 3D mark (logo3d.js) */
+/* The metallic Recreo® mark, spinning, is the brand in the corner (it links home) */
 .corners__brand {
   position: relative;
   justify-self: start;
   align-self: center;
-  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1;
-  color: #ff2d2d; /* fallback before JS; hover/focus tint handled in JS */
+  display: inline-flex;
+  line-height: 0;
+  /* The canvas has air around the mark: pull it back so the mark sits on the edge */
+  margin: -1.1rem 0 -1.1rem -0.9rem;
+}
+
+.corners__brand .corners__mark {
+  position: static;
+  translate: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: scale 0.35s var(--ease-expo-out);
+}
+
+.corners__brand:hover .corners__mark {
+  scale: 1.06;
 }
 
 .corners__brand:focus-visible {
-  outline: none;
+  outline: 1px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 /* Top-right — Contact disclosure (closed = trigger only) */
@@ -3368,56 +3384,65 @@ body.works-open .tile-transition3d {
   left: 0;
   z-index: 150;
   pointer-events: none;
-  border-radius: 50%;
   translate: -50% -50%;
 }
 
+/* One mark only: the ring below. (The dot stays in the page for cursor.js.) */
 .cursor-dot {
-  width: 8px;
-  height: 8px;
-  background: #ffffff;
+  display: none;
 }
 
+/* A small white point that inverts whatever it passes over (film, photos,
+   type), grows over what can be clicked and opens into a label where an
+   element names its action */
 .cursor-ring {
-  width: 40px;
-  height: 40px;
-  border: 1.5px solid #ffffff;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  mix-blend-mode: difference;
   display: grid;
   place-items: center;
-  transition: width 0.3s var(--ease-out), height 0.3s var(--ease-out),
-    background-color 0.3s var(--ease-out);
+  overflow: hidden;
+  transition:
+    width 0.35s var(--ease-expo-out),
+    height 0.35s var(--ease-expo-out),
+    padding 0.35s var(--ease-expo-out),
+    scale 0.15s var(--ease-out);
 }
 
 .cursor-ring__label {
   font-family: var(--font-body);
-  font-size: 0.8rem;
-  font-weight: 400;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
   color: var(--ink);
+  white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.2s;
-  letter-spacing: 0.08em;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+.cursor-ring--hover,
+.cursor-ring--work {
+  width: 44px;
+  height: 44px;
 }
 
 .cursor-ring--label {
-  width: 72px;
-  height: 72px;
-  background: #ffffff;
+  width: auto;
+  height: 30px;
+  padding: 0 0.85rem;
+  mix-blend-mode: normal;
 }
 
 .cursor-ring--label .cursor-ring__label {
   opacity: 1;
 }
 
-.cursor-ring--hover {
-  width: 56px;
-  height: 56px;
-}
-
-/* Over a piece of the home grid: the ring opens up and the work's name rides
-   next to it (cursor.js setCursorCaption, driven by patio.js) */
-.cursor-ring--work {
-  width: 56px;
-  height: 56px;
+/* Pressed: the mark gives a little */
+.cursor-ring--press {
+  scale: 0.82;
 }
 
 .cursor-caption {
@@ -3450,7 +3475,7 @@ body.works-open .tile-transition3d {
   letter-spacing: -0.01em;
   white-space: nowrap;
   /* Rides to the right of the ring, level with it; flips near the right edge */
-  translate: 40px -50%;
+  translate: 34px -50%;
   opacity: 0;
   scale: 0.92;
   transform-origin: 0 50%;
@@ -3463,7 +3488,7 @@ body.works-open .tile-transition3d {
 }
 
 .cursor-caption--left .cursor-caption__tag {
-  translate: calc(-100% - 40px) -50%;
+  translate: calc(-100% - 34px) -50%;
   transform-origin: 100% 50%;
 }
 

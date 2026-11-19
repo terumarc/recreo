@@ -6,9 +6,9 @@ import logoUrl from "./assets/recreo-mark.svg";
 
 const ROTATION_PERIOD = 9;
 /** Canvas width as a share of the viewport, clamped so it reads on phones and stays modest on wide screens. */
-export const VIEWPORT_WIDTH_RATIO = 0.13;
-const MIN_WIDTH_PX = 116;
-const MAX_WIDTH_PX = 208;
+export const VIEWPORT_WIDTH_RATIO = 0.085;
+const MIN_WIDTH_PX = 78;
+const MAX_WIDTH_PX = 132;
 const NORMAL_EXPOSURE = 1.12;
 
 const EXTRUDE = {
@@ -409,7 +409,7 @@ function setupScene(container) {
 }
 
 /**
- * Metallic extruded 3D mark — sits in the bottom-centre brand slot, slow spin, optional mouse tilt.
+ * Metallic extruded 3D mark — the brand in the top-left corner (it links home), slow spin, optional mouse tilt.
  * Resolves once the SVG mesh is built and the first frame is ready.
  * @param {string} [containerSelector]
  * @returns {Promise<void>}

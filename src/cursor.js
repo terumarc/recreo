@@ -7,9 +7,9 @@ let captionMeta = null;
 let ringEl = null;
 
 /**
- * Custom cursor: instant dot + lagging ring.
- * The ring grows on links/buttons and becomes a labeled pill
- * on elements with [data-cursor="Texto"]. Over a piece of the home grid a
+ * Custom cursor: one small inverting point (the "ring" element) that follows
+ * the pointer closely, grows on links/buttons and becomes a labeled pill on
+ * elements with [data-cursor="Texto"]. Over a piece of the home grid a
  * caption with the work's name rides next to it (setCursorCaption).
  * Disabled on touch devices.
  */
@@ -41,8 +41,8 @@ export function initCursor() {
 
   const dotX = gsap.quickTo(dot, "x", { duration: 0.1, ease: "power2.out" });
   const dotY = gsap.quickTo(dot, "y", { duration: 0.1, ease: "power2.out" });
-  const ringX = gsap.quickTo(ring, "x", { duration: 0.45, ease: "power3.out" });
-  const ringY = gsap.quickTo(ring, "y", { duration: 0.45, ease: "power3.out" });
+  const ringX = gsap.quickTo(ring, "x", { duration: 0.14, ease: "power3.out" });
+  const ringY = gsap.quickTo(ring, "y", { duration: 0.14, ease: "power3.out" });
 
   const capX = gsap.quickTo(caption, "x", { duration: 0.3, ease: "power3.out" });
   const capY = gsap.quickTo(caption, "y", { duration: 0.3, ease: "power3.out" });
@@ -57,6 +57,12 @@ export function initCursor() {
     /* Near the right edge the caption goes to the other side of the ring */
     caption.classList.toggle("cursor-caption--left", e.clientX > window.innerWidth - 400);
   });
+
+  window.addEventListener("mousedown", () => ring.classList.add("cursor-ring--press"));
+  window.addEventListener("mouseup", () => ring.classList.remove("cursor-ring--press"));
+  /* Off the window, the mark goes too */
+  document.documentElement.addEventListener("mouseleave", () => gsap.to(ring, { autoAlpha: 0, duration: 0.2 }));
+  document.documentElement.addEventListener("mouseenter", () => gsap.to(ring, { autoAlpha: 1, duration: 0.2 }));
 
   bindCursorTargets(document, { dot, ring, label });
 }
