@@ -83,6 +83,11 @@
     {
       "src": "/(works|team|studio|studio/services|services|contact|work/[^/]+)/?",
       "dest": "/index.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html",
+      "status": 404
     }
   ]
 }

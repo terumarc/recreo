@@ -1,6 +1,5 @@
 import gsap from "gsap";
 import { initDetail, openDetail, isDetailOpen } from "./detail.js";
-import { isAboutOpen } from "./about.js";
 import { currentScreen } from "./go.js";
 import {
   getCatalog,
@@ -266,8 +265,8 @@ function tileMediaHTML(p) {
   const imgs = p.images?.length ? p.images : [p.img || COVER_PLACEHOLDER];
   const isCarousel = imgs.length > 1;
   const alt = p.name
-    ? `Fotograma del proyecto ${p.name}`
-    : "Trabajo Recreo Studios";
+    ? `Still from ${p.name}`
+    : "A Recreo work";
   const mediaClass = isCarousel ? "tile__media tile__media--carousel" : "tile__media";
   const imgTags = imgs
     .map(
@@ -755,8 +754,8 @@ export function initPatio(reduced = false) {
 
   /* ---- wheel / trackpad-pinch zoom on the whole 3D scene ---- */
   const onWheel = (e) => {
-    // Screens (Works, Studio, Contact) and About own their own scrolling — never steal the wheel
-    if (isDetailOpen() || isAboutOpen() || currentScreen() !== "home" || gridPaused) return;
+    // Screens (Works, Studio, Contact) own their own scrolling — never steal the wheel
+    if (isDetailOpen() || currentScreen() !== "home" || gridPaused) return;
     e.preventDefault();
     const delta =
       e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
@@ -892,7 +891,7 @@ export function initPatio(reduced = false) {
   /** Is the grid what the visitor is looking at (nothing open over it, not being dragged)? */
   function gridIsFree() {
     if (dragging || gridPaused || document.hidden) return false;
-    if (isDetailOpen() || isAboutOpen() || currentScreen() !== "home") return false;
+    if (isDetailOpen() || currentScreen() !== "home") return false;
     /* Another screen is up over the grid, or the menu is open */
     if (document.body.classList.contains("screen-open")) return false;
     if (document.querySelector(".nav.is-open")) return false;

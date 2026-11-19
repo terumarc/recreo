@@ -229,8 +229,8 @@ function hydrateGhost(project, sourceRect) {
     delete img.dataset.fallback;
     img.src = project.img || COVER_PLACEHOLDER;
     img.alt = project.name
-      ? `Fotograma del proyecto ${project.name}`
-      : "Trabajo Recreo Studios";
+      ? `Still from ${project.name}`
+      : "A Recreo work";
     img.classList.add("is-active");
   }
 

@@ -1,0 +1,128 @@
+/* ==========================================================================
+   404 — WRONG [ slide ] TURN, the home's slide mark in the lockup's card slot.
+   Same chrome as the other screens: name top-left, Close top-right.
+   ========================================================================== */
+
+.lost {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  color: #ffffff;
+  background: #000000;
+  font-family: var(--font-body);
+}
+
+.lost[hidden] {
+  display: none;
+}
+
+.lost__bar {
+  position: absolute;
+  top: var(--chrome-edge);
+  left: var(--chrome-edge);
+  right: var(--chrome-edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+}
+
+.lost__name {
+  margin: 0;
+  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.lost__close {
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.lost__close:hover,
+.lost__close:focus-visible {
+  opacity: 0.55;
+  outline: none;
+}
+
+.lost__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 3vh, 1.75rem);
+  padding: 6rem var(--chrome-edge);
+  text-align: center;
+}
+
+.lost__lockup {
+  --lockup-font: min(8.6vw, 24vh);
+}
+
+/* The slide, drawn white like the home's mark, at the size of the words */
+.lost__slide {
+  width: calc(var(--lockup-font) * 1.05);
+  height: auto;
+  filter: brightness(0) invert(1);
+  user-select: none;
+}
+
+.lost__note {
+  margin: 0;
+  font-size: clamp(0.85rem, 1.2vw, 1rem);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.lost__back {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: var(--accent);
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.lost__back span {
+  display: inline-block;
+  transition: transform 0.5s var(--ease-expo-out);
+}
+
+.lost__back:hover,
+.lost__back:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+.lost__back:hover span,
+.lost__back:focus-visible span {
+  transform: translateX(0.18em);
+}
+
+/* The home stays put underneath, its chrome out of the way */
+body.lost-open .corners,
+body.lost-open .motto-verb-layer {
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .lost__name {
+    font-size: clamp(1.55rem, 7.5vw, 2.1rem);
+  }
+
+  .lost__close {
+    font-size: clamp(1.05rem, 5.5vw, 1.45rem);
+  }
+
+  .lost__lockup {
+    --lockup-font: 14vw;
+  }
+}

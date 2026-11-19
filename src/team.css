@@ -185,7 +185,7 @@
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.78);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -300,7 +300,7 @@
   padding-top: 0.55em;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 /* A small square swatch that fills with the row's colour */
@@ -345,7 +345,7 @@
   list-style: none;
   font-size: 0.8125rem;
   letter-spacing: -0.005em;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .svc__tags li::before {
@@ -366,6 +366,59 @@
     background-color: var(--svc-c);
     border-color: var(--svc-c);
   }
+}
+
+/* How we work: four principles side by side, not a sequence (no numbers) */
+.studio-how {
+  display: grid;
+  grid-template-columns: clamp(2.5rem, 6vw, 6rem) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 6vw, 6rem);
+  margin-top: clamp(3rem, 9vh, 6rem);
+}
+
+.studio-how__title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.studio-how__list {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vh, 2.5rem) clamp(1.5rem, 5vw, 5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-how__item {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.studio-how__name {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.studio-how__text {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+  text-wrap: pretty;
 }
 
 .studio-services__cta {
@@ -433,6 +486,15 @@
 
   .svc__num {
     padding-top: 0.35em;
+  }
+
+  .studio-how {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-how__list {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -604,7 +666,7 @@ body.has-cursor .stamp__link {
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
   pointer-events: none;
 }

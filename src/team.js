@@ -196,7 +196,7 @@ export function setStudioTab(next, { immediate = false } = {}) {
   if (changed && isOpen && !immediate && !carousel?.reducedMotion) {
     if (want === "services") {
       const rows = services.querySelectorAll(
-        ".studio-services__intro > *, .svc, .studio-services__cta"
+        ".studio-services__intro > *, .svc, .studio-how, .studio-services__cta"
       );
       gsap.fromTo(
         rows,
@@ -312,7 +312,7 @@ export function openTeam({ swap = false, tab: wantTab = "team" } = {}) {
 
   if (tab === "services") {
     const rows = teamEl.querySelectorAll(
-      ".studio-services__intro > *, .svc, .studio-services__cta"
+      ".studio-services__intro > *, .svc, .studio-how, .studio-services__cta"
     );
     openTween.fromTo(
       rows,

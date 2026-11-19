@@ -60,7 +60,9 @@ Covers of the original 15 film works live in `public/works/<id>/poster.jpg` (cop
 | **Loader length** | `LOADER_FIRST_S` / `LOADER_REPEAT_S` at the top of `src/main.js` |
 | **Light clips for the grid** | `src/data/preview.js` — the grid (and the Works wheel on phones) plays a 4-second, silent, small clip instead of the whole film. Reels: `public/instagram/<id>/preview.mp4`, next to `01.mp4` (the file explains how to make one). No clip → the film itself is used |
 | **Link previews (cards in WhatsApp, LinkedIn…)** | `server/routes/share.js` + the user-agent rules in `vercel.json` — each work's card shows its name, description and cover. Default picture: `public/og.jpg` |
-| **About / Services copy** | `index.html` — `.about-scene--ink` / `.about-scene--paper` |
+| **Services / How we work copy** | `index.html` — `#studio-panel-services` (`.svc` rows and `.studio-how__item`) |
+| **404 page** | `index.html` (`#lost`) + `src/lost.js` + `src/lost.css` |
+| **Catalog text in English** | `server/lib/migrate.js` — `translate` in `CATALOG_EDITS` (Spanish category / credit words swapped once on the live catalog) |
 | **Contact email (display)** | `index.html` — `mailto:hello.recreo@gmail.com` |
 | **Contact inbox (API mail)** | `.env` → `CONTACT_TO` |
 | **Motto verbs** | `src/motto.js` — `WORDS` |

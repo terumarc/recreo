@@ -10,6 +10,7 @@ import {
 } from "./detail.js";
 import { getCatalog } from "./data/works-api.js";
 import { slugify } from "./data/slug.js";
+import { showLost } from "./lost.js";
 
 /**
  * Addresses — every screen and every work has its own URL, so a work can be
@@ -116,6 +117,8 @@ function setTitle() {
 
 /** Bring the address in line with what is on screen. */
 function sync({ replace = false } = {}) {
+  /* The 404 keeps its own title and address until it is closed (lost.js) */
+  if (document.body.classList.contains("lost-open")) return;
   setTitle();
   if (quiet) return;
   const path = pathNow();
@@ -203,8 +206,8 @@ export function initRouter() {
 export function startRouter() {
   const route = parse(window.location.pathname);
   if (!route || (route.work && !isWorkOpenable(workBySlug(route.work)))) {
-    /* Unknown address: this is home */
-    window.history.replaceState({ screen: "home" }, "", "/");
+    /* Unknown address (or a work that is not on the site any more): say so */
+    showLost();
     return;
   }
   if (route.screen === "home") return;

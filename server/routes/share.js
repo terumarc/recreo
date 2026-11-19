@@ -17,9 +17,9 @@ import { slugify } from "../../src/data/slug.js";
  */
 
 const BRAND = "RECREO®";
-const SITE_TITLE = `${BRAND} — Hacemos vídeo que se siente`;
+const SITE_TITLE = `${BRAND} — Video you can feel`;
 const SITE_DESCRIPTION =
-  "Recreo — estudio creativo de vídeo. Dirección, producción y postproducción de historias que se sienten antes de entenderse.";
+  "Recreo is a creative video studio in Barcelona & Madrid. Direction, production and post-production for stories you feel before you understand them.";
 /** Shown when a page has no picture of its own (public/og.jpg). */
 const DEFAULT_IMAGE = "/og.jpg";
 
@@ -28,23 +28,23 @@ const PAGES = {
   works: {
     path: "/works",
     title: `Works — ${BRAND}`,
-    description: "Todos los trabajos de Recreo: campañas, piezas de marca, fashion films y reels.",
+    description: "Every Recreo work: campaigns, brand pieces, fashion films and reels.",
   },
   studio: {
     path: "/studio",
     title: `Studio — ${BRAND}`,
-    description: "Quién hace Recreo y qué hacemos.",
+    description: "Who makes Recreo, and what we do.",
   },
   services: {
     path: "/studio/services",
     title: `Services — ${BRAND}`,
     description:
-      "Producción de vídeo, campañas completas, identidad de marca y contenido con IA.",
+      "Video production, full campaigns, brand identity and AI content.",
   },
   contact: {
     path: "/contact",
     title: `Contact — ${BRAND}`,
-    description: "Cuéntanos tu proyecto. Barcelona y Madrid.",
+    description: "Tell us about your project. Barcelona & Madrid.",
   },
 };
 /* Old address */

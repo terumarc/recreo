@@ -1,13 +1,12 @@
 import gsap from "gsap";
-import { openAbout, closeAbout, isAboutOpen } from "./about.js";
-import { ABOUT_ENABLED } from "./site-config.js";
 import { bindCursorTargets } from "./cursor.js";
 import { goTo, currentScreen } from "./go.js";
 
 /**
  * Top-center (Menu) disclosure — expands downward to Works · Studio · Contact.
  * Also wires every link that opens a screen from elsewhere on the page:
- * [data-contact-open] → Contact, [data-services-open] → Studio · Services.
+ * [data-contact-open] → Contact, [data-services-open] → Studio · Services,
+ * [data-works-open] → Works (the skip link).
  */
 export function initNav() {
   const nav = document.querySelector("#site-nav");
@@ -30,11 +29,8 @@ export function initNav() {
     });
   };
 
-  setActive("works");
+  setActive(null);
 
-  if (!ABOUT_ENABLED) {
-    nav.querySelector('[data-nav="about"]')?.setAttribute("hidden", "");
-  }
 
   const killTween = () => {
     if (tween) {
@@ -143,14 +139,6 @@ export function initNav() {
       e.preventDefault();
       closeMenu();
 
-      if (name === "about") {
-        goTo("home");
-        openAbout();
-        setActive("about");
-        return;
-      }
-
-      if (isAboutOpen()) closeAbout();
       /* The Studio link always lands on the people first */
       goTo(name, name === "team" ? { tab: "team" } : {});
       setActive(name);
@@ -162,17 +150,19 @@ export function initNav() {
     if (!(e.target instanceof Element)) return;
     const contact = e.target.closest("[data-contact-open]");
     const services = e.target.closest("[data-services-open]");
-    if (!contact && !services) return;
+    const works = e.target.closest("[data-works-open]");
+    if (!contact && !services && !works) return;
     e.preventDefault();
     closeMenu();
-    if (isAboutOpen()) closeAbout();
     if (contact) goTo("contact");
+    else if (works) goTo("works");
     else goTo("team", { tab: "services" });
   });
 
   document.addEventListener("pointerdown", (e) => {
     if (!open) return;
-    if (nav.contains(e.target)) return;
+    /* The veil behind the links is the nav itself (::before): a press on it closes */
+    if (nav.contains(e.target) && e.target !== nav) return;
     closeMenu();
   });
 
@@ -187,7 +177,7 @@ export function initNav() {
   const follow = () => {
     const now = currentScreen();
     if (now !== "home") setActive(now);
-    else if (!isAboutOpen()) setActive("works");
+    else setActive(null);
   };
   [
     "recreo:works-open",
@@ -196,19 +186,13 @@ export function initNav() {
     "recreo:team-close",
     "recreo:contact-open",
     "recreo:contact-close",
-    "recreo:about-close",
   ].forEach((type) => window.addEventListener(type, follow));
-
-  document.querySelectorAll("[data-about-close]").forEach((el) => {
-    el.addEventListener("click", () => setActive("works"));
-  });
 
   /* Brand returns to patio (closes overlays) */
   document.querySelector(".corners__brand")?.addEventListener("click", (e) => {
-    if (!isAboutOpen() && currentScreen() === "home") return;
+    if (currentScreen() === "home") return;
     e.preventDefault();
-    if (isAboutOpen()) closeAbout();
     goTo("home");
-    setActive("works");
+    setActive(null);
   });
 }

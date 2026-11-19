@@ -15,7 +15,7 @@
  * The project page (what opens when a work is clicked) also shows, when set:
  * `caption` = the explanation of the project (blank line = new paragraph).
  * `client`, `year` = shown beside it.
- * `credits` = one "Role: Name" per line, e.g. "Dirección: Marc Teruel\nDOP: …".
+ * `credits` = one "Role: Name" per line, e.g. "Direction: Marc Teruel\nDOP: …".
  * `pieces`  = the photos (and extra videos) of the work, in order:
  *             [{ image: "/works/<id>/01.jpg" }, { image: "…", caption: "…" }, …]
  *             Photos go in public/works/<id>/.
@@ -27,7 +27,7 @@ export const FILM_WORKS = [
   {
     id: "alfies-mission",
     name: "ALFIE'S MISSION",
-    meta: "Dirección · Campaña",
+    meta: "Direction · Campaign",
     img: "https://i.vimeocdn.com/video/2112362005-fc2d2480759c341f2860ef5efe434ce8d8fbef970f3045d3edf0dd81acc8298d-d_1280?region=us",
   },
   {
@@ -39,7 +39,7 @@ export const FILM_WORKS = [
   {
     id: "alfies-mission-el-pueblo",
     name: "ALFIE'S MISSION: EL PUEBLO",
-    meta: "Campaña",
+    meta: "Campaign",
     img: "https://i.vimeocdn.com/video/2073930712-1d62198a2df241548b557ba653d86f92d118e96f0d2fcf2d34f2c6b105f6ec7f-d_1280?region=us",
   },
   {
@@ -51,7 +51,7 @@ export const FILM_WORKS = [
   {
     id: "velodrome",
     name: "VELODROME",
-    meta: "Dirección",
+    meta: "Direction",
     img: "https://i.vimeocdn.com/video/1927161342-2b1e9a4bebf95cb6a3eb1be5cf94e43270cc45c0fb4e1bba65707b6db7a6e15f-d_1280?region=us",
   },
   {
@@ -63,25 +63,25 @@ export const FILM_WORKS = [
   {
     id: "mejor-k-ayer",
     name: "MEJOR K AYER",
-    meta: "Videoclip · Zé Gueretti",
+    meta: "Music video · Zé Gueretti",
     img: "https://i.vimeocdn.com/video/1592266152-498acfa2abc9af158507a8ed9c3c5261bdd309a1df7bec85c3971ba587a13c2c-d_1280?region=us",
   },
   {
     id: "hubert",
     name: "HUBERT",
-    meta: "Cortometraje",
+    meta: "Short film",
     img: "https://i.vimeocdn.com/video/1784693597-1c94ab79902706a5dea2ea95c223dd33e0ca9e5787bc80f3ddc39990a291aa55-d_1280?region=us",
   },
   {
     id: "gozo",
     name: "GOZO",
-    meta: "Comercial",
+    meta: "Commercial",
     img: "https://i.vimeocdn.com/video/1592481341-35ac8083a8e5035dd8451903f618ad3b404062e49426e18001772b50ba39dba8-d_1280?region=us",
   },
   {
     id: "kyoto-13",
     name: "KYOTO 13",
-    meta: "Comercial",
+    meta: "Commercial",
     img: "https://i.vimeocdn.com/video/1783902974-58cec27a592169a3a5dff9eb9175e322db81f600751d05655c1f1da7aca020b7-d_1280?region=us",
   },
 ];
