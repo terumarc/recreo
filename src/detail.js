@@ -742,7 +742,8 @@ function workFromTile(tileEl) {
   const img =
     tileEl.querySelector(".tile__media img.is-active") ||
     tileEl.querySelector(".tile__media img");
-  if (img?.src) work.poster = img.src;
+  /* (Home tiles ask Vimeo for small covers; the detail fills the screen) */
+  if (img?.src) work.poster = img.src.replace(/(vimeocdn\.com\/.*)-d_640(?=\?|$)/i, "$1-d_1280");
   if (img?.alt) work.alt = img.alt;
   work.aspect = getTileAspect(tileEl);
   return work;

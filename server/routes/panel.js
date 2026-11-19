@@ -337,6 +337,6 @@ panelRoutes.put("/textos", async (c) => {
 export const siteRoutes = new Hono();
 siteRoutes.get("/", async (c) => {
   const site = await loadSite();
-  c.header("Cache-Control", "public, max-age=30, s-maxage=30");
+  c.header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=604800");
   return c.json({ ok: true, values: site.values, updatedAt: site.updatedAt });
 });

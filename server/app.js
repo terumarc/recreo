@@ -38,14 +38,17 @@ export function createApp() {
   /* Link previews for the apps that build a card from a pasted address */
   app.route("/share", shareRoutes);
 
-  /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume) */
-  app.use(
-    "/uploads/*",
-    serveStatic({
-      root: UPLOADS_DIR,
-      rewriteRequestPath: (path) => path.replace(/^\/uploads/, ""),
-    })
-  );
+  /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume). On
+     Vercel uploads live in Blob, at their own addresses. */
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    app.use(
+      "/uploads/*",
+      serveStatic({
+        root: UPLOADS_DIR,
+        rewriteRequestPath: (path) => path.replace(/^\/uploads/, ""),
+      })
+    );
+  }
 
   app.notFound((c) => c.json({ ok: false, error: "Not found" }, 404));
 

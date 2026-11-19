@@ -262,8 +262,13 @@ function crossOriginAttr(src) {
   return /^https?:\/\//i.test(src) ? ' crossorigin="anonymous"' : "";
 }
 
+/** Tiles are small: Vimeo covers are asked for at 640 px, not the 1280 px the detail uses. */
+function tileSrc(src) {
+  return /vimeocdn\.com/i.test(src) ? src.replace(/-d_1280(?=\?|$)/, "-d_640") : src;
+}
+
 function tileMediaHTML(p) {
-  const imgs = p.images?.length ? p.images : [p.img || COVER_PLACEHOLDER];
+  const imgs = (p.images?.length ? p.images : [p.img || COVER_PLACEHOLDER]).map(tileSrc);
   const isCarousel = imgs.length > 1;
   const alt = p.name
     ? `Fotograma del proyecto ${p.name}`

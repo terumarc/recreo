@@ -171,8 +171,8 @@ async function boot() {
   /* The catalog and the texts edited in the panel, both before anything is
      measured or animated (each falls back to what ships with the page) */
   await Promise.all([
-    hydrateWorksFromApi({ timeoutMs: 2000 }),
-    hydrateSiteTexts({ timeoutMs: 1500 }),
+    hydrateWorksFromApi({ timeoutMs: 1200 }),
+    hydrateSiteTexts({ timeoutMs: 1000 }),
   ]);
   buildPatio();
   initCursor();
