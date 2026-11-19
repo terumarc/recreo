@@ -11,6 +11,7 @@ import { initMotto } from "./motto.js";
 import { initFavicon } from "./favicon.js";
 import { BRAND_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
+import { hydrateSiteTexts } from "./site-texts-apply.js";
 import { initRouter, startRouter } from "./router.js";
 
 /**
@@ -167,7 +168,12 @@ function buildIntro(patioEntrance) {
 
 async function boot() {
   initFavicon();
-  await hydrateWorksFromApi({ timeoutMs: 2000 });
+  /* The catalog and the texts edited in the panel, both before anything is
+     measured or animated (each falls back to what ships with the page) */
+  await Promise.all([
+    hydrateWorksFromApi({ timeoutMs: 2000 }),
+    hydrateSiteTexts({ timeoutMs: 1500 }),
+  ]);
   buildPatio();
   initCursor();
   initNav();

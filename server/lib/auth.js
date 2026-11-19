@@ -53,6 +53,10 @@ export function requireAdmin(c) {
   const alt = c.req.header("x-admin-token")?.trim();
   const token = bearer || alt || "";
 
+  /* No password at all = the panel or the CMS checking whether it is locked:
+     answer "locked" without counting it as a wrong guess. */
+  if (!token) return c.json({ ok: false, error: "Unauthorized" }, 401);
+
   const key = clientKey(c);
   const failed = recentFailures(key);
   if (failed.length >= FAILED_MAX) {

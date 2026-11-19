@@ -141,12 +141,14 @@
               <a
                 class="contact__line"
                 href="mailto:hello.recreo@gmail.com"
+                data-text-email="contact.email"
                 data-cursor="Email"
                 >hello.recreo@gmail.com</a
               >
               <a
                 class="contact__line"
                 href="tel:+34647233220"
+                data-text-phone="contact.phone"
                 data-cursor="Call"
                 >+34 647233220</a
               >
@@ -217,13 +219,13 @@
         </div>
       </div>
 
-      <p class="corners__services">
+      <p class="corners__services" data-text="home.services">
         We build creative solutions that drive real growth.
       </p>
 
       <div class="corners__statement">
         <p class="corners__motto" aria-live="polite">
-          <span class="corners__motto-line">We like to</span>
+          <span class="corners__motto-line" data-text="home.motto.before">We like to</span>
           <span class="corners__motto-line corners__motto-line--verb">
             <span class="corners__motto-verb"
               ><span class="corners__motto-slot"
@@ -235,12 +237,12 @@
               ></span
             >
           </span>
-          <span class="corners__motto-line">(but seriously)</span>
+          <span class="corners__motto-line" data-text="home.motto.after">(but seriously)</span>
         </p>
-        <p class="corners__motto-hint">(Drag and click to see our works)</p>
+        <p class="corners__motto-hint" data-text="home.motto.hint">(Drag and click to see our works)</p>
       </div>
 
-      <p class="corners__tagline">Welcome to our playground.</p>
+      <p class="corners__tagline" data-text="home.tagline">Welcome to our playground.</p>
     </header>
 
 
@@ -391,16 +393,16 @@
 
             <h1 id="about-title" class="about-mega" data-about-poster>
               <span class="about-mega__line">
-                <span class="about-mega__inner">Why</span>
+                <span class="about-mega__inner" data-text="about.title1">Why</span>
               </span>
               <span class="about-mega__line about-mega__line--accent">
-                <span class="about-mega__inner">Recreo?</span>
+                <span class="about-mega__inner" data-text="about.title2">Recreo?</span>
               </span>
             </h1>
 
             <div class="about-rail" data-about-rail aria-hidden="true">
               <span class="about-rail__title"
-                >Why <span class="about-rail__accent">Recreo?</span></span
+                ><span data-text="about.title1">Why</span> <span class="about-rail__accent" data-text="about.title2">Recreo?</span></span
               >
               <span class="about-rail__meta">01 — Manifesto</span>
             </div>
@@ -412,8 +414,8 @@
                   <span class="why-info__ghost" aria-hidden="true">01</span>
                   <span class="why-info__num" aria-hidden="true">01</span>
                   <div class="why-info__main">
-                    <h2 class="why-info__title">Ideas First</h2>
-                    <p class="why-info__text">
+                    <h2 class="why-info__title" data-text="about.1.title">Ideas First</h2>
+                    <p class="why-info__text" data-text="about.1.text">
                       We develop and shape ideas into clear, visual concepts. From
                       creative direction to treatment and storytelling, we make sure
                       every project starts with a strong foundation.
@@ -424,8 +426,8 @@
                   <span class="why-info__ghost" aria-hidden="true">02</span>
                   <span class="why-info__num" aria-hidden="true">02</span>
                   <div class="why-info__main">
-                    <h2 class="why-info__title">Form Follows the Idea</h2>
-                    <p class="why-info__text">
+                    <h2 class="why-info__title" data-text="about.2.title">Form Follows the Idea</h2>
+                    <p class="why-info__text" data-text="about.2.text">
                       We work across film, AI or both, depending on what the project
                       needs. Each production defines its own process, tools and visual
                       language.
@@ -436,8 +438,8 @@
                   <span class="why-info__ghost" aria-hidden="true">03</span>
                   <span class="why-info__num" aria-hidden="true">03</span>
                   <div class="why-info__main">
-                    <h2 class="why-info__title">Built for Speed</h2>
-                    <p class="why-info__text">
+                    <h2 class="why-info__title" data-text="about.3.title">Built for Speed</h2>
+                    <p class="why-info__text" data-text="about.3.text">
                       Efficient workflows, flexible teams and smart pipelines. We move
                       fast without compromising craft or creative control.
                     </p>
@@ -447,8 +449,8 @@
                   <span class="why-info__ghost" aria-hidden="true">04</span>
                   <span class="why-info__num" aria-hidden="true">04</span>
                   <div class="why-info__main">
-                    <h2 class="why-info__title">Premium Without the Drama</h2>
-                    <p class="why-info__text">
+                    <h2 class="why-info__title" data-text="about.4.title">Premium Without the Drama</h2>
+                    <p class="why-info__text" data-text="about.4.text">
                       We deliver high-end visuals with clarity and control. Clear
                       scopes, transparent budgets and focused execution, no unnecessary
                       steps, no inflated processes.
@@ -509,12 +511,12 @@
                   <span class="svc-info__ghost" aria-hidden="true">01</span>
                   <span class="svc-info__num" aria-hidden="true">01</span>
                   <div class="svc-info__main">
-                    <h3 class="svc-info__title">Video Production</h3>
-                    <p class="svc-info__desc">
+                    <h3 class="svc-info__title" data-text="services.1.title">Video Production</h3>
+                    <p class="svc-info__desc" data-text="services.1.desc">
                       You explain the idea, we make it a reality. We bring your brand
                       identity to life, from paper to screen.
                     </p>
-                    <ul class="svc-info__tags">
+                    <ul class="svc-info__tags" data-text-list="services.1.tags">
                       <li>TV advertising</li>
                       <li>Reel advertising</li>
                       <li>Photoshoots</li>
@@ -526,12 +528,12 @@
                   <span class="svc-info__ghost" aria-hidden="true">02</span>
                   <span class="svc-info__num" aria-hidden="true">02</span>
                   <div class="svc-info__main">
-                    <h3 class="svc-info__title">Full Campaign</h3>
-                    <p class="svc-info__desc">
+                    <h3 class="svc-info__title" data-text="services.2.title">Full Campaign</h3>
+                    <p class="svc-info__desc" data-text="services.2.desc">
                       No time to brainstorm? Leave it to us. Complete, multi-format
                       campaign ideas tailored to your budget.
                     </p>
-                    <ul class="svc-info__tags">
+                    <ul class="svc-info__tags" data-text-list="services.2.tags">
                       <li>Campaign ideas</li>
                       <li>End-to-end projects</li>
                       <li>Multi-format</li>
@@ -543,12 +545,12 @@
                   <span class="svc-info__ghost" aria-hidden="true">03</span>
                   <span class="svc-info__num" aria-hidden="true">03</span>
                   <div class="svc-info__main">
-                    <h3 class="svc-info__title">Brand Identity</h3>
-                    <p class="svc-info__desc">
+                    <h3 class="svc-info__title" data-text="services.3.title">Brand Identity</h3>
+                    <p class="svc-info__desc" data-text="services.3.desc">
                       Just spawned as a brand and you need to identify yourself, we
                       are here for you.
                     </p>
-                    <ul class="svc-info__tags">
+                    <ul class="svc-info__tags" data-text-list="services.3.tags">
                       <li>Visual concept</li>
                       <li>Aesthetic decisions</li>
                       <li>Marketing</li>
@@ -560,12 +562,12 @@
                   <span class="svc-info__ghost" aria-hidden="true">04</span>
                   <span class="svc-info__num" aria-hidden="true">04</span>
                   <div class="svc-info__main">
-                    <h3 class="svc-info__title">Ai Content</h3>
-                    <p class="svc-info__desc">
+                    <h3 class="svc-info__title" data-text="services.4.title">Ai Content</h3>
+                    <p class="svc-info__desc" data-text="services.4.desc">
                       Modern times require modern solutions. Contact us to create
                       quality AI-supervised content.
                     </p>
-                    <ul class="svc-info__tags">
+                    <ul class="svc-info__tags" data-text-list="services.4.tags">
                       <li>User generated content</li>
                       <li>Product media</li>
                       <li>Storyboard</li>
@@ -619,12 +621,14 @@
                   <a
                     class="brand-footer__line"
                     href="mailto:hello.recreo@gmail.com"
+                data-text-email="contact.email"
                     data-cursor="Email"
                     >hello.recreo@gmail.com</a
                   >
                   <a
                     class="brand-footer__line"
                     href="tel:+34647233220"
+                data-text-phone="contact.phone"
                     data-cursor="Call"
                     >+34 647233220</a
                   >
@@ -784,6 +788,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/barry.png"
+                    data-text-img="team.1.photo"
                     alt="M.D. Barry — Producer"
                     width="413"
                     height="590"
@@ -793,11 +798,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/barry.png')"
+                    data-text-mask="team.1.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">M.D.<br />Barry</p>
-                    <p class="stamp__role">Producer</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.1.name">M.D.<br />Barry</p>
+                    <p class="stamp__role" data-text="team.1.role">Producer</p>
+                    <p class="stamp__bio" data-text="team.1.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -818,6 +824,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/teruel.png"
+                    data-text-img="team.2.photo"
                     alt="M. Teruel — Creative Director"
                     width="386"
                     height="559"
@@ -827,11 +834,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/teruel.png')"
+                    data-text-mask="team.2.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">M.<br />Teruel</p>
-                    <p class="stamp__role">Creative Dir.</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.2.name">M.<br />Teruel</p>
+                    <p class="stamp__role" data-text="team.2.role">Creative Dir.</p>
+                    <p class="stamp__bio" data-text="team.2.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -852,6 +860,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/garcia.png"
+                    data-text-img="team.3.photo"
                     alt="A. García — Producer"
                     width="634"
                     height="379"
@@ -861,11 +870,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/garcia.png')"
+                    data-text-mask="team.3.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">A.<br />García</p>
-                    <p class="stamp__role">Producer</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.3.name">A.<br />García</p>
+                    <p class="stamp__role" data-text="team.3.role">Producer</p>
+                    <p class="stamp__bio" data-text="team.3.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"

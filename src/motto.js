@@ -1,7 +1,8 @@
 import gsap from "gsap";
+import { siteList } from "./site-texts-apply.js";
 
 /** Picaresco / cheeky verbs — contrast with “(but seriously)”. Title Case. */
-const WORDS = [
+const DEFAULT_WORDS = [
   "Play",
   "Misbehave",
   "Mess Around",
@@ -22,6 +23,10 @@ const WORDS = [
   "Cut Loose",
 ];
 
+/* The verbs can be changed in the panel (/admin → Textos); read once the
+   texts have arrived, i.e. when the motto starts. */
+let WORDS = DEFAULT_WORDS;
+
 const HOLD = 1.55;
 const EXIT = 0.22;
 const ADAPT = 0.34;
@@ -39,6 +44,8 @@ const WIDTH_PAD = 14;
  * Painted verbs live in a body-level layer — solid white.
  */
 export function initMotto() {
+  const fromPanel = siteList("home.motto.words");
+  WORDS = fromPanel.length ? fromPanel : DEFAULT_WORDS;
   const root = document.querySelector(".corners__motto");
   const slot = root?.querySelector(".corners__motto-slot");
   const clip = root?.querySelector(".corners__motto-clip");

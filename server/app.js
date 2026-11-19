@@ -5,6 +5,7 @@ import { contactRoutes } from "./routes/contact.js";
 import { worksRoutes } from "./routes/works.js";
 import { adminRoutes } from "./routes/admin.js";
 import { shareRoutes } from "./routes/share.js";
+import { panelRoutes, siteRoutes } from "./routes/panel.js";
 import { UPLOADS_DIR } from "./config.js";
 
 export function createApp() {
@@ -30,6 +31,10 @@ export function createApp() {
   app.route("/api/contact", contactRoutes);
   app.route("/api/works", worksRoutes);
   app.route("/api/admin", adminRoutes);
+  /* Private panel: CRM, quotes, site texts (same password as the CMS) */
+  app.route("/api/panel", panelRoutes);
+  /* Public: the general texts of the site, as edited in the panel */
+  app.route("/api/site", siteRoutes);
   /* Link previews for the apps that build a card from a pasted address */
   app.route("/share", shareRoutes);
 

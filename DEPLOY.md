@@ -11,7 +11,10 @@ contacto y lo que se sube desde `/cms` en **Vercel Blob** (tienda
 | `ADMIN_OPEN` | `false` — el CMS pide contraseña |
 | `ADMIN_TOKEN` | La contraseña del CMS |
 | `MAX_VIDEO_MB` | Opcional. Tamaño máximo de un vídeo subido desde el CMS (por defecto 150). Los vídeos largos, mejor en Vimeo |
+| `SUPABASE_SERVICE_KEY` | Clave secreta de Supabase (proyecto «401» → Project Settings → API Keys → *secret*). La usa el panel privado (`/admin`: CRM y presupuestos). Solo va aquí: nunca en el navegador ni en el repositorio |
 | `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | Opcionales: para que los mensajes del formulario lleguen por correo |
+
+**Panel privado (`/admin`).** Con la misma contraseña del CMS. Tiene Textos (los textos generales de la web, guardados junto al catálogo), CRM y Presupuestos. CRM y presupuestos viven en Supabase, en el esquema `recreo` del proyecto «401» (separado de las tablas de esa app); la búsqueda semanal de contactos escribe ahí directamente.
 
 Sin `BLOB_READ_WRITE_TOKEN` (en tu ordenador) la API usa archivos locales,
 como antes: `npm run dev`.
