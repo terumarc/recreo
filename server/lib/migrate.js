@@ -59,6 +59,21 @@ const CATALOG_EDITS = [
     id: "2026-10-05-instagram-alfies-beach-back",
     publish: ["ig:DUiXmYCCDT5"],
   },
+  {
+    /* Nov 2026: off the site go Rendermaster 4K, Discover Must and every
+       Instagram work (they stay in /cms as drafts). */
+    id: "2026-11-19-retire-rendermaster-discover-instagram",
+    unpublish: [
+      "rendermaster-4k",
+      "discover-must",
+      "ig:DW8gv0giMPl",
+      "ig:DVi0RJFiedK",
+      "ig:DVYRHBzCQxz",
+      "ig:DVJzPX3iI8h",
+      "ig:DVJfm_diCjG",
+      "ig:DUiXmYCCDT5",
+    ],
+  },
 ];
 
 const LEGACY_SOURCE = "vimeo";
