@@ -865,6 +865,10 @@ body.has-cursor .case__next {
     grid-row: auto;
   }
 
+  .case__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .case__next-body {
     flex-direction: column-reverse;
     align-items: flex-start;
