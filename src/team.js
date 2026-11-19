@@ -58,7 +58,7 @@ export function initTeam() {
       if (unflip() && isOpen) carousel?.start();
       if (!counterEl) return;
       const total = carouselEl.querySelectorAll("[data-lockup-slide]").length;
-      counterEl.textContent = `(${pad(index + 1)} / ${pad(total)})`;
+      counterEl.textContent = `${pad(index + 1)} / ${pad(total)}`;
     },
   });
   if (!carousel.slides.length) return;

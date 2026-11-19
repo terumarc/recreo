@@ -39,7 +39,7 @@ const HOME_PARTS = [
   { sel: ".corners__tagline", from: { y: 16 }, at: 0.36 },
   { sel: ".corners__statement", from: { y: 18, scale: 0.96 }, at: 0.44 },
   { sel: ".motto-verb-layer", from: {}, at: 0.5 },
-  { sel: ".corners__brand, .contact", from: { y: -14 }, at: 0.6 },
+  { sel: ".corners__brand", from: { y: -14 }, at: 0.6 },
 ];
 
 /* Only what was tweened is cleared: the motto layer's own transforms are not ours */

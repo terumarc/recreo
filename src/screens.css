@@ -12,7 +12,6 @@ body.screen-open .corners {
 /* The home chrome leaves and returns under screens.js (homeLeave / homeReturn),
    in step with the curtain — not on the *-open rules' own fade */
 html body.screen-open .corners__brand,
-html body.screen-open .contact,
 html body.screen-open .corners__services,
 html body.screen-open .corners__statement,
 html body.screen-open .corners__mark,

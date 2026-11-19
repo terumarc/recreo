@@ -351,7 +351,6 @@
 
 /* ---- Chrome: same hide pattern as Works — keep (Menu) usable ---- */
 body.team-open .corners__brand,
-body.team-open .contact,
 body.team-open .corners__services,
 body.team-open .corners__statement,
 body.team-open .corners__mark,
@@ -620,15 +619,17 @@ body.has-cursor .stamp__link {
 .asa-pillar__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.6em;
+  gap: 0 0.5em;
   margin: 0.6em 0 0;
   padding: 0;
   list-style: none;
   color: rgba(255, 255, 255, 0.62);
 }
 
-.asa-pillar__tags li::before { content: "("; }
-.asa-pillar__tags li::after { content: ")"; }
+/* Tags read as one credit line, separated by a mid dot (no brackets) */
+.asa-pillar__tags li:not(:last-child)::after {
+  content: "\00a0·";
+}
 
 /* Recreo's touch: each pillar takes its brand colour under the pointer */
 @media (hover: hover) {

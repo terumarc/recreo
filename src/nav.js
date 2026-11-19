@@ -17,6 +17,20 @@ export function initNav() {
   const links = [...nav.querySelectorAll(".nav__link")];
   if (!trigger || !panel) return;
 
+  /* On a screen, Menu rises to the line of that screen's Close. The home bar
+     centres Menu on the logo, so how far depends on the logo's height at this
+     width: measured here, applied in editorial.css (--menu-lift). */
+  const bar = nav.closest(".corners__top");
+  const measureLift = () => {
+    if (!bar) return;
+    const lift = nav.getBoundingClientRect().top - bar.getBoundingClientRect().top;
+    document.documentElement.style.setProperty("--menu-lift", `${Math.max(0, lift).toFixed(1)}px`);
+  };
+  measureLift();
+  window.addEventListener("resize", measureLift, { passive: true });
+  document.fonts?.ready?.then(measureLift);
+  document.querySelector(".corners__logo")?.addEventListener("load", measureLift, { once: true });
+
   bindCursorTargets(document.querySelector(".corners") ?? document);
   bindCursorTargets(nav);
 

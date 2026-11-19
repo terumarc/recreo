@@ -239,3 +239,158 @@ body .case__about--facts-only .case__facts {
     margin-top: 2rem;
   }
 }
+
+/* ---- Top bar: logo left, Menu right (Contact lives inside the menu) ---- */
+body .corners__top .nav {
+  grid-column: 3;
+  justify-self: end;
+  align-items: flex-end;
+}
+
+body .nav__panel {
+  left: auto;
+  right: 0;
+  translate: none;
+  align-items: flex-end;
+  gap: 0.35rem;
+  text-align: right;
+}
+
+/* Menu links in the tight caps of Services */
+body .nav__link {
+  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+/* A screen keeps its own Close in the corner: Menu slides in beside it and
+   rises to that bar's line (nav.js measures --menu-lift for the logo's height).
+   Moved with `translate` on the trigger and panel, not on .nav, so the menu's
+   fixed veil (.nav::before) keeps covering the whole view. */
+body .nav {
+  --menu-fs: var(--topbar-ui);
+}
+
+body .nav__trigger {
+  transition:
+    color 0.4s var(--ease-expo-out),
+    translate 0.7s var(--ease-expo-out);
+}
+
+body .nav__panel {
+  transition: translate 0.7s var(--ease-expo-out);
+}
+
+body.screen-open .nav__trigger,
+body.screen-open .nav__panel,
+body.contact-open .nav__trigger,
+body.contact-open .nav__panel {
+  /* "Close" is 2.4em wide; Menu keeps 0.9em of air before it. Upwards: undo
+     the home bar's centring on the logo, then sit where the screen bar centres
+     Close against its larger title. */
+  translate:
+    calc(-3.3 * var(--menu-fs))
+    calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
+}
+
+@media (max-width: 640px) {
+  body .nav {
+    --menu-fs: clamp(0.95rem, 4.4vw, 1.15rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .nav__trigger,
+  body .nav__panel {
+    transition: none;
+  }
+}
+
+/* ---- Studio: the back of each stamp reads like a Services pillar ---- */
+body .stamp__role,
+body .stamp__link {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+body .stamp__bio {
+  margin-top: 0.35em;
+  max-width: 17em;
+  font-family: var(--font-display);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+body .stamp__link::after {
+  content: "\00a0→";
+}
+
+/* ---- Contact: the postcard written in block capitals ---- */
+body .postcard__dear {
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+body .postcard__label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* The message and the name in caps, like the rest; the email stays as typed */
+body .postcard__text,
+body .postcard__input[name="name"] {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+body .postcard__text {
+  font-size: clamp(0.82rem, 0.95vw, 0.92rem);
+}
+
+body .postcard__input[name="name"] {
+  font-size: clamp(0.9rem, 1.05vw, 1rem);
+}
+
+body .postcard__to-name,
+body .postcard__send {
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+body .postcard__to-city,
+body .postcard__status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* ---- 404: the way back in the motto's caps ---- */
+body .lost__back {
+  font-size: clamp(1.3rem, 2.5vw, 2.15rem);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+/* ---- Services close: the invitation in the same caps ---- */
+body .studio-services__cta-text {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .studio-services__cta-link {
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+}
