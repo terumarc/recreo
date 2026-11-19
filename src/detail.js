@@ -1035,11 +1035,15 @@ function paragraphsHTML(text) {
     .join("");
 }
 
+/* Nov 2026: the works' texts (caption) are off the site for now. They stay in
+   /cms untouched; set this back to true to show them again. */
+const SHOW_CAPTIONS = false;
+
 /** Does the work have a page under its film (explanation, credits, photos)? */
 function hasStory(work) {
   return Boolean(
     work &&
-      (work.caption || work.client || work.year || work.credits || work.pieces?.length)
+      ((SHOW_CAPTIONS && work.caption) || work.client || work.year || work.credits || work.pieces?.length)
   );
 }
 
@@ -1072,7 +1076,7 @@ function renderMore(work) {
   cueEl.setAttribute("aria-label", "See the project");
 
   /* (Proyecto) */
-  const text = paragraphsHTML(work.caption);
+  const text = SHOW_CAPTIONS ? paragraphsHTML(work.caption) : "";
   const facts = factsHTML(work);
   if (text || facts) {
     const about = document.createElement("section");
