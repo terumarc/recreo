@@ -104,3 +104,30 @@ body .corners__services:focus-visible {
     transition: none;
   }
 }
+
+/* Motto: set in caps like Services, no brackets — one solid block.
+   Caps have no descenders, so the rows can sit tighter. */
+body .corners__motto,
+body .motto-verb-layer {
+  text-transform: uppercase;
+}
+
+body .corners__motto {
+  font-size: clamp(1.75rem, 4vw, 3.4rem);
+  letter-spacing: -0.045em;
+}
+
+body .corners__motto,
+body .corners__motto-line {
+  line-height: 0.9;
+}
+
+body .corners__motto-hint {
+  margin-top: 1.6em;
+}
+
+@media (max-width: 640px) {
+  body .corners__motto {
+    font-size: clamp(1.5rem, 7.4vw, 2.1rem);
+  }
+}

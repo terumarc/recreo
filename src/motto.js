@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import { siteList } from "./site-texts-apply.js";
 
-/** Picaresco / cheeky verbs — contrast with “(but seriously)”. Title Case. */
+/** Picaresco / cheeky verbs — contrast with “but seriously”. Title Case. */
 const DEFAULT_WORDS = [
   "Play",
   "Misbehave",
@@ -38,7 +38,7 @@ const WIDTH_PAD = 14;
  * Center statement — three stacked lines:
  *   We like to
  *   [WORD]
- *   (but seriously)
+ *   but seriously
  *
  * Layout (adaptive width) stays in `.corners__motto`.
  * Painted verbs live in a body-level layer — solid white.
