@@ -200,15 +200,11 @@ sup {
   outline: none;
 }
 
-/* Top-right — Contact disclosure (closed = trigger only) */
+/* Top-right — Contact: opens the Contact screen (contact-screen.css) */
 .contact {
   position: relative;
   justify-self: end;
   align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  max-width: min(22rem, 42vw);
   font-family: var(--font-display);
   text-align: right;
 }
@@ -230,73 +226,24 @@ sup {
   transition: color 0.35s var(--ease-expo-out);
 }
 
+/* Brand blue rather than the deep IKB accent: readable on the black */
 .contact__trigger:hover,
 .contact__trigger:focus-visible {
-  color: var(--accent);
+  color: #3b6cff;
   outline: none;
 }
 
-.contact.is-open .contact__trigger,
-.contact__trigger[aria-expanded="true"] {
-  color: var(--accent);
+/* Bottom-left line opens Studio · Services: a rule draws in under it on hover */
+a.corners__services {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 0.07em no-repeat;
+  transition: background-size 0.6s var(--ease-expo-out);
 }
 
-.contact__panel {
-  position: absolute;
-  top: calc(100% + 0.85rem);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1.35rem;
-  width: min(22rem, 78vw);
-  overflow: hidden;
-}
-
-.contact__panel[hidden] {
-  display: none;
-}
-
-.contact__meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-}
-
-.contact__line {
-  font-size: clamp(0.95rem, 1.35vw, 1.125rem);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  color: var(--cream);
-  transition: color 0.35s var(--ease-expo-out);
-}
-
-a.contact__line:hover,
-a.contact__line:focus-visible {
-  color: var(--accent);
+a.corners__services:hover,
+a.corners__services:focus-visible {
+  background-size: 100% 0.07em;
   outline: none;
-}
-
-.contact__line--mute {
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.contact__form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1rem;
-  width: 100%;
-}
-
-.contact__field {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-  width: 100%;
 }
 
 /* Antispam honeypot — visually hidden, kept out of tab order */
@@ -313,93 +260,17 @@ a.contact__line:focus-visible {
   pointer-events: none;
 }
 
-.contact__status[data-state="success"],
 .brand-footer__status[data-state="success"] {
   opacity: 0.85;
 }
 
-.contact__status[data-state="error"],
 .brand-footer__status[data-state="error"] {
   opacity: 0.9;
 }
 
-.contact__submit[disabled],
 .brand-footer__submit[disabled] {
   opacity: 0.45;
   pointer-events: none;
-}
-
-.contact__label {
-  font-size: 0.625rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  color: rgba(255, 255, 255, 0.38);
-}
-
-.contact__input {
-  width: 100%;
-  margin: 0;
-  padding: 0.35rem 0 0.5rem;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 0;
-  background: transparent;
-  color: var(--cream);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  outline: none;
-  text-align: right;
-  transition: border-color 0.35s var(--ease-expo-out);
-  appearance: none;
-}
-
-.contact__input:hover {
-  border-bottom-color: rgba(255, 255, 255, 0.5);
-}
-
-.contact__input:focus {
-  border-bottom-color: var(--accent);
-}
-
-.contact__textarea {
-  resize: vertical;
-  min-height: 4.5rem;
-  max-height: 10rem;
-}
-
-.contact__submit {
-  align-self: flex-end;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 1.8vw, 1.35rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1;
-  color: var(--cream);
-  cursor: pointer;
-  transition: color 0.35s var(--ease-expo-out);
-}
-
-.contact__submit:hover,
-.contact__submit:focus-visible {
-  color: var(--accent);
-  outline: none;
-}
-
-.contact__status {
-  margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--accent);
 }
 
 /* Bottom corners — Bold (same scale L/R) */
@@ -904,30 +775,6 @@ body.about-on-paper .nav__link.is-active:focus-visible {
 .roll:hover .roll__inner,
 .roll:focus-visible .roll__inner {
   transform: translateY(-50%);
-}
-
-/* ==========================================================================
-   3D metallic logo overlay — hidden (center statement replaces it)
-   ========================================================================== */
-
-/* Spinning 3D mark (WebGL). Until it is ready — or if WebGL is unavailable — the flat mark shows. */
-.logo-3d {
-  display: none;
-  line-height: 0;
-}
-
-.logo-3d.is-ready {
-  display: block;
-}
-
-.logo-3d canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.logo-3d.is-ready + .corners__mark-img {
-  display: none;
 }
 
 /* ==========================================================================

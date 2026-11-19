@@ -11,33 +11,20 @@ const observersByScroller = new WeakMap();
  * Dynamic imports avoid circular deps with about.js / works.js.
  */
 async function navigateFromFooter(name) {
-  const [{ openAbout, closeAbout, isAboutOpen }, { openWorks, closeWorks, isWorksOpen }, { openContact, closeContact }] =
-    await Promise.all([
-      import("./about.js"),
-      import("./works.js"),
-      import("./contact.js"),
-    ]);
+  const [{ openAbout, closeAbout, isAboutOpen }, { goTo }] = await Promise.all([
+    import("./about.js"),
+    import("./go.js"),
+  ]);
 
   if (name === "about") {
     if (!ABOUT_ENABLED) return;
-    if (isWorksOpen()) closeWorks();
-    closeContact();
+    goTo("home");
     openAbout();
     return;
   }
 
-  if (name === "works") {
-    if (isAboutOpen()) closeAbout();
-    closeContact();
-    openWorks();
-    return;
-  }
-
-  if (name === "contact") {
-    if (isAboutOpen()) closeAbout();
-    if (isWorksOpen()) closeWorks();
-    openContact();
-  }
+  if (isAboutOpen()) closeAbout();
+  if (name === "works" || name === "contact") goTo(name);
 }
 
 function wireFooterInteractions(footer) {

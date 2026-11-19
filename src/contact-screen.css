@@ -1,0 +1,401 @@
+/* ==========================================================================
+   Contact — its own screen
+   Same overlay grammar as Works and Studio: name top-left, Close top-right,
+   a note at each bottom corner. In between, the statement on the left and the
+   form on the right (stacked on a phone, where the screen scrolls).
+   Tokens (--font-display, --chrome-edge, --topbar-ui, eases) come from style.css.
+   ========================================================================== */
+
+.contact-screen {
+  --contact-red: #ff2d2d;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  color: #ffffff;
+  font-family: var(--font-body);
+  background: #000000;
+  overflow: hidden;
+}
+
+.contact-screen:not([hidden]) {
+  pointer-events: auto;
+}
+
+/* ---- Corner chrome ---- */
+.contact-screen__bar,
+.contact-screen__dock {
+  position: absolute;
+  left: var(--chrome-edge);
+  right: var(--chrome-edge);
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.contact-screen__bar {
+  top: var(--chrome-edge);
+  align-items: center;
+  font-family: var(--font-display);
+}
+
+/* The page scrolls under the chrome on short screens: black fades in behind it */
+.contact-screen__bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--chrome-edge)) -1.75rem;
+  background: linear-gradient(#000000 60%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.contact-screen__dock {
+  bottom: var(--chrome-edge);
+  align-items: flex-end;
+}
+
+.contact-screen__bar > *,
+.contact-screen__dock > * {
+  pointer-events: auto;
+}
+
+.contact-screen__name {
+  margin: 0;
+  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.contact-screen__close {
+  margin: 0;
+  padding: 0;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #ffffff;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.contact-screen__close:hover {
+  opacity: 0.55;
+}
+
+.contact-screen__close:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+.contact-screen__note {
+  margin: 0;
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Body ---- */
+.contact-screen__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.contact-screen__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.contact-screen__scroll:focus {
+  outline: none;
+}
+
+.contact-screen__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
+  align-items: end;
+  column-gap: clamp(2rem, 7vw, 8rem);
+  row-gap: 3.5rem;
+  min-height: 100%;
+  max-width: 100rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: clamp(6.5rem, 15vh, 9rem) var(--chrome-edge) clamp(4.5rem, 10vh, 6rem);
+}
+
+.contact-screen__eyebrow {
+  margin: 0 0 clamp(1rem, 2.4vh, 1.75rem);
+  font-size: clamp(0.8rem, 1.1vw, 0.95rem);
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* The statement: same voice as the home motto */
+.contact-screen__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(4.25rem, min(13vw, 24vh), 13.5rem);
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+}
+
+.contact-screen__title-line {
+  display: block;
+}
+
+.contact-screen__title-line + .contact-screen__title-line {
+  color: var(--contact-red);
+}
+
+.contact-screen__title-aside {
+  display: block;
+  margin-top: 0.62em;
+  font-size: 0.24em;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.contact-screen__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: clamp(1.75rem, 5vh, 3rem);
+}
+
+/* Big e-mail: a rule draws in underneath, the type turns red */
+.contact-screen__email {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.9vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  padding-bottom: 0.08em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 0.06em no-repeat;
+  transition:
+    color 0.35s var(--ease-expo-out),
+    background-size 0.6s var(--ease-expo-out);
+}
+
+.contact-screen__email:hover,
+.contact-screen__email:focus-visible {
+  color: var(--contact-red);
+  background-size: 0 0.06em;
+  background-position: 100% 100%;
+  outline: none;
+}
+
+.contact-screen__line {
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.75);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.contact-screen__line:hover,
+.contact-screen__line:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+/* ---- Form ---- */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.1rem, 2.8vh, 1.75rem);
+  width: 100%;
+}
+
+.contact-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.contact-form__label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  letter-spacing: -0.005em;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.contact-form__num {
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.contact-form__field:focus-within .contact-form__label {
+  color: #ffffff;
+}
+
+.contact-form__input {
+  width: 100%;
+  margin: 0;
+  padding: 0.3rem 0 0.65rem;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  outline: none;
+  appearance: none;
+  transition: border-color 0.35s var(--ease-expo-out);
+}
+
+.contact-form__input:hover {
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+}
+
+.contact-form__input:focus {
+  border-bottom-color: #ffffff;
+}
+
+.contact-form__textarea {
+  resize: none;
+  min-height: 6.5rem;
+}
+
+.contact-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+.contact-form__status {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.contact-form__status[data-state="error"] {
+  color: var(--contact-red);
+}
+
+.contact-form__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: #ffffff;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.contact-form__arrow {
+  display: inline-block;
+  transition: transform 0.5s var(--ease-expo-out);
+}
+
+.contact-form__submit:hover,
+.contact-form__submit:focus-visible {
+  color: var(--contact-red);
+  outline: none;
+}
+
+.contact-form__submit:hover .contact-form__arrow,
+.contact-form__submit:focus-visible .contact-form__arrow {
+  transform: translateX(0.18em);
+}
+
+.contact-form__submit:active {
+  transform: translateY(1px);
+}
+
+.contact-form__submit[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---- Home chrome steps aside while Contact is up; (Menu) stays usable ---- */
+body.contact-open .corners__brand,
+body.contact-open .contact,
+body.contact-open .corners__services,
+body.contact-open .corners__statement,
+body.contact-open .corners__mark,
+body.contact-open .corners__tagline,
+body.contact-open .motto-verb-layer {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease-expo-out),
+    visibility 0.45s var(--ease-expo-out);
+}
+
+body.contact-open .nav {
+  z-index: 120;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+body.contact-open .patio {
+  pointer-events: none;
+}
+
+/* ---- Phone / narrow: one column, the screen scrolls ---- */
+@media (max-width: 860px) {
+  .contact-screen__grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    row-gap: 2.75rem;
+    padding-top: clamp(5.5rem, 14vh, 7rem);
+    padding-bottom: 5rem;
+  }
+
+  .contact-screen__title {
+    font-size: clamp(3.6rem, 22vw, 7.5rem);
+  }
+
+  .contact-screen__title-aside {
+    font-size: 0.3em;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-screen__name {
+    font-size: clamp(1.55rem, 7.5vw, 2.1rem);
+  }
+
+  .contact-screen__close {
+    font-size: clamp(1.05rem, 5.5vw, 1.45rem);
+  }
+
+  /* The dock would sit over the form: it scrolls with the page instead */
+  .contact-screen__dock {
+    display: none;
+  }
+}

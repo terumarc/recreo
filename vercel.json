@@ -50,7 +50,7 @@
       ]
     },
     {
-      "src": "/(works|team)/?",
+      "src": "/(works|team|studio|contact|services)/?",
       "has": [
         {
           "type": "header",
@@ -64,10 +64,24 @@
       ]
     },
     {
+      "src": "/studio/services/?",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|LinkedInBot|Slackbot|Slack-ImgProxy|TelegramBot|Discordbot|Pinterest|SkypeUriPreview|redditbot|Embedly|vkShare|Iframely|Mastodon|Bluesky).*"
+        }
+      ],
+      "dest": "${VITE_API_ORIGIN}/share/page/services",
+      "env": [
+        "VITE_API_ORIGIN"
+      ]
+    },
+    {
       "handle": "filesystem"
     },
     {
-      "src": "/(works|team|work/[^/]+)/?",
+      "src": "/(works|team|studio|studio/services|services|contact|work/[^/]+)/?",
       "dest": "/index.html"
     }
   ]

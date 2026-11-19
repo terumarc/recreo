@@ -179,11 +179,6 @@ async function boot() {
   initTeam();
   initRouter();
 
-  /* 3D mark: loaded on its own so WebGL never holds up the page. */
-  import("./logo3d.js")
-    .then(({ initLogo3d }) => initLogo3d())
-    .catch((err) => console.warn("logo3d: skipped", err));
-
   const mm = gsap.matchMedia();
   mm.add(
     {

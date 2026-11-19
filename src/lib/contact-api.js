@@ -21,7 +21,7 @@ export async function submitContactForm(form, { statusEl, submitBtn } = {}) {
   }
 
   const btn = submitBtn || form.querySelector('[type="submit"]');
-  const prevLabel = btn?.textContent;
+  const prevLabel = btn?.innerHTML;
   setBusy(btn, true);
   setStatus(statusEl, "Sending…", "loading");
 
@@ -93,5 +93,5 @@ function setBusy(btn, busy, label) {
   btn.toggleAttribute("disabled", busy);
   btn.setAttribute("aria-busy", busy ? "true" : "false");
   if (busy) btn.textContent = "Sending…";
-  else if (label != null) btn.textContent = label;
+  else if (label != null) btn.innerHTML = label;
 }

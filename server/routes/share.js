@@ -13,7 +13,7 @@ import { slugify } from "../../src/data/slug.js";
  * about it and its cover. People are never sent here; they get the real site.
  *
  *   GET /share/work/<slug>     a work  (slug = its id, as in the site's address)
- *   GET /share/page/<name>     home · works · team
+ *   GET /share/page/<name>     home · works · studio · services · contact (team = studio)
  */
 
 const BRAND = "RECREO®";
@@ -30,12 +30,25 @@ const PAGES = {
     title: `Works — ${BRAND}`,
     description: "Todos los trabajos de Recreo: campañas, piezas de marca, fashion films y reels.",
   },
-  team: {
-    path: "/team",
-    title: `Team — ${BRAND}`,
-    description: "Quién hace Recreo.",
+  studio: {
+    path: "/studio",
+    title: `Studio — ${BRAND}`,
+    description: "Quién hace Recreo y qué hacemos.",
+  },
+  services: {
+    path: "/studio/services",
+    title: `Services — ${BRAND}`,
+    description:
+      "Producción de vídeo, campañas completas, identidad de marca y contenido con IA.",
+  },
+  contact: {
+    path: "/contact",
+    title: `Contact — ${BRAND}`,
+    description: "Cuéntanos tu proyecto. Barcelona y Madrid.",
   },
 };
+/* Old address */
+PAGES.team = PAGES.studio;
 
 function escapeHtml(value) {
   return String(value ?? "")

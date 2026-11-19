@@ -1,5 +1,6 @@
-import { openWorks, closeWorks, isWorksOpen, openWorkOnWheel } from "./works.js";
-import { openTeam, closeTeam, isTeamOpen } from "./team.js";
+import { openWorkOnWheel } from "./works.js";
+import { setStudioTab, studioTab } from "./team.js";
+import { goTo, currentScreen } from "./go.js";
 import {
   openDetail,
   closeDetail,
@@ -15,8 +16,10 @@ import { slugify } from "./data/slug.js";
  * sent to someone and the browser's Back / Forward buttons do what they say.
  *
  *   /               home
- *   /works          Works
- *   /team           Team
+ *   /works            Works
+ *   /studio           Studio · Team   (/team still works, for old links)
+ *   /studio/services  Studio · Services
+ *   /contact          Contact
  *   /work/<slug>    a work's detail (over whichever screen it was opened from)
  *
  * The site stays one page: this module only keeps the address bar and the
@@ -69,24 +72,28 @@ function titleCase(name) {
 
 /* ---------- State ⇄ address ---------- */
 
-function screenNow() {
-  if (isWorksOpen()) return "works";
-  if (isTeamOpen()) return "team";
-  return "home";
-}
+const screenNow = currentScreen;
+
+const TITLES = { works: "Works", team: "Studio", contact: "Contact" };
 
 function pathNow() {
   const work = currentWorkId();
   if (work) return `/work/${workSlug(work)}`;
   const screen = screenNow();
-  return screen === "home" ? "/" : `/${screen}`;
+  if (screen === "home") return "/";
+  if (screen === "team") return studioTab() === "services" ? "/studio/services" : "/studio";
+  return `/${screen}`;
 }
 
 function parse(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { screen: "home", work: null };
   if (path === "/works") return { screen: "works", work: null };
-  if (path === "/team") return { screen: "team", work: null };
+  if (path === "/team" || path === "/studio") return { screen: "team", tab: "team", work: null };
+  if (path === "/studio/services" || path === "/services") {
+    return { screen: "team", tab: "services", work: null };
+  }
+  if (path === "/contact") return { screen: "contact", work: null };
   const match = path.match(/^\/work\/([^/]+)$/);
   if (match) return { screen: null, work: decodeURIComponent(match[1]) };
   return null;
@@ -100,8 +107,11 @@ function setTitle() {
     return;
   }
   const screen = screenNow();
-  document.title =
-    screen === "works" ? `Works — ${BRAND}` : screen === "team" ? `Team — ${BRAND}` : BASE_TITLE;
+  if (screen === "team" && studioTab() === "services") {
+    document.title = `Services — ${BRAND}`;
+    return;
+  }
+  document.title = TITLES[screen] ? `${TITLES[screen]} — ${BRAND}` : BASE_TITLE;
 }
 
 /** Bring the address in line with what is on screen. */
@@ -144,21 +154,10 @@ function apply(route) {
   }
 
   if (screen !== nowScreen) {
-    if (screen === "works") {
-      const swap = isTeamOpen();
-      if (swap) closeTeam({ swap });
-      openWorks({ swap });
-      wait = Math.max(wait, 1900);
-    } else if (screen === "team") {
-      const swap = isWorksOpen();
-      if (swap) closeWorks({ swap });
-      openTeam({ swap });
-      wait = Math.max(wait, 1200);
-    } else {
-      if (isWorksOpen()) closeWorks();
-      if (isTeamOpen()) closeTeam();
-      wait = Math.max(wait, 1000);
-    }
+    goTo(screen, screen === "team" ? { tab: route.tab || "team" } : {});
+    wait = Math.max(wait, nowScreen === "home" || screen === "home" ? 1200 : 1900);
+  } else if (screen === "team" && route.tab) {
+    setStudioTab(route.tab);
   }
 
   if (wantId && wantId !== nowWork) {
@@ -176,11 +175,15 @@ export function initRouter() {
     "recreo:works-close",
     "recreo:team-open",
     "recreo:team-close",
+    "recreo:contact-open",
+    "recreo:contact-close",
     "recreo:detail-open",
     "recreo:detail-close",
   ].forEach((type) => window.addEventListener(type, () => sync()));
   /* Prev / Next inside a detail is the same place in history, on another work */
   window.addEventListener("recreo:detail-change", () => sync({ replace: true }));
+  /* Team ⇄ Services is a new place too: Back returns to the other tab */
+  window.addEventListener("recreo:studio-tab", () => sync());
 
   /* A click or a key is the visitor moving on their own: the address follows at once */
   const moved = () => {

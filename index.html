@@ -83,7 +83,7 @@
           </button>
           <div id="nav-panel" class="nav__panel" hidden>
             <a
-              href="#works"
+              href="/works"
               class="nav__link"
               data-nav="works"
               data-cursor="Works"
@@ -98,14 +98,14 @@
               >About</a
             >
             <a
-              href="#team"
+              href="/studio"
               class="nav__link"
               data-nav="team"
-              data-cursor="Team"
-              >Team</a
+              data-cursor="Studio"
+              >Studio</a
             >
             <a
-              href="#contact-panel"
+              href="/contact"
               class="nav__link"
               data-nav="contact"
               data-cursor="Contact"
@@ -115,100 +115,25 @@
         </nav>
 
         <div id="site-contact" class="contact">
-          <button
-            type="button"
+          <a
+            href="/contact"
             class="contact__trigger"
             id="contact-trigger"
-            aria-expanded="false"
-            aria-controls="contact-panel"
-            data-cursor="Contact"
+            data-contact-open
+            data-cursor="Say hi"
+            >Contact</a
           >
-            Contact
-          </button>
-          <div id="contact-panel" class="contact__panel" hidden>
-            <div class="contact__meta">
-              <a
-                class="contact__line"
-                href="mailto:hello.recreo@gmail.com"
-                data-cursor="Email"
-                >hello.recreo@gmail.com</a
-              >
-              <a
-                class="contact__line"
-                href="tel:+34647233220"
-                data-cursor="Call"
-                >+34 647233220</a
-              >
-              <span class="contact__line contact__line--mute"
-                >Based in Barcelona &amp; Madrid</span
-              >
-            </div>
-            <form class="contact__form" novalidate>
-              <label class="contact__field">
-                <span class="contact__label">Name</span>
-                <input
-                  class="contact__input"
-                  type="text"
-                  name="name"
-                  autocomplete="name"
-                  required
-                />
-              </label>
-              <label class="contact__field">
-                <span class="contact__label">Email</span>
-                <input
-                  class="contact__input"
-                  type="email"
-                  name="email"
-                  autocomplete="email"
-                  required
-                />
-              </label>
-              <label class="contact__field">
-                <span class="contact__label">Message</span>
-                <textarea
-                  class="contact__input contact__textarea"
-                  name="message"
-                  rows="3"
-                  required
-                ></textarea>
-              </label>
-              <div class="hp-field" aria-hidden="true">
-                <label>
-                  Website
-                  <input
-                    type="text"
-                    name="website"
-                    tabindex="-1"
-                    autocomplete="off"
-                  />
-                </label>
-                <label>
-                  Company
-                  <input
-                    type="text"
-                    name="company"
-                    tabindex="-1"
-                    autocomplete="off"
-                  />
-                </label>
-              </div>
-              <button
-                type="submit"
-                class="contact__submit"
-                data-cursor="Send"
-              >
-                Send
-              </button>
-            </form>
-            <p class="contact__status" hidden aria-live="polite"></p>
-          </div>
         </div>
       </div>
 
-      <p class="corners__services">
+      <a
+        href="/studio/services"
+        class="corners__services"
+        data-services-open
+        data-cursor="Services"
+      >
         We build creative solutions that drive real growth.
-      </p>
+      </a>
 
       <div class="corners__statement">
         <p class="corners__motto" aria-live="polite">
@@ -230,7 +155,6 @@
       </div>
 
       <div class="corners__mark" aria-hidden="true">
-        <div id="logo-canvas" class="logo-3d"></div>
         <img
           class="corners__mark-img"
           src="/recreo-slide.png"
@@ -731,23 +655,51 @@
       </div>
     </section>
 
-    <!-- ===== Team — THE [ carousel ] TEAM (shared lockup: lockup.css / lockup.js) ===== -->
+    <!-- ===== Studio — two tabs: Team (THE [ carousel ] TEAM, shared lockup:
+         lockup.css / lockup.js) and Services (what the studio does). ===== -->
     <section
       id="team"
       class="team"
-      aria-labelledby="team-title"
+      aria-labelledby="studio-title"
       aria-hidden="true"
       hidden
     >
-      <!-- Chrome: same corners as Works — name top-left, Close top-right, controls at the bottom -->
+      <!-- Chrome: same corners as Works — name + tabs top-left, Close top-right, controls at the bottom -->
       <header class="team__bar">
-        <p class="team__name">
-          Team<sup class="team__name-count" data-team-count></sup>
-        </p>
+        <div class="team__head">
+          <h1 id="studio-title" class="team__name">Studio</h1>
+          <div class="studio-tabs" role="tablist" aria-label="Studio">
+            <button
+              type="button"
+              class="studio-tabs__tab"
+              role="tab"
+              id="studio-tab-team"
+              aria-controls="studio-panel-team"
+              aria-selected="true"
+              data-studio-tab="team"
+              data-cursor="Team"
+            >
+              Team<sup data-team-count></sup>
+            </button>
+            <button
+              type="button"
+              class="studio-tabs__tab"
+              role="tab"
+              id="studio-tab-services"
+              aria-controls="studio-panel-services"
+              aria-selected="false"
+              tabindex="-1"
+              data-studio-tab="services"
+              data-cursor="Services"
+            >
+              Services<sup data-services-count></sup>
+            </button>
+          </div>
+        </div>
         <button
           type="button"
           class="team__close"
-          aria-label="Cerrar Team"
+          aria-label="Cerrar Studio"
           data-team-close
           data-cursor="Cerrar"
         >
@@ -755,8 +707,13 @@
         </button>
       </header>
 
-      <div class="team__stage">
-        <h1 id="team-title" class="lockup-sr">The Team</h1>
+      <div
+        class="team__stage"
+        id="studio-panel-team"
+        role="tabpanel"
+        aria-labelledby="studio-tab-team"
+      >
+        <h2 class="lockup-sr">The Team</h2>
 
         <div class="lockup">
           <span
@@ -893,6 +850,111 @@
         </div>
       </div>
 
+      <!-- Services tab. One <li> per service: title, a line on what it is and
+           what it covers. Rows take their colour in order from the brand palette. -->
+      <div
+        class="studio-services"
+        id="studio-panel-services"
+        role="tabpanel"
+        aria-labelledby="studio-tab-services"
+        data-studio-services
+        data-lenis-prevent
+        tabindex="-1"
+        hidden
+      >
+        <div class="studio-services__inner">
+          <div class="studio-services__intro">
+            <h2 class="studio-services__title">
+              <span>What</span> <span>we do</span>
+            </h2>
+            <p class="studio-services__lede">
+              From the first idea to the final cut. We shape the concept, shoot
+              it and finish it, on film, with AI or both, depending on what the
+              project needs.
+            </p>
+          </div>
+
+          <ol class="svc-list">
+            <li class="svc">
+              <span class="svc__num" aria-hidden="true">01</span>
+              <h3 class="svc__title">Video production</h3>
+              <div class="svc__body">
+                <p class="svc__desc">
+                  You explain the idea, we make it real. We bring your brand to
+                  life, from paper to screen.
+                </p>
+                <ul class="svc__tags">
+                  <li>TV advertising</li>
+                  <li>Reels &amp; social ads</li>
+                  <li>Photoshoots</li>
+                  <li>Shoot production</li>
+                </ul>
+              </div>
+            </li>
+            <li class="svc">
+              <span class="svc__num" aria-hidden="true">02</span>
+              <h3 class="svc__title">Full campaigns</h3>
+              <div class="svc__body">
+                <p class="svc__desc">
+                  No time to brainstorm? Leave it to us. Complete, multi-format
+                  campaign ideas built around your budget.
+                </p>
+                <ul class="svc__tags">
+                  <li>Campaign ideas</li>
+                  <li>End-to-end projects</li>
+                  <li>Multi-format</li>
+                  <li>Short &amp; long-term campaigns</li>
+                </ul>
+              </div>
+            </li>
+            <li class="svc">
+              <span class="svc__num" aria-hidden="true">03</span>
+              <h3 class="svc__title">Brand identity</h3>
+              <div class="svc__body">
+                <p class="svc__desc">
+                  A new brand that needs to look like itself. We define how it
+                  looks, sounds and who it speaks to.
+                </p>
+                <ul class="svc__tags">
+                  <li>Visual concept</li>
+                  <li>Art direction</li>
+                  <li>Marketing</li>
+                  <li>Audience &amp; positioning</li>
+                </ul>
+              </div>
+            </li>
+            <li class="svc">
+              <span class="svc__num" aria-hidden="true">04</span>
+              <h3 class="svc__title">AI content</h3>
+              <div class="svc__body">
+                <p class="svc__desc">
+                  Modern times, modern tools. Quality content made with AI and
+                  supervised by people who know film.
+                </p>
+                <ul class="svc__tags">
+                  <li>UGC</li>
+                  <li>Product media</li>
+                  <li>Storyboards</li>
+                  <li>Fully generated ads</li>
+                  <li>VFX</li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+
+          <div class="studio-services__cta">
+            <p class="studio-services__cta-text">Got something in mind?</p>
+            <a
+              href="/contact"
+              class="studio-services__cta-link"
+              data-contact-open
+              data-cursor="Say hi"
+              >Let's talk<span aria-hidden="true">→</span></a
+            >
+          </div>
+        </div>
+      </div>
+
       <div class="team__dock">
         <div class="team__steps" role="group" aria-label="Cambiar de persona">
           <button
@@ -914,6 +976,128 @@
         </div>
         <p class="team__note">(Click to turn the stamp · drag to change)</p>
         <p class="team__counter" data-team-counter>(01 / 03)</p>
+      </div>
+    </section>
+
+    <!-- ===== Contact — its own screen (contact-screen.css / contact.js) ===== -->
+    <section
+      id="contact"
+      class="contact-screen"
+      aria-labelledby="contact-title"
+      aria-hidden="true"
+      hidden
+    >
+      <header class="contact-screen__bar">
+        <p class="contact-screen__name">Contact</p>
+        <button
+          type="button"
+          class="contact-screen__close"
+          aria-label="Cerrar Contact"
+          data-contact-close
+          data-cursor="Cerrar"
+        >
+          Close
+        </button>
+      </header>
+
+      <div class="contact-screen__scroll" data-lenis-prevent>
+        <div class="contact-screen__grid">
+          <div class="contact-screen__lead">
+            <p class="contact-screen__eyebrow">
+              (New projects, collabs or just a hello)
+            </p>
+            <h1 id="contact-title" class="contact-screen__title">
+              <span class="contact-screen__title-line">Let&rsquo;s</span>
+              <span class="contact-screen__title-line">play</span>
+              <span class="contact-screen__title-aside">(but seriously)</span>
+            </h1>
+            <div class="contact-screen__meta">
+              <a
+                class="contact-screen__email"
+                href="mailto:hello.recreo@gmail.com"
+                data-cursor="Email"
+                >hello.recreo@gmail.com</a
+              >
+              <a
+                class="contact-screen__line"
+                href="tel:+34647233220"
+                data-cursor="Call"
+                >+34 647 233 220</a
+              >
+            </div>
+          </div>
+
+          <form class="contact-form" data-contact-form novalidate>
+            <label class="contact-form__field">
+              <span class="contact-form__label"
+                ><span class="contact-form__num">01</span>Your name</span
+              >
+              <input
+                class="contact-form__input"
+                type="text"
+                name="name"
+                autocomplete="name"
+                required
+              />
+            </label>
+            <label class="contact-form__field">
+              <span class="contact-form__label"
+                ><span class="contact-form__num">02</span>Email</span
+              >
+              <input
+                class="contact-form__input"
+                type="email"
+                name="email"
+                autocomplete="email"
+                required
+              />
+            </label>
+            <label class="contact-form__field">
+              <span class="contact-form__label"
+                ><span class="contact-form__num">03</span>Tell us about the
+                project</span
+              >
+              <textarea
+                class="contact-form__input contact-form__textarea"
+                name="message"
+                rows="4"
+                required
+              ></textarea>
+            </label>
+            <div class="hp-field" aria-hidden="true">
+              <label>
+                Website
+                <input type="text" name="website" tabindex="-1" autocomplete="off" />
+              </label>
+              <label>
+                Company
+                <input type="text" name="company" tabindex="-1" autocomplete="off" />
+              </label>
+            </div>
+            <div class="contact-form__foot">
+              <p
+                class="contact-form__status"
+                data-contact-status
+                hidden
+                aria-live="polite"
+              ></p>
+              <button
+                type="submit"
+                class="contact-form__submit"
+                data-cursor="Send"
+              >
+                Send<span class="contact-form__arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="contact-screen__dock">
+        <p class="contact-screen__note">Based in Barcelona &amp; Madrid</p>
+        <p class="contact-screen__note contact-screen__note--end">
+          (<span data-contact-clock>Barcelona</span>)
+        </p>
       </div>
     </section>
 
