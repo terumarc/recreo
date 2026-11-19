@@ -6,6 +6,7 @@ import { ensureDir } from "./store.js";
 import { slugify } from "../../src/data/slug.js";
 import { VIMEO_SEED, vimeoRef } from "../../src/data/vimeo.js";
 import { splitEmbed } from "../../src/data/youtube.js";
+import { CATALOG_WORDS, translateWork } from "../../src/data/catalog-words.js";
 
 /**
  * One-time, idempotent clean-up so the catalog only references Recreo's own files:
@@ -81,66 +82,9 @@ const CATALOG_EDITS = [
   {
     /* Nov 2026: the whole site in English */
     id: "2026-11-19-catalog-in-english",
-    translate: {
-      "Dirección": "Direction",
-      "Dirección de arte": "Art direction",
-      "Dirección de fotografía": "DOP",
-      "Campaña": "Campaign",
-      "Comercial": "Commercial",
-      "Cortometraje": "Short film",
-      "Videoclip": "Music video",
-      "Producción": "Production",
-      "Productora": "Production company",
-      "Postproducción": "Post-production",
-      "Fotografía": "Photography",
-      "Montaje": "Editing",
-      "Edición": "Editing",
-      "Guion": "Script",
-      "Música": "Music",
-      "Sonido": "Sound",
-      "Etalonaje": "Color grading",
-      "Color": "Color grading",
-      "Cliente": "Client",
-      "Agencia": "Agency",
-      "Estilismo": "Styling",
-      "Maquillaje": "Make-up",
-      "Casting": "Casting",
-    },
+    translate: CATALOG_WORDS,
   },
 ];
-
-/** Swap the parts of a category line / the roles of a credits block that match exactly. */
-function translateWork(work, words) {
-  const pick = (text) => words[text] ?? words[Object.keys(words).find((k) => k.toLowerCase() === text.toLowerCase())] ?? text;
-  let changed = false;
-  if (typeof work.meta === "string" && work.meta) {
-    const meta = work.meta
-      .split(" · ")
-      .map((part) => pick(part.trim()))
-      .join(" · ");
-    if (meta !== work.meta) {
-      work.meta = meta;
-      changed = true;
-    }
-  }
-  if (typeof work.credits === "string" && work.credits) {
-    const credits = work.credits
-      .split(/\r?\n/)
-      .map((line) => {
-        const cut = line.indexOf(":");
-        if (cut <= 0) return line;
-        const role = line.slice(0, cut).trim();
-        const next = pick(role);
-        return next === role ? line : `${next}${line.slice(cut)}`;
-      })
-      .join("\n");
-    if (credits !== work.credits) {
-      work.credits = credits;
-      changed = true;
-    }
-  }
-  return changed;
-}
 
 const LEGACY_SOURCE = "vimeo";
 const LEGACY_LINK_RE = /(^|\/\/|\.)vimeo\.com\//i;
