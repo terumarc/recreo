@@ -235,7 +235,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   status.innerHTML = `
     <div class="detail__player-loading" aria-live="polite" aria-busy="true">
       <span class="detail__player-loading-bar" aria-hidden="true"></span>
-      <span class="detail__player-loading-label">Cargando</span>
+      <span class="detail__player-loading-label">Loading</span>
     </div>
     <div class="detail__player-error" hidden>
       <p class="detail__player-error-title">No se pudo cargar</p>

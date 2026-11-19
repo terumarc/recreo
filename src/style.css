@@ -63,7 +63,10 @@
   /* Chrome edge padding (no geometric frame) */
   --chrome-edge: 1.25rem;
   --corner-ui: 0.9375rem; /* 15px — SLAPS corner UI scale */
-  --topbar-ui: clamp(1.05rem, 1.75vw, 1.5rem); /* Menu + Contact shared scale, in proportion to the logo */
+  /* Menu + Contact shared scale, in proportion to the logo */
+  --topbar-ui: clamp(1.05rem, 1.75vw, 1.5rem);
+  /* Works · Studio · Contact · 404 titles, one step over the top bar */
+  --screen-name: clamp(1.35rem, 2.3vw, 2rem);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart-out: cubic-bezier(0.25, 1, 0.5, 1);
@@ -696,7 +699,7 @@ body.detail-open .motto-verb-layer {
 
 @media (max-width: 640px) {
   .corners__brand {
-    font-size: clamp(1.55rem, 7.5vw, 2.1rem);
+    font-size: clamp(1.2rem, 5.6vw, 1.5rem);
     letter-spacing: -0.04em;
   }
 
@@ -1873,7 +1876,7 @@ body.detail-open .patio {
 /* Top-left — takes the wordmark's place and scale; the count sits where ® does */
 .works__name {
   margin: 0;
-  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-size: var(--screen-name);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1;

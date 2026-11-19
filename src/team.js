@@ -85,7 +85,7 @@ export function initTeam() {
 
   const servicesCount = teamEl.querySelector("[data-services-count]");
   if (servicesCount) {
-    servicesCount.textContent = String(teamEl.querySelectorAll(".svc").length);
+    servicesCount.textContent = String(teamEl.querySelectorAll(".asa-pillar").length);
   }
 
   /* Team · Services: two places on one page. The links scroll there; the
@@ -95,6 +95,23 @@ export function initTeam() {
     btn.addEventListener("click", () => setStudioTab(btn.dataset.studioTab));
   });
   scrollEl?.addEventListener("scroll", onStudioScroll, { passive: true });
+
+  /* Services: each paragraph and pillar rises into place as it scrolls in */
+  const reveal = [...teamEl.querySelectorAll(".asa-text, .asa-pillar")];
+  if (scrollEl && reveal.length && "IntersectionObserver" in window) {
+    reveal.forEach((el) => el.setAttribute("data-reveal", ""));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        });
+      },
+      { root: scrollEl, rootMargin: "0px 0px -8% 0px" }
+    );
+    reveal.forEach((el) => io.observe(el));
+  }
 
   teamEl.querySelectorAll("[data-team-close]").forEach((el) => {
     el.addEventListener("click", () => closeTeam());
@@ -161,7 +178,7 @@ function servicesTop() {
 /** Where a jump to Services lands: its title just clear of the corner chrome. */
 function servicesLanding() {
   const services = teamEl?.querySelector("[data-studio-services]");
-  const title = services?.querySelector(".ed-block--lead");
+  const title = services?.querySelector(".asa-chapter");
   const bar = teamEl?.querySelector(".team__bar");
   if (!services || !title) return 0;
   const clearance = (bar ? bar.getBoundingClientRect().bottom : 96) + 40;
@@ -323,7 +340,7 @@ export function openTeam({ swap = false, tab: wantTab = "team" } = {}) {
 
   if (tab === "services") {
     const rows = teamEl.querySelectorAll(
-      ".ed-block, .studio-services__cta"
+      ".asa-chapter, .studio-services__cta"
     );
     openTween.fromTo(
       rows,

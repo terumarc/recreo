@@ -1,0 +1,64 @@
+/* ---- Editorial meta register (Recreo × ASA) ----
+   Big lockups stay ours; everything that annotates them speaks in one small,
+   uppercase, bracketed voice, the way a credit sheet does. Prefixed with `body`
+   so it wins over each screen's own sheet whatever order they load in. */
+:root {
+  --meta-size: clamp(0.62rem, 0.72vw, 0.74rem);
+  --meta-track: 0.015em;
+  --meta-dim: rgba(255, 255, 255, 0.58);
+}
+
+body .works__note,
+body .works__progress,
+body .team__counter,
+body .detail__meta,
+body .case__label,
+body .case__count,
+body .contact-screen__direct-label,
+body .lost__note,
+body .detail__player-loading-label {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+body .works__note--hint,
+body .works__progress,
+body .team__counter,
+body .detail__meta,
+body .case__label,
+body .case__count,
+body .contact-screen__direct-label,
+body .lost__note {
+  color: var(--meta-dim);
+}
+
+/* The caption under WORKS reads like a credit: name in white, gloss in grey */
+body .works__note--caption {
+  font-weight: 700;
+  color: #fff;
+}
+
+body .works__caption-meta {
+  margin-top: 0.2em;
+  font-weight: 600;
+  color: var(--meta-dim);
+}
+
+/* Contact: the direct lines join the same voice, a step larger than the label */
+body .contact-screen__direct {
+  font-size: clamp(0.72rem, 0.85vw, 0.85rem);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+}
+
+/* Project page: the meta next to the title sits on the title's baseline */
+body .detail__meta {
+  align-self: flex-end;
+  padding-bottom: 0.35em;
+}

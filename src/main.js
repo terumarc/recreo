@@ -1,4 +1,5 @@
 import "./style.css";
+import "./editorial.css";
 import gsap from "gsap";
 import { initCursor } from "./cursor.js";
 import { buildPatio, initPatio } from "./patio.js";
