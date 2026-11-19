@@ -131,3 +131,111 @@ body .corners__motto-hint {
     font-size: clamp(1.5rem, 7.4vw, 2.1rem);
   }
 }
+
+/* ---- Project page, set like Services ----
+   Label above, statement in tight caps, the rest of the story and the credits
+   in the small dense caps of the Services pillars. */
+body .detail__title,
+body .detail__title::first-letter {
+  text-transform: uppercase;
+}
+
+body .detail--cinema .detail__title {
+  letter-spacing: -0.035em;
+}
+
+body .case__about {
+  --case-indent: clamp(0rem, 5.5vw, 7rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  padding-top: 0;
+  padding-left: var(--case-indent);
+  border-top: 0;
+}
+
+body .case__about > .case__label {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  margin-bottom: 0.85rem;
+}
+
+body .case__text {
+  grid-column: 1;
+  max-width: 62rem;
+}
+
+body .case__text p {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+  color: #fff;
+  max-width: 34rem;
+}
+
+body .case__text p:first-child {
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  max-width: 62rem;
+  text-wrap: pretty;
+}
+
+body .case__text p + p {
+  margin-top: 0.9em;
+}
+
+body .case__text p:first-child + p {
+  margin-top: clamp(1.4rem, 3vh, 2rem);
+}
+
+/* Credits take the right column, like the pillar notes in Services */
+body .case__facts {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 0;
+}
+
+body .case__fact dt {
+  margin: 0 0 0.2rem;
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .case__fact dd {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+body .case__about--facts-only .case__facts {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  max-width: 44rem;
+}
+
+@media (max-width: 799px) {
+  body .case__about {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+
+  body .case__facts {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 2rem;
+  }
+}
