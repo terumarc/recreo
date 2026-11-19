@@ -184,16 +184,16 @@ sup {
   pointer-events: auto;
 }
 
-/* Top-left — the brand: the metallic 3D mark (logo3d.js) */
-/* The metallic Recreo® mark, spinning, is the brand in the corner (it links home) */
+/* Top-left — the brand: the metallic Recreo® logo (public/recreo-logo-metal.png) */
+/* The metallic Recreo® logo is the brand in the corner (it links home) */
 .corners__brand {
   position: relative;
   justify-self: start;
   align-self: center;
   display: inline-flex;
   line-height: 0;
-  /* The canvas has air around the mark: pull it back so the mark sits on the edge */
-  margin: -1.1rem 0 -1.1rem -0.9rem;
+  /* Same optical height as (Menu) and Contact, a touch taller */
+  margin: -0.35rem 0;
 }
 
 .corners__brand .corners__mark {
@@ -3524,4 +3524,18 @@ body.has-cursor button {
 body.has-cursor .patio,
 body.has-cursor .patio.is-dragging {
   cursor: none;
+}
+
+/* The metallic logo in the corner: shown as it is (it carries its own silver) */
+.corners__brand .corners__logo {
+  width: clamp(4rem, 6.4vw, 5.6rem);
+  height: auto;
+  filter: none;
+  opacity: 1;
+}
+
+@media (max-width: 799px) {
+  .corners__brand .corners__logo {
+    width: clamp(3.2rem, 15vw, 3.8rem);
+  }
 }
