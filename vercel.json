@@ -8,8 +8,12 @@
       "dest": "/api/index?__path=$1"
     },
     {
-      "src": "/(cms|admin)/?",
+      "src": "/cms/?",
       "dest": "/cms.html"
+    },
+    {
+      "src": "/admin/?",
+      "dest": "/panel.html"
     },
     {
       "src": "/work/([^/]+)/?",

@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,8 +13,10 @@ const API = {
 /** Pretty CMS paths: /cms → cms.html */
 function cmsRewritePlugin() {
   const rewrite = (req, _res, next) => {
-    if (req.url === "/cms" || req.url === "/cms/" || req.url === "/admin" || req.url === "/admin/") {
+    if (req.url === "/cms" || req.url === "/cms/") {
       req.url = "/cms.html";
+    } else if (req.url === "/admin" || req.url === "/admin/") {
+      req.url = "/panel.html";
     }
     next();
   };
@@ -29,12 +32,15 @@ function cmsRewritePlugin() {
 }
 
 export default defineConfig({
-  plugins: [cmsRewritePlugin()],
+  plugins: [cmsRewritePlugin(), react()],
+  /* "@/…" = the private panel (shadcn/ui convention) */
+  resolve: { alias: { "@": resolve(__dirname, "src/admin") } },
   build: {
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
         cms: resolve(__dirname, "cms.html"),
+        panel: resolve(__dirname, "panel.html"),
       },
     },
   },

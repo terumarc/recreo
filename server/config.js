@@ -22,6 +22,8 @@ export const UPLOADS_DIR = join(STORAGE_DIR || __dirname, "uploads");
 export const PUBLIC_DIR = join(root, "public");
 export const WORKS_FILE = join(DATA_DIR, "works.json");
 export const CONTACTS_FILE = join(DATA_DIR, "contacts.json");
+/** General texts of the public site, edited from the panel (Textos). */
+export const SITE_FILE = join(DATA_DIR, "site.json");
 
 export const PORT = Number(process.env.PORT || 8787);
 export const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
@@ -42,3 +44,14 @@ export const RATE_LIMIT_MAX = 5;
 /** Largest single upload accepted by the CMS (videos are streamed to disk). */
 export const MAX_UPLOAD_BYTES =
   Number(process.env.MAX_UPLOAD_MB || 8192) * 1024 * 1024;
+
+/**
+ * Private panel: CRM and quotes live in Supabase (schema `recreo` of the
+ * studio's project). The server talks to it with the secret key, which only
+ * ever lives in the API host's variables — never in the browser or the repo.
+ */
+export const SUPABASE_URL = (
+  process.env.SUPABASE_URL || "https://tqbagczpvjnpvwmxjwdx.supabase.co"
+).replace(/\/+$/, "");
+export const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || "";
+export const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || "recreo";
