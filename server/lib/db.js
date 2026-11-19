@@ -25,14 +25,49 @@ function readWorksFile() {
   }));
 }
 
+/**
+ * New works added to the seed after the live catalog already exists. Each
+ * entry runs once per catalog (its id is remembered in works.json): the works
+ * are copied from the seed and put first on the site. Whatever /cms does
+ * with them afterwards stands.
+ */
+const SEED_ADDITIONS = [
+  {
+    id: "2026-11-19-add-evra-issey-miyake",
+    add: ["evra-quietly-active", "issey-miyake-black-salt"],
+  },
+];
+
+export async function applySeedAdditions() {
+  const db = await readWorksFile();
+  if (!Array.isArray(db.works)) return;
+  const done = new Set(Array.isArray(db.edits) ? db.edits : []);
+  const pending = SEED_ADDITIONS.filter((edit) => !done.has(edit.id));
+  if (!pending.length) return;
+  const seed = buildSeedWorks();
+  for (const edit of pending) {
+    const fresh = edit.add
+      .filter((id) => !findWork(db.works, id))
+      .map((id) => seed.find((w) => String(w.id) === id))
+      .filter(Boolean);
+    const first = Math.min(0, ...db.works.map((w) => (typeof w.sort === "number" ? w.sort : 0)));
+    fresh.forEach((work, i) => {
+      db.works.push({ ...work, published: true, sort: first - fresh.length + i });
+    });
+    done.add(edit.id);
+  }
+  db.edits = [...done];
+  await saveWorksDb(db);
+}
+
 /* On Vercel there is no start-up step: the catalog is seeded the first time
-   it is read and found empty. */
+   it is read and found empty, and new seed works are added once. */
 let seedOnce = null;
 
 /** @returns {Promise<WorksDb>} */
 export async function loadWorksDb() {
   if (USE_BLOB && !seedOnce) {
-    seedOnce = ensureSeeded().catch((err) => {
+    seedOnce = ensureSeeded().then(applySeedAdditions).catch((err) => {
       seedOnce = null;
       throw err;
     });

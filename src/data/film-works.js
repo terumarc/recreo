@@ -25,6 +25,26 @@
  */
 export const FILM_WORKS = [
   {
+    id: "evra-quietly-active",
+    name: "EVRA — QUIETLY ACTIVE",
+    meta: "Campaña",
+    img: "https://i.vimeocdn.com/video/2225606981-3570afa3e383046a76b37cd6aa4880cfe1a729418ed2cb7cc676536b9287d5d9-d_1280?region=us",
+    vimeo: "1246260875",
+    client: "EVRA",
+    year: "2026",
+    caption:
+      "«You know who you are», la campaña de EVRA para su línea Quietly active.\n\nLa hicimos de principio a fin: desde la idea creativa hasta la entrega, eligiendo al equipo y dirigiendo las cápsulas y el spot principal.",
+  },
+  {
+    id: "issey-miyake-black-salt",
+    name: "ISSEY MIYAKE — BLACK SALT",
+    meta: "Fashion film",
+    img: "https://i.vimeocdn.com/video/2225607852-a47d49c343f3a654ed1b3854f193d4693c9d8f26ca1f3a2952fb34963ad489bb-d_1280?region=us",
+    vimeo: "1246261583",
+    aspect: 0.5624,
+    client: "Issey Miyake",
+  },
+  {
     id: "alfies-mission",
     name: "ALFIE'S MISSION",
     meta: "Dirección · Campaña",
