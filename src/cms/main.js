@@ -3,6 +3,7 @@ import { embedPageUrl, splitEmbed, youtubePageUrl } from "../data/youtube.js";
 import { vimeoPageUrl } from "../data/vimeo.js";
 import { MAX_PIECES, normalizePieces } from "../data/pieces.js";
 import { slugify } from "../data/slug.js";
+import { upload as blobUpload } from "@vercel/blob/client";
 
 const TOKEN_KEY = "recreo_cms_token";
 
@@ -48,8 +49,14 @@ const API_ORIGIN = String(import.meta.env.VITE_API_ORIGIN || "").replace(/\/+$/,
 const VIDEO_EXT_RE = /\.(mp4|webm)$/i;
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|gif|svg)$/i;
 
-/** @type {XMLHttpRequest | null} */
+/** The upload in progress (anything with abort()), so it can be cancelled. */
+/** @type {{ abort: () => void } | null} */
 let activeUpload = null;
+
+/** Where uploads go, as the API reports it: "disk" (its own server) or
+ *  "blob" (Vercel: the browser sends files straight to Vercel Blob). */
+let storageMode = "disk";
+let maxVideoMB = 0;
 
 /** @type {object[]} */
 let works = [];
@@ -477,7 +484,48 @@ function setProgress(loaded, total, which = "main", prefix = "Uploading…") {
  * @param {{ onProgress?: (loaded: number, total: number) => void }} [opts]
  * @returns {Promise<{ url: string, size: number }>}
  */
-function sendFile(file, name, { onProgress } = {}) {
+function sendFile(file, name, opts = {}) {
+  return storageMode === "blob" ? sendToBlob(file, name, opts) : sendToServer(file, name, opts);
+}
+
+/** Vercel: straight from the browser to Vercel Blob, the API only signs it off. */
+async function sendToBlob(file, name, { onProgress } = {}) {
+  const video = VIDEO_EXT_RE.test(name);
+  if (video && maxVideoMB && file.size > maxVideoMB * 1024 * 1024) {
+    throw new Error(
+      `Videos can be up to ${maxVideoMB} MB here (this one is ${formatBytes(file.size)}). Put it on Vimeo and paste its link instead.`
+    );
+  }
+  const clean = String(name || "file").replace(/\\/g, "/").split("/").pop();
+  const dot = clean.lastIndexOf(".");
+  const ext = dot > 0 ? clean.slice(dot).toLowerCase() : "";
+  const stem = slugify(dot > 0 ? clean.slice(0, dot) : clean).slice(0, 60) || "file";
+  const controller = new AbortController();
+  activeUpload = controller;
+  try {
+    const blob = await blobUpload(`uploads/${stem}${ext}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/admin/blob-upload",
+      headers: { Authorization: `Bearer ${getToken()}` },
+      multipart: file.size > 8 * 1024 * 1024,
+      abortSignal: controller.signal,
+      onUploadProgress: ({ loaded, total }) => onProgress?.(loaded, total || file.size),
+    });
+    return { ok: true, url: blob.url, size: file.size };
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw Object.assign(new Error("Upload cancelled."), { cancelled: true });
+    }
+    const msg = String(err?.message || "");
+    if (/401|unauthori/i.test(msg)) throw new Error("Session expired — unlock the CMS again.");
+    throw new Error(msg.replace(/^Vercel Blob:\s*/i, "") || "Upload failed.");
+  } finally {
+    if (activeUpload === controller) activeUpload = null;
+  }
+}
+
+/** Own server: streams a file to it (no size cap in the browser, real progress). */
+function sendToServer(file, name, { onProgress } = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     activeUpload = xhr;
@@ -1114,7 +1162,9 @@ async function reseed() {
 }
 
 async function enter() {
-  await api("/api/admin/me", { headers: authHeaders(false) });
+  const me = await api("/api/admin/me", { headers: authHeaders(false) });
+  storageMode = me?.storage === "blob" ? "blob" : "disk";
+  maxVideoMB = Number(me?.maxVideoMB) || 0;
   showShell();
   await loadWorks();
   if (works[0]) selectWork(works[0].id, { stay: true });

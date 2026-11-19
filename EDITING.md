@@ -1,5 +1,7 @@
 # Editing Recreo content
 
+Private panel: [`/admin`](http://localhost:5173/admin) — same password as the CMS. **Textos** (general copy of the site: `src/data/site-texts.js` lists every piece, `index.html` marks it with `data-text…`, `src/site-texts-apply.js` applies the saved values), **CRM** and **Presupuestos** (quotes with PDF). Built with React + Tailwind + shadcn/ui in `src/admin/` (Tailwind only applies there). API: `server/routes/panel.js`.
+
 Two ways to manage works:
 
 1. **Visual CMS (Framer-like)** → open [`/cms`](http://localhost:5173/cms) while `npm run dev` is running. It opens without a password.

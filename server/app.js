@@ -5,6 +5,7 @@ import { contactRoutes } from "./routes/contact.js";
 import { worksRoutes } from "./routes/works.js";
 import { adminRoutes } from "./routes/admin.js";
 import { shareRoutes } from "./routes/share.js";
+import { panelRoutes, siteRoutes } from "./routes/panel.js";
 import { UPLOADS_DIR } from "./config.js";
 
 export function createApp() {
@@ -30,17 +31,24 @@ export function createApp() {
   app.route("/api/contact", contactRoutes);
   app.route("/api/works", worksRoutes);
   app.route("/api/admin", adminRoutes);
+  /* Private panel: CRM, quotes, site texts (same password as the CMS) */
+  app.route("/api/panel", panelRoutes);
+  /* Public: the general texts of the site, as edited in the panel */
+  app.route("/api/site", siteRoutes);
   /* Link previews for the apps that build a card from a pasted address */
   app.route("/share", shareRoutes);
 
-  /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume) */
-  app.use(
-    "/uploads/*",
-    serveStatic({
-      root: UPLOADS_DIR,
-      rewriteRequestPath: (path) => path.replace(/^\/uploads/, ""),
-    })
-  );
+  /* Uploaded media, from UPLOADS_DIR (which may be a mounted volume). On
+     Vercel uploads live in Blob, at their own addresses. */
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    app.use(
+      "/uploads/*",
+      serveStatic({
+        root: UPLOADS_DIR,
+        rewriteRequestPath: (path) => path.replace(/^\/uploads/, ""),
+      })
+    );
+  }
 
   app.notFound((c) => c.json({ ok: false, error: "Not found" }, 404));
 

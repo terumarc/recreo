@@ -16,6 +16,8 @@ import {
   uniqueWorkId,
 } from "../lib/db.js";
 import { parseWorkBody } from "../lib/validate.js";
+import { USE_BLOB } from "../lib/store.js";
+import { handleUpload } from "@vercel/blob/client";
 import { slugify } from "../../src/data/slug.js";
 
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".svg"]);
@@ -160,6 +162,55 @@ async function patchWork(c, { replace }) {
   return c.json({ ok: true, work: db.works[idx] });
 }
 
+/* On Vercel: files go from the browser straight to Vercel Blob (functions
+   cannot take large bodies). This route only checks the file and hands the
+   browser a short-lived permission to upload it. Photos are kept small by the
+   CMS; videos are capped so a few of them cannot fill the free 1 GB. */
+const BLOB_IMAGE_MAX = 25 * 1024 * 1024;
+const BLOB_VIDEO_MAX = Number(process.env.MAX_VIDEO_MB || 150) * 1024 * 1024;
+const CONTENT_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+};
+
+adminRoutes.post("/blob-upload", async (c) => {
+  if (!USE_BLOB) return c.json({ ok: false, error: "Blob storage is not set up here" }, 400);
+  let body;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ ok: false, error: "Invalid JSON" }, 400);
+  }
+  try {
+    const result = await handleUpload({
+      body,
+      request: c.req.raw,
+      onBeforeGenerateToken: async (pathname) => {
+        const ext = extname(pathname).toLowerCase();
+        if (!ALLOWED_EXT.has(ext) || !pathname.startsWith("uploads/")) {
+          throw new Error(`File type not allowed (${ext || "none"})`);
+        }
+        return {
+          allowedContentTypes: [CONTENT_TYPES[ext]],
+          maximumSizeInBytes: VIDEO_EXT.has(ext) ? BLOB_VIDEO_MAX : BLOB_IMAGE_MAX,
+          addRandomSuffix: true,
+          cacheControlMaxAge: 60 * 60 * 24 * 365,
+        };
+      },
+    });
+    return c.json(result);
+  } catch (err) {
+    return c.json({ ok: false, error: err?.message || "Upload refused" }, 400);
+  }
+});
+
 adminRoutes.post("/media", async (c) => {
   const contentType = c.req.header("content-type") || "";
   if (!contentType.includes("multipart/form-data")) {
@@ -257,4 +308,12 @@ adminRoutes.post("/seed", async (c) => {
   return c.json({ ok: true, ...result });
 });
 
-adminRoutes.get("/me", (c) => c.json({ ok: true, admin: true }));
+adminRoutes.get("/me", (c) =>
+  c.json({
+    ok: true,
+    admin: true,
+    /* "blob": the CMS uploads straight to Vercel Blob; "disk": through /media/raw */
+    storage: USE_BLOB ? "blob" : "disk",
+    maxVideoMB: USE_BLOB ? Math.round(BLOB_VIDEO_MAX / 1024 / 1024) : undefined,
+  })
+);

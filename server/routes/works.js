@@ -7,6 +7,9 @@ worksRoutes.get("/", async (c) => {
   const channel = c.req.query("channel") || "all";
   const db = await loadWorksDb();
   const works = publicWorks(db.works, { channel });
+  /* Vercel's edge keeps a copy: visitors get it at once, and it is refreshed
+     in the background (an edit in /cms shows within a minute) */
+  c.header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=604800");
   return c.json({
     ok: true,
     works,

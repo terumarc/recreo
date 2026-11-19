@@ -18,15 +18,36 @@
     "fetch-instagram-videos": "node scripts/fetch-instagram-videos.mjs"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "autoprefixer": "^10.6.2",
     "playwright-core": "^1.61.1",
+    "postcss": "^8.5.33",
     "potrace": "^2.1.8",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
     "vite": "^8.1.1"
   },
   "dependencies": {
     "@hono/node-server": "^2.0.12",
+    "@radix-ui/react-dialog": "^1.3.1",
+    "@radix-ui/react-label": "^2.1.17",
+    "@radix-ui/react-progress": "^1.2.1",
+    "@radix-ui/react-select": "^2.4.1",
+    "@radix-ui/react-separator": "^1.2.0",
+    "@radix-ui/react-slot": "^1.5.0",
+    "@radix-ui/react-tabs": "^1.2.1",
+    "@radix-ui/react-toast": "^1.3.1",
+    "@radix-ui/react-tooltip": "^1.4.1",
+    "@vercel/blob": "^2.9.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "concurrently": "^10.0.4",
     "dotenv": "^17.4.2",
     "gsap": "^3.15.0",
-    "hono": "^4.12.32"
+    "hono": "^4.12.32",
+    "lucide-react": "^1.76.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^3.7.0"
   }
 }

@@ -25,6 +25,47 @@
  */
 export const FILM_WORKS = [
   {
+    id: "evra-quietly-active",
+    name: "EVRA — QUIETLY ACTIVE",
+    meta: "Campaña",
+    img: "https://i.vimeocdn.com/video/2225606981-3570afa3e383046a76b37cd6aa4880cfe1a729418ed2cb7cc676536b9287d5d9-d_1280?region=us",
+    vimeo: "1246260875",
+    client: "EVRA",
+    year: "2026",
+    caption:
+      "«You know who you are», la campaña de EVRA para su línea Quietly active.\n\nLa hicimos de principio a fin: desde la idea creativa hasta la entrega, eligiendo al equipo y dirigiendo las cápsulas y el spot principal.",
+
+    pieces: [
+      { image: "/works/evra-quietly-active/01-office-grupo.jpg", aspect: 1.5004 },
+      { image: "/works/evra-quietly-active/02-tenis-retrato.jpg", aspect: 0.6663 },
+      { image: "/works/evra-quietly-active/03-tenis-red.jpg", aspect: 1.5009 },
+      { image: "/works/evra-quietly-active/04-lookbook-ella.jpg", aspect: 0.7502 },
+      { image: "/works/evra-quietly-active/05-lookbook-gris.jpg", aspect: 0.7502 },
+      { image: "/works/evra-quietly-active/06-lookbook-blanco.jpg", aspect: 0.7502 },
+      { image: "/works/evra-quietly-active/07-lookbook-bolsa.jpg", aspect: 0.6663 },
+      { image: "/works/evra-quietly-active/08-office-fotocopiadora.jpg", aspect: 0.6663 },
+      { image: "/works/evra-quietly-active/09-tenis-raqueta.jpg", aspect: 0.6663 },
+      { image: "/works/evra-quietly-active/10-tenis-banco.jpg", aspect: 1.5009 },
+      { image: "/works/evra-quietly-active/11-studio-trio.jpg", aspect: 0.6663 },
+    ],
+  },
+  {
+    id: "issey-miyake-black-salt",
+    name: "ISSEY MIYAKE — BLACK SALT",
+    meta: "Fashion film",
+    img: "https://i.vimeocdn.com/video/2225607852-a47d49c343f3a654ed1b3854f193d4693c9d8f26ca1f3a2952fb34963ad489bb-d_1280?region=us",
+    vimeo: "1246261583",
+    aspect: 0.5624,
+    client: "Issey Miyake",
+
+    pieces: [
+      { image: "/works/issey-miyake-black-salt/01.jpg", aspect: 0.7425 },
+      { image: "/works/issey-miyake-black-salt/02.jpg", aspect: 0.7425 },
+      { image: "/works/issey-miyake-black-salt/03.jpg", aspect: 0.7425 },
+      { image: "/works/issey-miyake-black-salt/04.jpg", aspect: 0.7425 },
+    ],
+  },
+  {
     id: "alfies-mission",
     name: "ALFIE'S MISSION",
     meta: "Direction · Campaign",

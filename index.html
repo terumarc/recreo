@@ -69,7 +69,18 @@
     <!-- ===== Corner chrome ===== -->
     <header class="corners" aria-label="Recreo">
       <div class="corners__top">
-        <a href="/" class="corners__brand">Recreo®</a>
+        <a href="/" class="corners__brand" aria-label="Recreo®, home">
+          <span class="corners__mark" aria-hidden="true">
+            <img
+              class="corners__mark-img corners__logo"
+              src="/recreo-logo-metal.png"
+              alt=""
+              width="150"
+              height="100"
+              decoding="async"
+            />
+          </span>
+        </a>
 
         <nav id="site-nav" class="nav" aria-label="Site navigation">
           <button
@@ -122,6 +133,7 @@
       <a
         href="/studio/services"
         class="corners__services"
+        data-text="home.services"
         data-services-open
         data-cursor="Services"
       >
@@ -130,7 +142,7 @@
 
       <div class="corners__statement">
         <p class="corners__motto" aria-live="polite">
-          <span class="corners__motto-line">We like to</span>
+          <span class="corners__motto-line" data-text="home.motto.before">We like to</span>
           <span class="corners__motto-line corners__motto-line--verb">
             <span class="corners__motto-verb"
               ><span class="corners__motto-slot"
@@ -142,23 +154,13 @@
               ></span
             >
           </span>
-          <span class="corners__motto-line">(but seriously)</span>
+          <span class="corners__motto-line" data-text="home.motto.after">(but seriously)</span>
         </p>
-        <p class="corners__motto-hint">(Drag and click to see our works)</p>
+        <p class="corners__motto-hint" data-text="home.motto.hint">(Drag and click to see our works)</p>
       </div>
 
-      <div class="corners__mark" aria-hidden="true">
-        <img
-          class="corners__mark-img"
-          src="/recreo-slide.png"
-          alt=""
-          width="120"
-          height="72"
-          decoding="async"
-        />
-      </div>
 
-      <p class="corners__tagline">Welcome to our playground.</p>
+      <p class="corners__tagline" data-text="home.tagline">Welcome to our playground.</p>
     </header>
 
 
@@ -351,6 +353,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/barry.png"
+                    data-text-img="team.1.photo"
                     alt="M.D. Barry — Producer"
                     width="413"
                     height="590"
@@ -360,11 +363,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/barry.png')"
+                    data-text-mask="team.1.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">M.D.<br />Barry</p>
-                    <p class="stamp__role">Producer</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.1.name">M.D.<br />Barry</p>
+                    <p class="stamp__role" data-text="team.1.role">Producer</p>
+                    <p class="stamp__bio" data-text="team.1.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -385,6 +389,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/teruel.png"
+                    data-text-img="team.2.photo"
                     alt="M. Teruel — Creative Director"
                     width="386"
                     height="559"
@@ -394,11 +399,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/teruel.png')"
+                    data-text-mask="team.2.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">M.<br />Teruel</p>
-                    <p class="stamp__role">Creative Dir.</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.2.name">M.<br />Teruel</p>
+                    <p class="stamp__role" data-text="team.2.role">Creative Dir.</p>
+                    <p class="stamp__bio" data-text="team.2.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -419,6 +425,7 @@
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
                     src="/team/garcia.png"
+                    data-text-img="team.3.photo"
                     alt="A. García — Producer"
                     width="634"
                     height="379"
@@ -428,11 +435,12 @@
                   <div
                     class="stamp__face stamp__face--back"
                     style="--stamp-mask: url('/team/garcia.png')"
+                    data-text-mask="team.3.photo"
                     aria-hidden="true"
                   >
-                    <p class="stamp__name">A.<br />García</p>
-                    <p class="stamp__role">Producer</p>
-                    <p class="stamp__bio"></p>
+                    <p class="stamp__name" data-text="team.3.name">A.<br />García</p>
+                    <p class="stamp__role" data-text="team.3.role">Producer</p>
+                    <p class="stamp__bio" data-text="team.3.bio"></p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -486,13 +494,13 @@
           <ol class="svc-list">
             <li class="svc">
               <span class="svc__num" aria-hidden="true">01</span>
-              <h3 class="svc__title">Video production</h3>
+              <h3 class="svc__title" data-text="services.1.title">Video production</h3>
               <div class="svc__body">
-                <p class="svc__desc">
+                <p class="svc__desc" data-text="services.1.desc">
                   You explain the idea, we make it real. We bring your brand to
                   life, from paper to screen.
                 </p>
-                <ul class="svc__tags">
+                <ul class="svc__tags" data-text-list="services.1.tags">
                   <li>TV advertising</li>
                   <li>Reels &amp; social ads</li>
                   <li>Photoshoots</li>
@@ -502,13 +510,13 @@
             </li>
             <li class="svc">
               <span class="svc__num" aria-hidden="true">02</span>
-              <h3 class="svc__title">Full campaigns</h3>
+              <h3 class="svc__title" data-text="services.2.title">Full campaigns</h3>
               <div class="svc__body">
-                <p class="svc__desc">
+                <p class="svc__desc" data-text="services.2.desc">
                   No time to brainstorm? Leave it to us. Complete, multi-format
                   campaign ideas built around your budget.
                 </p>
-                <ul class="svc__tags">
+                <ul class="svc__tags" data-text-list="services.2.tags">
                   <li>Campaign ideas</li>
                   <li>End-to-end projects</li>
                   <li>Multi-format</li>
@@ -518,13 +526,13 @@
             </li>
             <li class="svc">
               <span class="svc__num" aria-hidden="true">03</span>
-              <h3 class="svc__title">Brand identity</h3>
+              <h3 class="svc__title" data-text="services.3.title">Brand identity</h3>
               <div class="svc__body">
-                <p class="svc__desc">
+                <p class="svc__desc" data-text="services.3.desc">
                   A new brand that needs to look like itself. We define how it
                   looks, sounds and who it speaks to.
                 </p>
-                <ul class="svc__tags">
+                <ul class="svc__tags" data-text-list="services.3.tags">
                   <li>Visual concept</li>
                   <li>Art direction</li>
                   <li>Marketing</li>
@@ -534,13 +542,13 @@
             </li>
             <li class="svc">
               <span class="svc__num" aria-hidden="true">04</span>
-              <h3 class="svc__title">AI content</h3>
+              <h3 class="svc__title" data-text="services.4.title">AI content</h3>
               <div class="svc__body">
-                <p class="svc__desc">
+                <p class="svc__desc" data-text="services.4.desc">
                   Modern times, modern tools. Quality content made with AI and
                   supervised by people who know film.
                 </p>
-                <ul class="svc__tags">
+                <ul class="svc__tags" data-text-list="services.4.tags">
                   <li>UGC</li>
                   <li>Product media</li>
                   <li>Storyboards</li>
@@ -555,29 +563,29 @@
             <h3 id="studio-how-title" class="studio-how__title">How we work</h3>
             <ul class="studio-how__list">
               <li class="studio-how__item">
-                <h4 class="studio-how__name">Ideas first</h4>
-                <p class="studio-how__text">
+                <h4 class="studio-how__name" data-text="about.1.title">Ideas first</h4>
+                <p class="studio-how__text" data-text="about.1.text">
                   Creative direction, treatment and story come before any
                   camera, so every project starts on solid ground.
                 </p>
               </li>
               <li class="studio-how__item">
-                <h4 class="studio-how__name">Form follows the idea</h4>
-                <p class="studio-how__text">
+                <h4 class="studio-how__name" data-text="about.2.title">Form follows the idea</h4>
+                <p class="studio-how__text" data-text="about.2.text">
                   Film, AI or both. Each project gets the process, tools and
                   visual language it needs.
                 </p>
               </li>
               <li class="studio-how__item">
-                <h4 class="studio-how__name">Built for speed</h4>
-                <p class="studio-how__text">
+                <h4 class="studio-how__name" data-text="about.3.title">Built for speed</h4>
+                <p class="studio-how__text" data-text="about.3.text">
                   Lean teams and smart pipelines. We move fast without giving up
                   craft or creative control.
                 </p>
               </li>
               <li class="studio-how__item">
-                <h4 class="studio-how__name">Premium, without the drama</h4>
-                <p class="studio-how__text">
+                <h4 class="studio-how__name" data-text="about.4.title">Premium, without the drama</h4>
+                <p class="studio-how__text" data-text="about.4.text">
                   High-end work with clear scopes, transparent budgets and no
                   inflated process.
                 </p>
@@ -741,10 +749,10 @@
         <div class="contact-screen__dock">
           <p class="contact-screen__direct">
             <span class="contact-screen__direct-label">Or straight to us</span>
-            <a href="mailto:hello.recreo@gmail.com" data-cursor="Email"
+            <a href="mailto:hello.recreo@gmail.com" data-text-email="contact.email" data-cursor="Email"
               >hello.recreo@gmail.com</a
             >
-            <a href="tel:+34647233220" data-cursor="Call">+34 647 233 220</a>
+            <a href="tel:+34647233220" data-text-phone="contact.phone" data-cursor="Call">+34 647 233 220</a>
           </p>
         </div>
       </div>
