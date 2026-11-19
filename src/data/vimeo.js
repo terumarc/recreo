@@ -75,6 +75,8 @@ export function vimeoEmbedUrl(value, { controls = false } = {}) {
     dnt: "1",
     playsinline: "1",
     autopause: "0",
+    /* Black bars around the picture, never the page behind (it showed white in fullscreen) */
+    transparent: "0",
     controls: controls ? "1" : "0",
   });
   if (ref.hash) params.set("h", ref.hash);

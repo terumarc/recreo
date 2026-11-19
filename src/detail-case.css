@@ -1121,3 +1121,25 @@ body.has-cursor .case__next {
   background: transparent;
   mix-blend-mode: difference;
 }
+
+/* Fullscreen: the bars around the picture are black. Some browsers paint a
+   fullscreen element white unless told otherwise, and Vimeo's player is
+   transparent by default. */
+.detail__player-frame:fullscreen,
+.detail__player-iframe:fullscreen,
+.detail__player-video:fullscreen {
+  background: #000 !important;
+}
+
+/* Kept apart: a browser that does not know the prefix drops the whole rule */
+.detail__player-frame:-webkit-full-screen,
+.detail__player-iframe:-webkit-full-screen,
+.detail__player-video:-webkit-full-screen {
+  background: #000 !important;
+}
+
+.detail__player-frame::backdrop,
+.detail__player-iframe::backdrop,
+.detail__player-video::backdrop {
+  background: #000;
+}
