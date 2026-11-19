@@ -52,6 +52,8 @@ const BENTO_MIN_W = 800;
 
 /** Frames taken from the film for the strip under it. */
 const STILL_COUNT = 4;
+/** The film opens full screen (see cinemaMetrics) */
+const CINEMA = true;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -890,6 +892,8 @@ function clearMore() {
   }
   if (cueEl) cueEl.hidden = true;
   el?.classList.remove("detail--more", "detail--down");
+  reel = null;
+  recede(0);
   if (scrollEl) scrollEl.scrollTop = 0;
 }
 
@@ -939,6 +943,87 @@ function queueLayoutPieces() {
  * the site's player (built when the visitor gets near, played when they say
  * so). Photos, GIFs and videos share one mosaic on wide screens.
  */
+/* ---------- First screen and the strip of frames ---------- */
+
+/** The strip of the work's photos and films, while one is shown */
+let reel = null;
+
+/** Scrolling away from the film: it recedes a little, like a screen you step back from. */
+function recede(scrollTop) {
+  const media = detailEl?.querySelector(".detail__media");
+  if (!media || !CINEMA) return;
+  if (isReduced() || !(scrollTop > 0)) {
+    media.style.scale = "";
+    media.style.borderRadius = "";
+    media.style.removeProperty("--recede");
+    return;
+  }
+  const p = gsap.utils.clamp(0, 1, scrollTop / window.innerHeight);
+  media.style.scale = String(1 - 0.06 * p);
+  media.style.borderRadius = `${(10 * p).toFixed(1)}px`;
+  media.style.setProperty("--recede", p.toFixed(3));
+}
+
+/**
+ * Measure the strip. Wide screens with motion: the section is as tall as the
+ * strip is wide, so scrolling down through it walks the frames sideways while
+ * it stays pinned. Otherwise the strip scrolls sideways on its own.
+ */
+function layoutReel() {
+  if (!reel?.section?.isConnected) return;
+  const col = reel.section.parentElement?.clientWidth;
+  if (col) reel.section.style.setProperty("--reel-col", `${col}px`);
+  const swipe = window.innerWidth < BENTO_MIN_W || isReduced();
+  reel.swipe = swipe;
+  reel.section.classList.toggle("case__reel--swipe", swipe);
+  if (swipe) {
+    reel.section.style.height = "";
+    reel.track.style.transform = "";
+    reel.travel = 0;
+  } else {
+    const overflow = Math.max(0, reel.track.scrollWidth - window.innerWidth);
+    reel.travel = overflow;
+    reel.section.style.height = `${Math.round(window.innerHeight + overflow)}px`;
+  }
+  updateReel();
+}
+
+function updateReel() {
+  if (!reel?.section?.isConnected) return;
+  const { section, track, frames } = reel;
+  if (!reel.swipe) {
+    const box = section.getBoundingClientRect();
+    const span = section.offsetHeight - window.innerHeight;
+    const p = span > 0 ? gsap.utils.clamp(0, 1, -box.top / span) : 0;
+    track.style.transform = `translate3d(${(-p * reel.travel).toFixed(1)}px, 0, 0)`;
+  }
+  /* The frame nearest the middle of the view is the one counted */
+  const mid = window.innerWidth / 2;
+  let best = 0;
+  let bestDist = Infinity;
+  frames.forEach((frame, i) => {
+    const r = frame.getBoundingClientRect();
+    const d = Math.abs(r.left + r.width / 2 - mid);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  if (best !== reel.shown) {
+    reel.shown = best;
+    frames.forEach((frame, i) => frame.classList.toggle("is-current", i === best));
+    if (reel.count) {
+      const pad = (n) => String(n).padStart(2, "0");
+      reel.count.textContent = `${pad(best + 1)} / ${pad(reel.total)}`;
+    }
+  }
+}
+
+window.addEventListener("resize", () => {
+  if (!isOpen || !currentWork) return;
+  layoutReel();
+});
+
 /** The explanation, split into paragraphs at blank lines. */
 function paragraphsHTML(text) {
   return String(text || "")
@@ -999,21 +1084,25 @@ function renderMore(work) {
     moreEl.appendChild(about);
   }
 
-  /* (Fotos) — or (Galería) when there are films among them */
+  /* (Fotos) — or (Galería) when there are films among them — as a strip of
+     frames: on wide screens the page's scroll runs it sideways, on phones
+     (and with reduced motion) it is swiped. */
   let piecesEl = null;
   if (pieces.length) {
-    const gallery = document.createElement("section");
-    gallery.className = "case__gallery";
+    const section = document.createElement("section");
+    section.className = "case__reel";
     const allPhotos = pieces.every((piece) => piece.image);
-    gallery.innerHTML = `
-      <header class="case__head case__reveal">
-        <p class="case__label">(${allPhotos ? "Fotos" : "Galería"})</p>
-        <p class="case__count">${pad(pieces.length)}</p>
-      </header>`;
-    piecesEl = document.createElement("div");
-    piecesEl.className = "detail__pieces";
-    gallery.appendChild(piecesEl);
-    moreEl.appendChild(gallery);
+    section.setAttribute("aria-label", allPhotos ? "Fotos del proyecto" : "Galería del proyecto");
+    section.innerHTML = `
+      <div class="case__reel-pin">
+        <header class="case__reel-head">
+          <p class="case__label">(${allPhotos ? "Fotos" : "Galería"})</p>
+          <p class="case__count case__reel-count" aria-live="polite">01 / ${pad(pieces.length)}</p>
+        </header>
+        <div class="case__reel-track" tabindex="0"></div>
+      </div>`;
+    piecesEl = section.querySelector(".case__reel-track");
+    moreEl.appendChild(section);
   }
 
   /* (Siguiente proyecto) */
@@ -1025,15 +1114,14 @@ function renderMore(work) {
     next.dataset.cursor = "Next";
     next.setAttribute("aria-label", `Siguiente proyecto: ${nextWork.name || nextWork.meta}`);
     next.innerHTML = `
-      <span class="case__next-top">
-        <span class="case__label">(Siguiente proyecto)</span>
-        <span class="case__count">${pad(((index + 1) % navList.length) + 1)} / ${pad(navList.length)}</span>
-      </span>
       <span class="case__next-body">
-        <span class="case__next-name">${escapeHtml(nextWork.name || "Reel")}</span>
+        <span class="case__next-name" data-text="${escapeHtml(nextWork.name || "Reel")}">${escapeHtml(nextWork.name || "Reel")}</span>
         ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(nextWork.poster)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
       </span>
-      ${nextWork.meta ? `<span class="case__next-meta">${escapeHtml(nextWork.meta)}</span>` : ""}`;
+      <span class="case__next-foot">
+        <span class="case__label">(Siguiente proyecto${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""})</span>
+        <span class="case__count">${pad(((index + 1) % navList.length) + 1)} / ${pad(navList.length)}</span>
+      </span>`;
     moreEl.appendChild(next);
   }
 
@@ -1048,7 +1136,7 @@ function renderMore(work) {
           entry.target.mountPlayer?.();
         }
       },
-      { root: scrollEl, rootMargin: "60% 0px 60% 0px" }
+      { root: scrollEl, rootMargin: "60% 60% 60% 60%" }
     );
     /* In the view: it comes in */
     seenObserver = new IntersectionObserver(
@@ -1071,7 +1159,7 @@ function renderMore(work) {
 
   pieces.forEach((piece, index) => {
     const fig = document.createElement("figure");
-    fig.className = "detail__piece";
+    fig.className = "detail__piece case__frame is-in";
     /* Until a piece says otherwise: a photo is 3:2, a film 16:9 */
     const item = { el: fig, aspect: piece.image ? 1.5 : 16 / 9, video: !piece.image };
     bentoItems.push(item);
@@ -1079,8 +1167,9 @@ function renderMore(work) {
       if (!(ratio > 0)) return;
       item.aspect = clampAspect(ratio);
       fig.style.setProperty("--piece-ar", String(item.aspect));
-      queueLayoutPieces();
+      layoutReel();
     };
+    fig.style.setProperty("--piece-ar", String(item.aspect));
     if (piece.aspect) setShape(piece.aspect);
 
     if (piece.image) {
@@ -1127,10 +1216,8 @@ function renderMore(work) {
     }
 
     if (canWatch) {
-      seenObserver.observe(fig);
       if (fig.mountPlayer) nearObserver.observe(fig);
     } else {
-      fig.classList.add("is-in");
       fig.mountPlayer?.();
     }
   });
@@ -1138,11 +1225,22 @@ function renderMore(work) {
   bindCursorTargets(moreEl);
 
   if (!piecesEl) return;
-  layoutPieces();
+  reel = {
+    section: piecesEl.closest(".case__reel"),
+    track: piecesEl,
+    frames: [...piecesEl.children],
+    count: piecesEl.closest(".case__reel").querySelector(".case__reel-count"),
+    total: pieces.length,
+    travel: 0,
+    swipe: false,
+    shown: -1,
+  };
+  piecesEl.addEventListener("scroll", updateReel, { passive: true });
   if (typeof ResizeObserver === "function") {
-    bentoWatch = new ResizeObserver(queueLayoutPieces);
+    bentoWatch = new ResizeObserver(() => layoutReel());
     bentoWatch.observe(piecesEl);
   }
+  layoutReel();
 }
 
 /**
@@ -1150,8 +1248,57 @@ function renderMore(work) {
  * work with frames or credits gets the room it needs and the film gives a
  * little; a work with nothing under it keeps the film as large as before.
  */
+/**
+ * The film's first screen: the film takes the whole view, edge to edge on
+ * black, framed whole (never cropped); the title sits small in its corner.
+ * The project (text, photos, next work) starts one screen down.
+ */
+function cinemaMetrics(aspect) {
+  const gutter =
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 32;
+  const isMobile = window.innerWidth < 800;
+  const edge = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-edge")) * 16 || 20;
+  const closeRoom = isMobile ? 64 : 96;
+  return {
+    aspect: gsap.utils.clamp(0.45, 2.4, aspect || 16 / 9),
+    cinema: true,
+    headReserve: 0,
+    footReserve: 0,
+    stageGap: 0,
+    moreWidth: Math.min(window.innerWidth * (isMobile ? 0.94 : 0.72), window.innerWidth - gutter * 2),
+    stage: { top: edge, left: gutter, width: Math.max(160, window.innerWidth - gutter - closeRoom - gutter) },
+    media: {
+      top: 0,
+      left: 0,
+      width: window.innerWidth,
+      height: window.innerHeight,
+      borderRadius: "0px",
+    },
+  };
+}
+
 function layoutFor(work) {
   const { stage, head, foot } = parts();
+  if (CINEMA) {
+    const m = cinemaMetrics(work.aspect);
+    head.style.minHeight = "0px";
+    gsap.set(stage, {
+      position: "absolute",
+      top: m.stage.top,
+      left: m.stage.left,
+      width: m.stage.width,
+      gap: "0px",
+      zIndex: 93,
+    });
+    detailEl?.classList.remove("detail--tall");
+    const { moreEl } = parts();
+    if (moreEl) {
+      moreEl.style.marginTop = `${Math.round(window.innerHeight)}px`;
+      moreEl.style.width = `${Math.round(m.moreWidth)}px`;
+      layoutReel();
+    }
+    return m;
+  }
   const { spacer } = parts();
   const place = (m) => {
     /* The stage's own flow must match the numbers the media box is placed with */
@@ -1408,7 +1555,7 @@ function buildDetail() {
   }
 
   detailEl = document.createElement("div");
-  detailEl.className = "detail";
+  detailEl.className = CINEMA ? "detail detail--cinema" : "detail";
   detailEl.innerHTML = `
     <div class="detail__backdrop" data-detail-close></div>
     <div class="detail__scroll">
@@ -1483,6 +1630,8 @@ function buildDetail() {
   scrollEl.addEventListener(
     "scroll",
     () => {
+      recede(scrollEl.scrollTop);
+      updateReel();
       const away = scrollEl.scrollTop > 24;
       detailEl?.querySelector(".detail__cue")?.classList.toggle("is-away", away);
       /* Down in the project, the way on is its own "Siguiente": Prev / Next step aside */

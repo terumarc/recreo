@@ -36,6 +36,12 @@ const SEED_ADDITIONS = [
     id: "2026-11-19-add-evra-issey-miyake",
     add: ["evra-quietly-active", "issey-miyake-black-salt"],
   },
+  {
+    /* Their photos: copied from the seed onto the live works, unless the
+       work already has photos of its own from /cms */
+    id: "2026-11-19-photos-evra-issey-miyake",
+    fill: { pieces: ["evra-quietly-active", "issey-miyake-black-salt"] },
+  },
 ];
 
 export async function applySeedAdditions() {
@@ -46,7 +52,15 @@ export async function applySeedAdditions() {
   if (!pending.length) return;
   const seed = buildSeedWorks();
   for (const edit of pending) {
-    const fresh = edit.add
+    for (const [field, ids] of Object.entries(edit.fill || {})) {
+      for (const id of ids) {
+        const live = findWork(db.works, id);
+        const from = seed.find((w) => String(w.id) === id);
+        const empty = !live?.[field] || (Array.isArray(live[field]) && !live[field].length);
+        if (live && from?.[field] != null && empty) live[field] = structuredClone(from[field]);
+      }
+    }
+    const fresh = (edit.add || [])
       .filter((id) => !findWork(db.works, id))
       .map((id) => seed.find((w) => String(w.id) === id))
       .filter(Boolean);

@@ -788,24 +788,33 @@ body.has-cursor .case__next {
   justify-content: space-between;
   align-items: flex-end;
   gap: clamp(1rem, 3vw, 3rem);
-  margin-top: clamp(1.2rem, 4vh, 2.5rem);
+  margin-top: clamp(1.6rem, 5vh, 3rem);
 }
 
-/* The name fills with the accent from the left as the pointer arrives */
+/* The name is wiped over in the accent from the left as the pointer arrives:
+   a second copy of the name, revealed by a clip */
 .case__next-name {
+  position: relative;
+  display: block;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 8.2vw, 8rem);
+  font-size: clamp(2.6rem, 8.2vw, 6rem);
   font-weight: 700;
-  letter-spacing: var(--tracking-display);
+  letter-spacing: -0.04em;
   line-height: 0.92;
   text-transform: uppercase;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  background: linear-gradient(90deg, var(--accent-bright) 50%, #ffffff 50%) 100% 0 / 200% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  transition: background-position 0.7s var(--ease-expo-out);
+  color: #ffffff;
+}
+
+.case__next-name::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--accent-bright);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.7s var(--ease-expo-out);
+  pointer-events: none;
 }
 
 .case__next {
@@ -830,16 +839,17 @@ body.has-cursor .case__next {
   transition: transform 0.9s var(--ease-expo-out);
 }
 
-.case__next-meta {
-  display: block;
-  margin-top: 0.9rem;
-  font-size: var(--text-small);
-  color: rgba(255, 255, 255, 0.55);
+.case__next-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: clamp(1rem, 2.5vh, 1.6rem);
 }
 
-.case__next:hover .case__next-name,
-.case__next:focus-visible .case__next-name {
-  background-position: 0 0;
+.case__next:hover .case__next-name::after,
+.case__next:focus-visible .case__next-name::after {
+  clip-path: inset(0 0 0 0);
 }
 
 .case__next:hover .case__next-cover img,
@@ -891,7 +901,7 @@ body.has-cursor .case__next {
     transition: none;
   }
 
-  .case__next-name,
+  .case__next-name::after,
   .case__next-cover img {
     transition: none;
   }
@@ -907,4 +917,207 @@ body.has-cursor .case__next {
     opacity: 0;
     pointer-events: none;
   }
+}
+
+/* ====================================================================
+   First screen: the film, full screen on black
+   ==================================================================== */
+
+.detail--cinema .detail__media {
+  box-shadow: none;
+  transform-origin: 50% 0;
+  transition: border-radius 0.2s linear;
+}
+
+/* Framed whole, never cropped: bars where the shapes differ */
+.detail--cinema .detail__poster {
+  object-fit: contain;
+  background: #000000;
+}
+
+/* A soft shade under the title so it reads over any frame */
+.detail--cinema .detail__media::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26%;
+  z-index: 3;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  opacity: calc(1 - var(--recede, 0) * 2);
+  pointer-events: none;
+}
+
+.detail--cinema .detail__media-spacer,
+.detail--cinema .detail__foot {
+  display: none;
+}
+
+.detail--cinema .detail__head {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 0.9rem;
+}
+
+.detail--cinema .detail__title {
+  flex: 0 1 auto;
+  font-size: clamp(1.35rem, 2.4vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+
+.detail--cinema .detail__meta {
+  max-width: none;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* The player's controls sit above the bottom row (cue and counter) */
+.detail--cinema .detail__media .detail__player-controls {
+  padding-bottom: calc(0.85rem + 3.4rem);
+}
+
+/* Prev / Next over the film: they read on light and dark frames alike */
+@media (min-width: 800px) {
+  .detail--cinema .detail__step {
+    mix-blend-mode: difference;
+  }
+}
+
+/* ====================================================================
+   The strip of frames
+   ==================================================================== */
+
+.case__reel {
+  position: relative;
+  /* Full width of the view, whatever the column around it */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: clamp(4.5rem, 13vh, 9rem);
+}
+
+.case__reel-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 2.5vh, 1.6rem);
+  overflow: hidden;
+}
+
+.case__reel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: var(--reel-col, 72vw);
+  margin-inline: auto;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.case__reel-track {
+  --frame-h: min(66vh, 46vw);
+  display: flex;
+  align-items: center;
+  gap: clamp(0.6rem, 1.1vw, 1rem);
+  width: max-content;
+  /* The first frame lines up with the column; the last ends on it */
+  padding-inline: calc((100vw - var(--reel-col, 72vw)) / 2);
+  will-change: transform;
+  outline: none;
+}
+
+.case__reel-track:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.case__reel .case__frame {
+  position: relative;
+  flex: none;
+  margin: 0;
+  height: var(--frame-h);
+  width: auto;
+  aspect-ratio: var(--piece-ar, 1.5);
+  opacity: 0.45;
+  transform: none;
+  transition: opacity 0.6s var(--ease-expo-out);
+}
+
+.case__reel .case__frame.is-current {
+  opacity: 1;
+}
+
+.case__reel .detail__piece-img,
+.case__reel .detail__piece-film {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 4px;
+}
+
+.case__reel .detail__piece-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.6rem);
+}
+
+/* Phones and reduced motion: a strip swiped sideways, frame by frame */
+.case__reel--swipe .case__reel-pin {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+
+.case__reel--swipe .case__reel-track {
+  --frame-h: min(60svh, calc(86vw / var(--piece-ar, 1.5)));
+  width: auto;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 0.25rem;
+}
+
+.case__reel--swipe .case__reel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.case__reel--swipe .case__frame {
+  scroll-snap-align: center;
+  height: min(60svh, calc(86vw / var(--piece-ar, 1.5)));
+}
+
+@media (max-width: 799px) {
+  .case__reel-head {
+    width: calc(100vw - var(--gutter) * 2);
+  }
+
+  .case__reel-track {
+    padding-inline: var(--gutter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case__reel .case__frame {
+    transition: none;
+  }
+
+  .detail--cinema .detail__media {
+    transition: none;
+  }
+}
+
+/* Selected text in the page, in the site's own colour */
+.detail ::selection {
+  background: #3b6cff;
+  color: #ffffff;
+}
+
+/* Over the film the cue has no box of its own: it reads by inversion */
+.detail--cinema .detail__cue {
+  background: transparent;
+  mix-blend-mode: difference;
 }
