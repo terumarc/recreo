@@ -4,7 +4,7 @@ import {
   UPLOADS_DIR,
   WORKS_FILE,
 } from "../config.js";
-import { ensureDir, readJson, writeJson } from "./store.js";
+import { USE_BLOB, ensureDir, readJson, writeJson } from "./store.js";
 import { buildSeedWorks } from "../seed/catalog.js";
 import { slugify } from "../../src/data/slug.js";
 
@@ -18,12 +18,27 @@ export async function ensureDataDir() {
   await ensureDir(UPLOADS_DIR);
 }
 
-/** @returns {Promise<WorksDb>} */
-export async function loadWorksDb() {
+function readWorksFile() {
   return readJson(WORKS_FILE, () => ({
     works: [],
     updatedAt: new Date(0).toISOString(),
   }));
+}
+
+/* On Vercel there is no start-up step: the catalog is seeded the first time
+   it is read and found empty. */
+let seedOnce = null;
+
+/** @returns {Promise<WorksDb>} */
+export async function loadWorksDb() {
+  if (USE_BLOB && !seedOnce) {
+    seedOnce = ensureSeeded().catch((err) => {
+      seedOnce = null;
+      throw err;
+    });
+  }
+  if (seedOnce) await seedOnce;
+  return readWorksFile();
 }
 
 /** @param {WorksDb} db */
@@ -49,7 +64,7 @@ export async function saveContactsDb(db) {
 export async function ensureSeeded({ force = false } = {}) {
   await ensureDataDir();
 
-  const db = await loadWorksDb();
+  const db = await readWorksFile();
   if (!force && Array.isArray(db.works) && db.works.length > 0) {
     return { seeded: false, count: db.works.length };
   }

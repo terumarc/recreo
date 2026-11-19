@@ -1,5 +1,25 @@
 # Publicar Recreo
 
+**Desde noviembre de 2026 todo va en Vercel** (la web, la API y el CMS). La API
+corre como una función (`api/index.js`) y guarda el catálogo, los mensajes de
+contacto y lo que se sube desde `/cms` en **Vercel Blob** (tienda
+`recreo-media`, gratis hasta 1 GB). Variables en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `BLOB_READ_WRITE_TOKEN` | La pone Vercel al conectar la tienda Blob |
+| `ADMIN_OPEN` | `false` — el CMS pide contraseña |
+| `ADMIN_TOKEN` | La contraseña del CMS |
+| `MAX_VIDEO_MB` | Opcional. Tamaño máximo de un vídeo subido desde el CMS (por defecto 150). Los vídeos largos, mejor en Vimeo |
+| `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` | Opcionales: para que los mensajes del formulario lleguen por correo |
+
+Sin `BLOB_READ_WRITE_TOKEN` (en tu ordenador) la API usa archivos locales,
+como antes: `npm run dev`.
+
+Lo de abajo es cómo estaba montado antes, con la API en Railway.
+
+---
+
 La web se publica en dos mitades que salen del mismo repositorio:
 
 | Parte | Dónde | Qué hace |
