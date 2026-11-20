@@ -468,3 +468,41 @@ body .lost__close {
   text-transform: uppercase;
   letter-spacing: -0.03em;
 }
+
+/* ---- Phones: the menu takes the whole screen, links set large ----
+   The veil turns solid, the links stack big in the bottom-left corner (where a
+   thumb reaches) and Menu reads Close while it is open (nav.js). */
+@media (max-width: 640px) {
+  body .nav::before {
+    background: #000;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body .nav .nav__panel,
+  body.screen-open .nav .nav__panel,
+  body.contact-open .nav .nav__panel {
+    position: fixed;
+    top: auto;
+    left: var(--chrome-edge);
+    right: var(--chrome-edge);
+    bottom: calc(var(--chrome-edge) + env(safe-area-inset-bottom, 0px));
+    translate: none;
+    align-items: flex-start;
+    gap: 0;
+    text-align: left;
+    overflow: hidden;
+  }
+
+  body:has(.nav.is-open) .motto-verb-layer {
+    opacity: 0;
+  }
+
+  body .nav .nav__link {
+    display: block;
+    padding-block: 0.04em;
+    font-size: clamp(3rem, 17vw, 4.75rem);
+    letter-spacing: -0.055em;
+    line-height: 0.86;
+  }
+}

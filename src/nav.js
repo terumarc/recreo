@@ -43,6 +43,15 @@ export function initNav() {
   let open = false;
   let tween = null;
 
+  /* Phones get the whole screen (editorial.css): the links rise in from below
+     instead of unfolding, and Menu reads Close while the menu is open */
+  const phone = window.matchMedia("(max-width: 640px)");
+  const menuLabel = trigger.textContent.trim() || "Menu";
+  const setLabel = () => {
+    trigger.textContent = open && phone.matches ? "Close" : menuLabel;
+  };
+  phone.addEventListener?.("change", setLabel);
+
   const setActive = (name) => {
     links.forEach((link) => {
       link.classList.toggle("is-active", link.dataset.nav === name);
@@ -64,7 +73,28 @@ export function initNav() {
     open = false;
     trigger.setAttribute("aria-expanded", "false");
     nav.classList.remove("is-open");
+    setLabel();
     killTween();
+
+    if (phone.matches) {
+      tween = gsap
+        .timeline({
+          onComplete: () => {
+            panel.hidden = true;
+            gsap.set(links, { clearProps: "opacity,visibility,transform" });
+            tween = null;
+          },
+        })
+        .to(links, {
+          autoAlpha: 0,
+          y: -16,
+          duration: 0.26,
+          stagger: { each: 0.03, from: "end" },
+          ease: "power3.in",
+        });
+      if (focusTrigger) trigger.focus();
+      return;
+    }
 
     tween = gsap
       .timeline({
@@ -105,9 +135,27 @@ export function initNav() {
     trigger.setAttribute("aria-expanded", "true");
     nav.classList.add("is-open");
     panel.hidden = false;
+    setLabel();
     killTween();
 
     document.dispatchEvent(new CustomEvent("recreo:menu-open"));
+
+    if (phone.matches) {
+      gsap.set(panel, { clearProps: "height,overflow" });
+      gsap.set(links, { autoAlpha: 0, y: 48 });
+      tween = gsap.to(links, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.7,
+        stagger: 0.06,
+        ease: "expo.out",
+        delay: 0.05,
+        onComplete: () => {
+          tween = null;
+        },
+      });
+      return;
+    }
 
     gsap.set(panel, { height: "auto", overflow: "hidden" });
     const full = panel.offsetHeight;
