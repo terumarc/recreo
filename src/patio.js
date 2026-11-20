@@ -279,7 +279,23 @@ function tileMediaHTML(p) {
         `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" draggable="false" loading="${i === 0 ? "eager" : "lazy"}" decoding="async"${crossOriginAttr(src)} class="${i === 0 ? "is-active" : ""}" />`,
     )
     .join("");
-  return `<div class="${mediaClass}">${imgTags}</div>`;
+  /* A tiny cover (a few hundred bytes from Vimeo) sits blurred behind the real one,
+     so the wall shows its colours at once instead of grey boxes */
+  const lqip = /vimeocdn\.com/i.test(imgs[0]) ? imgs[0].replace(/-d_\d+(?=\?|$)/, "-d_48") : "";
+  const lqipAttr = lqip && lqip !== imgs[0] ? ` style="--lqip: url('${escapeAttr(lqip)}')"` : "";
+  return `<div class="${mediaClass}${lqipAttr ? " has-lqip" : ""}"${lqipAttr}>${imgTags}</div>`;
+}
+
+/** Single covers fade in over their placeholder once decoded (carousels crossfade on their own). */
+function revealWhenLoaded(media) {
+  if (!media || media.classList.contains("tile__media--carousel")) return;
+  const img = media.querySelector("img");
+  if (!img) return;
+  if (img.complete && img.naturalWidth) return;
+  media.classList.add("is-waiting");
+  const done = () => media.classList.remove("is-waiting");
+  img.addEventListener("load", done, { once: true });
+  img.addEventListener("error", done, { once: true });
 }
 
 /** Creates the tile DOM synchronously (before the custom cursor binds [data-cursor]). */
@@ -316,6 +332,7 @@ export function buildPatio() {
     tile.innerHTML = tileMediaHTML(p);
     const media = tile.querySelector(".tile__media");
     if (media) media.style.aspectRatio = `${aspect}`;
+    revealWhenLoaded(media);
     frag.appendChild(tile);
   }
   plane.appendChild(frag);
@@ -830,12 +847,34 @@ export function initPatio(reduced = false) {
   /** The piece under the mouse (re-read with the preview check); it leaves the calm zone. */
   let hoverTile = null;
 
+  /** Touch screens have no cursor: the tile playing in the middle wears its name instead. */
+  function touchCaption(tileEl, on) {
+    if (canHover || !tileEl) return;
+    const media = tileEl.querySelector(".tile__media");
+    const name = tileEl.dataset.name?.trim();
+    if (!media || !name) return;
+    let cap = media.querySelector(".tile__caption");
+    if (!cap) {
+      if (!on) return;
+      cap = document.createElement("div");
+      cap.className = "tile__caption";
+      cap.setAttribute("aria-hidden", "true");
+      cap.innerHTML =
+        '<span class="tile__caption-line"><span class="tile__caption-name"></span></span><span class="tile__caption-line"><span class="tile__caption-meta"></span></span>';
+      cap.querySelector(".tile__caption-name").textContent = name;
+      cap.querySelector(".tile__caption-meta").textContent = tileEl.dataset.meta?.trim() || "";
+      media.appendChild(cap);
+    }
+    cap.classList.toggle("is-on", on);
+  }
+
   function stopPreview(now = false) {
     window.clearTimeout(previewTimer);
     previewWanted = null;
     if (!preview) return;
-    const { video } = preview;
+    const { video, tile } = preview;
     preview = null;
+    touchCaption(tile, false);
     const remove = () => {
       video.pause();
       video.removeAttribute("src");
@@ -873,7 +912,9 @@ export function initPatio(reduced = false) {
     video.addEventListener(
       "playing",
       () => {
-        if (preview?.video === video) video.classList.add("is-ready");
+        if (preview?.video !== video) return;
+        video.classList.add("is-ready");
+        touchCaption(tileEl, true);
       },
       { once: true }
     );

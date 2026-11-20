@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { requireAdmin } from "../lib/auth.js";
 import { db, dbConfigured, DbError, isUuid } from "../lib/supabase.js";
 import { readJson, writeJson } from "../lib/store.js";
-import { SITE_FILE } from "../config.js";
+import { SITE_FILE, RESEND_API_KEY, CONTACT_TO } from "../config.js";
+import { loadContactsDb } from "../lib/db.js";
 import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
 
 /**
@@ -12,6 +13,8 @@ import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
  *   presupuestos  quotes (recreo.presupuestos)
  *   estudio       studio details printed on every quote (recreo.ajustes)
  *   textos        general copy of the public site (data/site.json)
+ *   mensajes      what people sent from the Contact postcard (contacts.json),
+ *                 newest first, and whether those also go out by email
  * The public site reads the texts from GET /api/site (siteRoutes below).
  */
 
@@ -189,6 +192,15 @@ panelRoutes.onError((err, c) => {
 panelRoutes.get("/estado", (c) =>
   c.json({ ok: true, db: dbConfigured(), estados: ESTADOS_CONTACTO, tipos: TIPOS_CONTACTO, canales: CANALES, estadosPresupuesto: ESTADOS_PRESUPUESTO })
 );
+
+/* Messages from the Contact postcard */
+panelRoutes.get("/mensajes", async (c) => {
+  const store = await loadContactsDb();
+  const mensajes = [...(store.submissions || [])]
+    .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
+    .map(({ id, name, email, message, createdAt }) => ({ id, name, email, message, createdAt }));
+  return c.json({ ok: true, mensajes, email: { activo: Boolean(RESEND_API_KEY), a: CONTACT_TO } });
+});
 
 /* CRM */
 panelRoutes.get("/contactos", async (c) => {
