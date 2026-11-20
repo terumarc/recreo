@@ -286,16 +286,15 @@ export function initMotto() {
 
     const nextText = WORDS[next];
     const nextW = measureWord(nextText);
-    const roomW = Math.max(currentW, nextW);
 
     const outgoing = wordEl;
     const incoming = makeWord(nextText);
     stage.appendChild(incoming);
 
-    /* Room for the wider of the two while they share the line (the words are
-       centred, so this moves nothing on screen) */
-    setSizer(nextW >= currentW ? nextText : WORDS[index]);
-    lockWidth(roomW);
+    /* The slot (and the brackets around it) glides from one verb's width to
+       the next's in step with the roll; the words are centred, so the layer
+       just follows it */
+    setSizer(nextText);
     rolling = true;
     syncLayerBox();
 
@@ -322,7 +321,13 @@ export function initMotto() {
           schedule();
         },
       })
-      .to([outgoing, incoming], { y: `-=${travel}`, duration: ROLL, ease: "power4.inOut" }, 0);
+      .to([outgoing, incoming], { y: `-=${travel}`, duration: ROLL, ease: "power4.inOut" }, 0)
+      .fromTo(
+        slot,
+        { width: currentW },
+        { width: nextW, duration: ROLL, ease: "power4.inOut", onUpdate: syncLayerBox },
+        0
+      );
   };
 
   gsap.fromTo(

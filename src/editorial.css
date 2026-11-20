@@ -525,3 +525,26 @@ body .lost__close {
   grid-column: 3;
   justify-self: end;
 }
+
+/* ---- Motto: the changing verb sits between square brackets, the site's
+   WORD [ card ] WORD grammar. They hug each verb and glide as it changes
+   (motto.js tweens the slot's width). ---- */
+body .corners__motto-verb {
+  column-gap: 0.2em;
+}
+
+body .corners__motto-verb::before,
+body .corners__motto-verb::after {
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+}
+
+body .corners__motto-verb::before {
+  content: "[";
+}
+
+body .corners__motto-verb::after {
+  content: "]";
+}
