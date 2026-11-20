@@ -311,12 +311,10 @@ body .nav__link {
   text-transform: uppercase;
 }
 
-/* A screen keeps its name on the left and its Close on the right: Menu slides
-   to the middle of that bar, where the logo sits on the home, and rises to its
-   line. nav.js measures --menu-shift (to the centre) and --menu-lift (the
-   logo's height at this width). Moved with `translate` on the trigger and
-   panel, not on .nav, so the menu's fixed veil (.nav::before) keeps covering
-   the whole view. */
+/* Menu stays in the top-left corner on every screen; it only rises to the
+   line of that screen's bar (nav.js measures --menu-lift, the logo's height at
+   this width). Moved with `translate` on the trigger and panel, not on .nav,
+   so the menu's fixed veil (.nav::before) keeps covering the whole view. */
 body .nav {
   --menu-fs: var(--topbar-ui);
 }
@@ -338,18 +336,7 @@ body.contact-open .nav__panel {
   /* Upwards: undo the home bar's centring on the logo, then sit where the
      screen bar centres Close against its larger title. */
   translate:
-    var(--menu-shift, 0px)
-    calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
-}
-
-/* In the middle of a screen's bar the links hang centred under Menu */
-body.screen-open .nav__panel,
-body.contact-open .nav__panel {
-  left: 50%;
-  align-items: center;
-  text-align: center;
-  translate:
-    calc(var(--menu-shift, 0px) - 50%)
+    0
     calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
 }
 
@@ -505,4 +492,36 @@ body .lost__close {
     letter-spacing: -0.055em;
     line-height: 0.86;
   }
+}
+
+/* ---- Screen bars: Menu keeps the left corner, so each screen's name (and
+   Studio's tabs) sits in the middle of the bar and Close on the right ---- */
+body .works__bar,
+body .team__bar,
+body .contact-screen__bar,
+body .lost__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 1rem;
+}
+
+body .works__name,
+body .team__head,
+body .contact-screen__name,
+body .lost__name {
+  grid-column: 2;
+  justify-self: center;
+  text-align: center;
+}
+
+body .team__head {
+  align-items: center;
+}
+
+body .works__close,
+body .team__close,
+body .contact-screen__close,
+body .lost__close {
+  grid-column: 3;
+  justify-self: end;
 }
