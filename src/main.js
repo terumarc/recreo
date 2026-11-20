@@ -42,13 +42,19 @@ const LOADER_UNFOLD_S = LOADER_REPEAT ? 0 : 0.85;
 const LOADER_HOLD_S = LOADER_REPEAT ? 0.35 : 0.5;
 const LOADER_CYCLE_S = LOADER_LEAD_S + LOADER_UNFOLD_S + LOADER_HOLD_S;
 /* Act two: the window opens */
-const LOADER_OPEN_S = 1.2;
+const LOADER_OPEN_S = 1.45;
+/* …and glides to the middle of the screen while it does */
+const LOADER_CENTRE_S = 0.95;
 
-/* The window grows around the mark's most solid point (the left friend's
-   chest), as a share of the image, so the view fills without gaps. The circle
-   that fits there is about 5.3% of the mark's width. */
-const HOLE_ANCHOR = { x: 0.278, y: 0.34 };
-const HOLE_SOLID = 0.053;
+/* The window grows around one of the friends' chests, the two most solid
+   points of the mark (as a share of the image), so the view fills without
+   gaps. r is the circle that fits there, as a share of the mark's width
+   (measured from loader-mark.png). The one nearer the middle of the screen
+   is used. */
+const HOLE_ANCHORS = [
+  { x: 0.737, y: 0.55, r: 0.0688 },
+  { x: 0.231, y: 0.56, r: 0.0675 },
+];
 
 const canOpenWindow =
   typeof CSS !== "undefined" &&
@@ -133,25 +139,44 @@ function dismissLoader() {
   }
 
   /* The black is cut by the mark's silhouette, laid exactly under the painted
-     mark; both then grow from the anchor while the paint fades, so the site
-     shows through the mark and the mark becomes the view. */
-  const hole = { w: 0, x: 0, y: 0, w0: 1 };
+     mark. Then the cut glides so its anchor (a chest) reaches the middle of the
+     screen, and grows until it is the whole view.
+     The growth runs on a log scale (each moment doubles the size in the same
+     time), so the zoom reads as one even, fluid push instead of a slow start
+     and a jump at the end. */
+  const hole = { w0: 1, w1: 1, x0: 0, y0: 0, cx: 0, cy: 0, a: HOLE_ANCHORS[0] };
+  const zoom = { grow: 0, glide: 0 };
   const applyHole = () => {
-    const h = hole.w * (150 / 264);
-    loader.style.setProperty("--hole-w", `${hole.w}px`);
-    loader.style.setProperty("--hole-x", `${hole.x - HOLE_ANCHOR.x * hole.w}px`);
-    loader.style.setProperty("--hole-y", `${hole.y - HOLE_ANCHOR.y * h}px`);
-    gsap.set(mark, { scale: hole.w / hole.w0 });
+    const w = hole.w0 * Math.pow(hole.w1 / hole.w0, zoom.grow);
+    const h = w * (150 / 264);
+    const x = hole.x0 + (hole.cx - hole.x0) * zoom.glide;
+    const y = hole.y0 + (hole.cy - hole.y0) * zoom.glide;
+    loader.style.setProperty("--hole-w", `${w}px`);
+    loader.style.setProperty("--hole-x", `${x - hole.a.x * w}px`);
+    loader.style.setProperty("--hole-y", `${y - hole.a.y * h}px`);
   };
 
   tl.add(() => {
     loader.style.setProperty("--ground", "#000000");
     const r = mark.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    hole.cx = vw / 2;
+    hole.cy = vh / 2;
+    const at = (a) => ({ x: r.left + a.x * r.width, y: r.top + a.y * r.height });
+    hole.a = HOLE_ANCHORS.reduce((best, a) => {
+      const p = at(a);
+      const q = at(best);
+      return Math.hypot(p.x - hole.cx, p.y - hole.cy) < Math.hypot(q.x - hole.cx, q.y - hole.cy) ? a : best;
+    });
+    const p = at(hole.a);
+    hole.x0 = p.x;
+    hole.y0 = p.y;
     hole.w0 = r.width || 1;
-    hole.w = hole.w0;
-    hole.x = r.left + HOLE_ANCHOR.x * r.width;
-    hole.y = r.top + HOLE_ANCHOR.y * r.height;
-    gsap.set(mark, { transformOrigin: `${HOLE_ANCHOR.x * 100}% ${HOLE_ANCHOR.y * 100}%` });
+    /* Far enough that the chest alone covers every corner, from the middle */
+    hole.w1 = Math.max(hole.w0 * 2, (Math.hypot(hole.cx, hole.cy) / hole.a.r) * 1.12);
+    zoom.grow = 0;
+    zoom.glide = 0;
     applyHole();
     loader.classList.add("is-opening");
   }, "exit");
@@ -162,27 +187,8 @@ function dismissLoader() {
      swallows the view. (A crossfade went through a muddy grey.) */
   tl.set(loader, { "--ground": "#ffffff" }, "exit")
     .set([mark, ...words], { autoAlpha: 0 }, "exit")
-    .to(
-      hole,
-      {
-        /* Far enough that the chest alone covers every corner of the view */
-        w: () => {
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
-          const far = Math.max(
-            Math.hypot(hole.x, hole.y),
-            Math.hypot(vw - hole.x, hole.y),
-            Math.hypot(hole.x, vh - hole.y),
-            Math.hypot(vw - hole.x, vh - hole.y)
-          );
-          return (far / HOLE_SOLID) * 1.08;
-        },
-        duration: LOADER_OPEN_S,
-        ease: "power3.in",
-        onUpdate: applyHole,
-      },
-      "exit+=0.2"
-    );
+    .to(zoom, { glide: 1, duration: LOADER_CENTRE_S, ease: "power2.inOut", onUpdate: applyHole }, "exit+=0.12")
+    .to(zoom, { grow: 1, duration: LOADER_OPEN_S, ease: "sine.inOut", onUpdate: applyHole }, "exit+=0.12");
 
   return tl;
 }

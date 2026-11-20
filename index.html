@@ -60,7 +60,8 @@
         font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
         font-size: var(--ld-font);
         font-weight: 700;
-        line-height: 0.82;
+        /* Room above and below for the O's overshoot (centring is unchanged) */
+        line-height: 1;
         letter-spacing: -0.055em;
         text-transform: uppercase;
         white-space: nowrap;
@@ -76,6 +77,8 @@
       }
       .loader__word--end > span {
         padding-left: clamp(1rem, 2.6vw, 3.25rem);
+        /* The tight tracking pulls the box in past the O's round edge */
+        padding-right: 0.07em;
       }
       @media (max-width: 799px) {
         .loader {
