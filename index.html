@@ -15,7 +15,7 @@
     <meta property="og:image" content="/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>RECREO® — Video you can feel</title>
-    <link rel="preload" href="/favicon-mark.png" as="image" />
+    <link rel="preload" href="/loader-mark.png" as="image" />
     <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
     <style>
       html,
@@ -26,30 +26,61 @@
         height: 100%;
         overflow: hidden;
       }
+      /* Loader: RE [ mark ] CREO, the site's lockup grammar without the card.
+         The words start folded (width 0) so the mark paints alone, centred;
+         main.js unfolds them once the font is in, then opens the mark as a
+         window onto the site (loader.css). */
       .loader {
+        --ld-font: min(9.4vw, 34vh);
         position: fixed;
         inset: 0;
         z-index: 200;
-        display: grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: #000;
+        color: #fff;
         pointer-events: none;
       }
       .loader[hidden] {
         display: none;
       }
       .loader__mark {
-        width: min(56vw, 14rem);
+        flex: 0 0 auto;
+        height: calc(var(--ld-font) * 0.9);
         aspect-ratio: 264 / 150;
         background-color: #ff2d2d;
-        -webkit-mask-image: url("/favicon-mark.png");
-        mask-image: url("/favicon-mark.png");
-        -webkit-mask-size: contain;
-        mask-size: contain;
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-position: center;
-        mask-position: center;
+        -webkit-mask: url("/loader-mark.png") center / contain no-repeat;
+        mask: url("/loader-mark.png") center / contain no-repeat;
+      }
+      .loader__word {
+        display: flex;
+        width: 0;
+        overflow: hidden;
+        font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+        font-size: var(--ld-font);
+        font-weight: 700;
+        line-height: 0.82;
+        letter-spacing: -0.055em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .loader__word--start {
+        justify-content: flex-end;
+      }
+      .loader__word > span {
+        flex: 0 0 auto;
+      }
+      .loader__word--start > span {
+        padding-right: clamp(1rem, 2.6vw, 3.25rem);
+      }
+      .loader__word--end > span {
+        padding-left: clamp(1rem, 2.6vw, 3.25rem);
+      }
+      @media (max-width: 799px) {
+        .loader {
+          --ld-font: min(14.5vw, 12vh);
+        }
       }
     </style>
   </head>
@@ -63,25 +94,14 @@
       aria-valuenow="0"
       aria-label="Loading Recreo"
     >
+      <span class="loader__word loader__word--start" aria-hidden="true"><span>Re</span></span>
       <div class="loader__mark" aria-hidden="true"></div>
+      <span class="loader__word loader__word--end" aria-hidden="true"><span>creo</span></span>
     </div>
 
     <!-- ===== Corner chrome ===== -->
     <header class="corners" aria-label="Recreo">
       <div class="corners__top">
-        <a href="/" class="corners__brand" aria-label="Recreo®, home">
-          <span class="corners__mark" aria-hidden="true">
-            <img
-              class="corners__mark-img corners__logo"
-              src="/recreo-logo-metal.png"
-              alt=""
-              width="150"
-              height="100"
-              decoding="async"
-            />
-          </span>
-        </a>
-
         <nav id="site-nav" class="nav" aria-label="Site navigation">
           <button
             type="button"
@@ -118,6 +138,29 @@
           </div>
         </nav>
 
+        <a href="/" class="corners__brand" aria-label="Recreo®, home">
+          <span class="corners__mark" aria-hidden="true">
+            <img
+              class="corners__mark-img corners__logo"
+              src="/recreo-logo-metal.png"
+              alt=""
+              width="150"
+              height="100"
+              decoding="async"
+            />
+          </span>
+        </a>
+
+        <div id="site-contact" class="contact">
+          <a
+            href="/contact"
+            class="contact__trigger"
+            id="contact-trigger"
+            data-contact-open
+            data-cursor="Say hi"
+            >Contact</a
+          >
+        </div>
       </div>
 
       <a

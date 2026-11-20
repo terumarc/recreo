@@ -442,6 +442,7 @@
 
 /* ---- Home chrome steps aside while Contact is up; (Menu) stays usable ---- */
 body.contact-open .corners__brand,
+body.contact-open .contact,
 body.contact-open .corners__services,
 body.contact-open .corners__statement,
 body.contact-open .corners__mark,

@@ -3,7 +3,7 @@ import { bindCursorTargets } from "./cursor.js";
 import { goTo, currentScreen } from "./go.js";
 
 /**
- * Top-center (Menu) disclosure — expands downward to Works · Studio · Contact.
+ * Top-left Menu disclosure — expands downward to Works · Studio · Contact.
  * Also wires every link that opens a screen from elsewhere on the page:
  * [data-contact-open] → Contact, [data-services-open] → Studio · Services,
  * [data-works-open] → Works (the skip link).
@@ -17,14 +17,20 @@ export function initNav() {
   const links = [...nav.querySelectorAll(".nav__link")];
   if (!trigger || !panel) return;
 
-  /* On a screen, Menu rises to the line of that screen's Close. The home bar
-     centres Menu on the logo, so how far depends on the logo's height at this
-     width: measured here, applied in editorial.css (--menu-lift). */
+  /* On a screen, Menu moves to the middle of that screen's bar and rises to
+     the line of its Close. The home bar centres Menu on the logo, so how far up
+     depends on the logo's height at this width; how far across, on where Menu
+     sits. Measured here (the .nav box itself never moves), applied in
+     editorial.css (--menu-shift, --menu-lift). */
   const bar = nav.closest(".corners__top");
   const measureLift = () => {
     if (!bar) return;
-    const lift = nav.getBoundingClientRect().top - bar.getBoundingClientRect().top;
-    document.documentElement.style.setProperty("--menu-lift", `${Math.max(0, lift).toFixed(1)}px`);
+    const box = nav.getBoundingClientRect();
+    const lift = box.top - bar.getBoundingClientRect().top;
+    const shift = document.documentElement.clientWidth / 2 - (box.left + box.width / 2);
+    const root = document.documentElement.style;
+    root.setProperty("--menu-lift", `${Math.max(0, lift).toFixed(1)}px`);
+    root.setProperty("--menu-shift", `${shift.toFixed(1)}px`);
   };
   measureLift();
   window.addEventListener("resize", measureLift, { passive: true });

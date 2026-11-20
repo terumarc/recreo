@@ -240,20 +240,67 @@ body .case__about--facts-only .case__facts {
   }
 }
 
-/* ---- Top bar: logo left, Menu right (Contact lives inside the menu) ---- */
+/* ---- Top bar: Menu left, logo centre, Contact right, on one line ----
+   (Contact also stays inside the menu, with Works and Studio) */
+body .corners__top > * {
+  grid-row: 1;
+}
+
 body .corners__top .nav {
+  grid-column: 1;
+  justify-self: start;
+  align-items: flex-start;
+}
+
+body .corners__brand {
+  grid-column: 2;
+  justify-self: center;
+}
+
+body .contact {
   grid-column: 3;
   justify-self: end;
-  align-items: flex-end;
+  align-self: center;
+  display: flex;
+  position: relative;
+  font-family: var(--font-display);
+  text-align: right;
+}
+
+/* Contact reads exactly like Menu: same size, same caps, same accent on hover.
+   It sits under the menu's veil like the logo when the menu is open. */
+body .contact__trigger {
+  display: inline-block;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #ffffff;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.4s var(--ease-expo-out);
+}
+
+body .contact__trigger:hover,
+body .contact__trigger:focus-visible {
+  color: var(--accent);
+  outline: none;
 }
 
 body .nav__panel {
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
   translate: none;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 0.35rem;
-  text-align: right;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  body .contact__trigger {
+    font-size: clamp(0.95rem, 4.4vw, 1.15rem);
+    letter-spacing: -0.035em;
+  }
 }
 
 /* Menu links in the tight caps of Services */
@@ -264,10 +311,12 @@ body .nav__link {
   text-transform: uppercase;
 }
 
-/* A screen keeps its own Close in the corner: Menu slides in beside it and
-   rises to that bar's line (nav.js measures --menu-lift for the logo's height).
-   Moved with `translate` on the trigger and panel, not on .nav, so the menu's
-   fixed veil (.nav::before) keeps covering the whole view. */
+/* A screen keeps its name on the left and its Close on the right: Menu slides
+   to the middle of that bar, where the logo sits on the home, and rises to its
+   line. nav.js measures --menu-shift (to the centre) and --menu-lift (the
+   logo's height at this width). Moved with `translate` on the trigger and
+   panel, not on .nav, so the menu's fixed veil (.nav::before) keeps covering
+   the whole view. */
 body .nav {
   --menu-fs: var(--topbar-ui);
 }
@@ -286,11 +335,21 @@ body.screen-open .nav__trigger,
 body.screen-open .nav__panel,
 body.contact-open .nav__trigger,
 body.contact-open .nav__panel {
-  /* "Close" is 2.4em wide; Menu keeps 0.9em of air before it. Upwards: undo
-     the home bar's centring on the logo, then sit where the screen bar centres
-     Close against its larger title. */
+  /* Upwards: undo the home bar's centring on the logo, then sit where the
+     screen bar centres Close against its larger title. */
   translate:
-    calc(-3.3 * var(--menu-fs))
+    var(--menu-shift, 0px)
+    calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
+}
+
+/* In the middle of a screen's bar the links hang centred under Menu */
+body.screen-open .nav__panel,
+body.contact-open .nav__panel {
+  left: 50%;
+  align-items: center;
+  text-align: center;
+  translate:
+    calc(var(--menu-shift, 0px) - 50%)
     calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
 }
 
@@ -393,4 +452,19 @@ body .studio-services__cta-text {
 body .studio-services__cta-link {
   text-transform: uppercase;
   letter-spacing: -0.04em;
+}
+
+/* Menu itself in caps, like the links it opens */
+body .nav__trigger {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+/* Each screen's Close in the same caps as MENU, which now shares its bar */
+body .works__close,
+body .team__close,
+body .contact-screen__close,
+body .lost__close {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
 }

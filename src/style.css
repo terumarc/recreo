@@ -170,7 +170,8 @@ sup {
   pointer-events: auto;
 }
 
-/* Top bar — Recreo® on the left, Menu on the right, on one optical line */
+/* Top bar — Menu on the left, the Recreo® logo in the middle, Contact on the
+   right, on one optical line (placed in editorial.css) */
 .corners__top {
   top: var(--chrome-edge);
   left: var(--chrome-edge);
@@ -519,7 +520,7 @@ a.corners__services:focus-visible {
 }
 
 /* ==========================================================================
-   Top-center navigation — (Menu) inside corners__top grid
+   Navigation — Menu inside the corners__top grid
    ========================================================================== */
 
 .nav {
@@ -1703,38 +1704,8 @@ body.detail-open .patio {
   }
 }
 
-/* ==========================================================================
-   Loader — favicon mark silhouette, tinted via CSS mask + brand color cycle
-   ========================================================================== */
-
-.loader {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  background: var(--ink);
-  pointer-events: none;
-}
-
-.loader[hidden] {
-  display: none;
-}
-
-.loader__mark {
-  width: min(56vw, 14rem);
-  aspect-ratio: 264 / 150;
-  background-color: #ff2d2d;
-  -webkit-mask-image: url("/favicon-mark.png");
-  mask-image: url("/favicon-mark.png");
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  user-select: none;
-}
+/* Loader: base styles are inline in index.html (first paint), the opening
+   is in loader.css. */
 
 /* ==========================================================================
    Works — the patio laid flat: corner chrome, centred statement, big tiles
@@ -2154,6 +2125,7 @@ body.detail-open .patio {
 
 /* Chrome: same hide pattern as About — keep (Menu) usable */
 body.works-open .corners__brand,
+body.works-open .contact,
 body.works-open .corners__services,
 body.works-open .corners__statement,
 body.works-open .corners__mark,

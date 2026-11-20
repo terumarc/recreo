@@ -351,6 +351,7 @@
 
 /* ---- Chrome: same hide pattern as Works — keep (Menu) usable ---- */
 body.team-open .corners__brand,
+body.team-open .contact,
 body.team-open .corners__services,
 body.team-open .corners__statement,
 body.team-open .corners__mark,

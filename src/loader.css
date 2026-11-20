@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Loader exit — the mark becomes a window onto the site and opens it.
+   While opening, the black moves to a layer of its own (::before) that is cut
+   by the mark's silhouette (mask-composite); main.js grows that cut, and the
+   painted mark with it, until it covers the view. The mark and the words stay
+   above that layer, unmasked, so the paint can fade into the window.
+   Base loader styles are inline in index.html so the first paint is right.
+   ========================================================================== */
+
+.loader.is-opening {
+  background: transparent;
+}
+
+.loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  visibility: hidden;
+}
+
+.loader.is-opening::before {
+  visibility: visible;
+  background: var(--ground, #000);
+  /* Two layers: the silhouette (sized and placed from main.js) and a full
+     sheet; excluding one from the other leaves black with a mark-shaped hole */
+  -webkit-mask-image: url("/loader-mark.png"), linear-gradient(#000, #000);
+  mask-image: url("/loader-mark.png"), linear-gradient(#000, #000);
+  -webkit-mask-size: var(--hole-w, 0px) auto, 100% 100%;
+  mask-size: var(--hole-w, 0px) auto, 100% 100%;
+  -webkit-mask-position: var(--hole-x, 50%) var(--hole-y, 50%), 0 0;
+  mask-position: var(--hole-x, 50%) var(--hole-y, 50%), 0 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.loader__word,
+.loader__mark {
+  position: relative;
+  z-index: 1;
+}
