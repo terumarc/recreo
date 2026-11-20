@@ -15,7 +15,8 @@
     <meta property="og:image" content="/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>RECREO® — Video you can feel</title>
-    <link rel="preload" href="/loader-mark.png" as="image" />
+    <link rel="preload" href="/loader-mark.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/fonts/NeueMontreal-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
     <style>
       html,
@@ -50,8 +51,8 @@
         height: calc(var(--ld-font) * 0.9);
         aspect-ratio: 264 / 150;
         background-color: #ff2d2d;
-        -webkit-mask: url("/loader-mark.png") center / contain no-repeat;
-        mask: url("/loader-mark.png") center / contain no-repeat;
+        -webkit-mask: url("/loader-mark.webp") center / contain no-repeat;
+        mask: url("/loader-mark.webp") center / contain no-repeat;
       }
       .loader__word {
         display: flex;
@@ -145,7 +146,7 @@
           <span class="corners__mark" aria-hidden="true">
             <img
               class="corners__mark-img corners__logo"
-              src="/recreo-logo-metal.png"
+              src="/recreo-logo-metal.webp"
               alt=""
               width="150"
               height="100"
@@ -370,24 +371,25 @@
             <!-- One <li> per person. Images live in public/team/ — any proportion works.
                  Each stamp turns over on click: its back carries the name, the role,
                  an optional line about the person (.stamp__bio — leave it empty to
-                 show none) and a link to Contact. --stamp-mask must be the same image
+                 show none) and a link to Contact. data-stamp-mask must be the same image
                  as the front: it gives the back the stamp's perforated outline. -->
             <ul class="lockup-carousel__track" data-lockup-track>
               <li class="lockup-card is-active" data-lockup-slide>
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/barry.png"
+                    data-src="/team/barry.webp"
                     data-text-img="team.1.photo"
                     alt="M.D. Barry — Producer"
                     width="413"
                     height="590"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/barry.png')"
+                    data-stamp-mask="/team/barry.webp"
                     data-text-mask="team.1.photo"
                     aria-hidden="true"
                   >
@@ -413,17 +415,18 @@
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/teruel.png"
+                    data-src="/team/teruel.webp"
                     data-text-img="team.2.photo"
                     alt="M. Teruel — Creative Director"
                     width="386"
                     height="559"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/teruel.png')"
+                    data-stamp-mask="/team/teruel.webp"
                     data-text-mask="team.2.photo"
                     aria-hidden="true"
                   >
@@ -449,17 +452,18 @@
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/garcia.png"
+                    data-src="/team/garcia.webp"
                     data-text-img="team.3.photo"
                     alt="A. García — Producer"
                     width="634"
                     height="379"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/garcia.png')"
+                    data-stamp-mask="/team/garcia.webp"
                     data-text-mask="team.3.photo"
                     aria-hidden="true"
                   >

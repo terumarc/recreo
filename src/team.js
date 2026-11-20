@@ -42,9 +42,29 @@ const pad = (n) => String(n).padStart(2, "0");
  * back: name, role, an optional line and a link to Contact. Dragging, the
  * arrow keys and Prev / Next change person.
  */
+/* The stamps' photos are not part of the home: they load the first time
+   Studio opens, or in a quiet moment once the home has settled, whichever
+   comes first. The markup carries them as data-src / data-stamp-mask. */
+let photosLoaded = false;
+function loadTeamPhotos() {
+  if (photosLoaded || !teamEl) return;
+  photosLoaded = true;
+  teamEl.querySelectorAll("img[data-src]").forEach((img) => {
+    img.src = img.dataset.src;
+    img.removeAttribute("data-src");
+  });
+  teamEl.querySelectorAll("[data-stamp-mask]").forEach((el) => {
+    el.style.setProperty("--stamp-mask", `url("${el.dataset.stampMask.replace(/"/g, "%22")}")`);
+    el.removeAttribute("data-stamp-mask");
+  });
+}
+
 export function initTeam() {
   teamEl = document.querySelector("#team");
   if (!teamEl) return;
+
+  const idle = window.requestIdleCallback ?? ((fn) => window.setTimeout(fn, 1));
+  window.setTimeout(() => idle(loadTeamPhotos, { timeout: 3000 }), 6000);
 
   carouselEl = teamEl.querySelector("[data-team-carousel]");
   const counterEl = teamEl.querySelector("[data-team-counter]");
@@ -272,6 +292,7 @@ function resetParts() {
 export function openTeam({ swap = false, tab: wantTab = "team" } = {}) {
   if (!teamEl || !carousel || isOpen) return;
   isOpen = true;
+  loadTeamPhotos();
 
   holdLayer("team");
   handoverClear(teamEl);

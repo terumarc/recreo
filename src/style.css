@@ -6,7 +6,9 @@
    (Regular / Medium / Bold / BoldItalic; 300→Regular, 600→Medium) */
 @font-face {
   font-family: "PP Neue Montreal";
-  src: url("/fonts/NeueMontreal-Regular.otf") format("opentype");
+  src:
+    url("/fonts/NeueMontreal-Regular.woff2") format("woff2"),
+    url("/fonts/NeueMontreal-Regular.otf") format("opentype");
   font-weight: 300 400;
   font-style: normal;
   font-display: swap;
@@ -14,7 +16,9 @@
 
 @font-face {
   font-family: "PP Neue Montreal";
-  src: url("/fonts/NeueMontreal-Medium.otf") format("opentype");
+  src:
+    url("/fonts/NeueMontreal-Medium.woff2") format("woff2"),
+    url("/fonts/NeueMontreal-Medium.otf") format("opentype");
   font-weight: 500 600;
   font-style: normal;
   font-display: swap;
@@ -22,7 +26,9 @@
 
 @font-face {
   font-family: "PP Neue Montreal";
-  src: url("/fonts/NeueMontreal-Bold.otf") format("opentype");
+  src:
+    url("/fonts/NeueMontreal-Bold.woff2") format("woff2"),
+    url("/fonts/NeueMontreal-Bold.otf") format("opentype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -30,7 +36,9 @@
 
 @font-face {
   font-family: "PP Neue Montreal";
-  src: url("/fonts/NeueMontreal-BoldItalic.otf") format("opentype");
+  src:
+    url("/fonts/NeueMontreal-BoldItalic.woff2") format("woff2"),
+    url("/fonts/NeueMontreal-BoldItalic.otf") format("opentype");
   font-weight: 700;
   font-style: italic;
   font-display: swap;
@@ -189,7 +197,7 @@ sup {
   pointer-events: auto;
 }
 
-/* Top-left — the brand: the metallic Recreo® logo (public/recreo-logo-metal.png) */
+/* The brand in the middle of the top bar: the metallic Recreo® logo (public/recreo-logo-metal.webp) */
 /* The metallic Recreo® logo is the brand in the corner (it links home) */
 .corners__brand {
   position: relative;
