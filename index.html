@@ -15,7 +15,8 @@
     <meta property="og:image" content="/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>RECREO® — Video you can feel</title>
-    <link rel="preload" href="/favicon-mark.png" as="image" />
+    <link rel="preload" href="/loader-mark.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/fonts/NeueMontreal-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
     <style>
       html,
@@ -26,30 +27,64 @@
         height: 100%;
         overflow: hidden;
       }
+      /* Loader: RE [ mark ] CREO, the site's lockup grammar without the card.
+         The words start folded (width 0) so the mark paints alone, centred;
+         main.js unfolds them once the font is in, then lifts the lockup away
+         and dissolves the black into the site. */
       .loader {
+        --ld-font: min(9.4vw, 34vh);
         position: fixed;
         inset: 0;
         z-index: 200;
-        display: grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: #000;
+        color: #fff;
         pointer-events: none;
       }
       .loader[hidden] {
         display: none;
       }
       .loader__mark {
-        width: min(56vw, 14rem);
+        flex: 0 0 auto;
+        height: calc(var(--ld-font) * 0.9);
         aspect-ratio: 264 / 150;
         background-color: #ff2d2d;
-        -webkit-mask-image: url("/favicon-mark.png");
-        mask-image: url("/favicon-mark.png");
-        -webkit-mask-size: contain;
-        mask-size: contain;
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-position: center;
-        mask-position: center;
+        -webkit-mask: url("/loader-mark.webp") center / contain no-repeat;
+        mask: url("/loader-mark.webp") center / contain no-repeat;
+      }
+      .loader__word {
+        display: flex;
+        width: 0;
+        overflow: hidden;
+        font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif;
+        font-size: var(--ld-font);
+        font-weight: 700;
+        /* Room above and below for the O's overshoot (centring is unchanged) */
+        line-height: 1;
+        letter-spacing: -0.055em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .loader__word--start {
+        justify-content: flex-end;
+      }
+      .loader__word > span {
+        flex: 0 0 auto;
+      }
+      .loader__word--start > span {
+        padding-right: clamp(1rem, 2.6vw, 3.25rem);
+      }
+      .loader__word--end > span {
+        padding-left: clamp(1rem, 2.6vw, 3.25rem);
+        /* The tight tracking pulls the box in past the O's round edge */
+        padding-right: 0.07em;
+      }
+      @media (max-width: 799px) {
+        .loader {
+          --ld-font: min(14.5vw, 12vh);
+        }
       }
     </style>
   </head>
@@ -63,25 +98,14 @@
       aria-valuenow="0"
       aria-label="Loading Recreo"
     >
+      <span class="loader__word loader__word--start" aria-hidden="true"><span>Re</span></span>
       <div class="loader__mark" aria-hidden="true"></div>
+      <span class="loader__word loader__word--end" aria-hidden="true"><span>creo</span></span>
     </div>
 
     <!-- ===== Corner chrome ===== -->
     <header class="corners" aria-label="Recreo">
       <div class="corners__top">
-        <a href="/" class="corners__brand" aria-label="Recreo®, home">
-          <span class="corners__mark" aria-hidden="true">
-            <img
-              class="corners__mark-img corners__logo"
-              src="/recreo-logo-metal.png"
-              alt=""
-              width="150"
-              height="100"
-              decoding="async"
-            />
-          </span>
-        </a>
-
         <nav id="site-nav" class="nav" aria-label="Site navigation">
           <button
             type="button"
@@ -91,7 +115,7 @@
             aria-controls="nav-panel"
             data-cursor="Menu"
           >
-            (Menu)
+            Menu
           </button>
           <div id="nav-panel" class="nav__panel" hidden>
             <a
@@ -117,6 +141,19 @@
             >
           </div>
         </nav>
+
+        <a href="/" class="corners__brand" aria-label="Recreo®, home">
+          <span class="corners__mark" aria-hidden="true">
+            <img
+              class="corners__mark-img corners__logo"
+              src="/recreo-logo-metal.webp"
+              alt=""
+              width="150"
+              height="100"
+              decoding="async"
+            />
+          </span>
+        </a>
 
         <div id="site-contact" class="contact">
           <a
@@ -154,9 +191,9 @@
               ></span
             >
           </span>
-          <span class="corners__motto-line" data-text="home.motto.after">(but seriously)</span>
+          <span class="corners__motto-line" data-text="home.motto.after">but seriously</span>
         </p>
-        <p class="corners__motto-hint" data-text="home.motto.hint">(Drag and click to see our works)</p>
+        <p class="corners__motto-hint" data-text="home.motto.hint">Drag and click to see our works</p>
       </div>
 
 
@@ -206,7 +243,7 @@
           role="group"
           aria-label="Filter works"
         ></div>
-        <p class="works__progress" data-works-progress>(01 / 01)</p>
+        <p class="works__progress" data-works-progress>01 / 01</p>
       </div>
 
       <div class="works__scroll" data-works-scroll tabindex="-1">
@@ -222,7 +259,7 @@
                 >Our</span
               >
               <p class="works__note works__note--hint">
-                (Scroll or drag · click to watch)
+                Scroll or drag · click to watch
               </p>
             </div>
 
@@ -279,14 +316,11 @@
       <header class="team__bar">
         <div class="team__head">
           <h1 id="studio-title" class="team__name">Studio</h1>
-          <div class="studio-tabs" role="tablist" aria-label="Studio">
+          <nav class="studio-tabs" aria-label="Studio">
             <button
               type="button"
               class="studio-tabs__tab"
-              role="tab"
-              id="studio-tab-team"
-              aria-controls="studio-panel-team"
-              aria-selected="true"
+              aria-current="true"
               data-studio-tab="team"
               data-cursor="Team"
             >
@@ -295,17 +329,12 @@
             <button
               type="button"
               class="studio-tabs__tab"
-              role="tab"
-              id="studio-tab-services"
-              aria-controls="studio-panel-services"
-              aria-selected="false"
-              tabindex="-1"
               data-studio-tab="services"
               data-cursor="Services"
             >
               Services<sup data-services-count></sup>
             </button>
-          </div>
+          </nav>
         </div>
         <button
           type="button"
@@ -318,12 +347,9 @@
         </button>
       </header>
 
-      <div
-        class="team__stage"
-        id="studio-panel-team"
-        role="tabpanel"
-        aria-labelledby="studio-tab-team"
-      >
+      <!-- One scroll: the faces first, what we do underneath -->
+      <div class="studio-scroll" data-studio-scroll tabindex="-1">
+      <section class="team__stage" id="studio-team" aria-label="Team">
         <h2 class="lockup-sr">The Team</h2>
 
         <div class="lockup">
@@ -345,30 +371,31 @@
             <!-- One <li> per person. Images live in public/team/ — any proportion works.
                  Each stamp turns over on click: its back carries the name, the role,
                  an optional line about the person (.stamp__bio — leave it empty to
-                 show none) and a link to Contact. --stamp-mask must be the same image
+                 show none) and a link to Contact. data-stamp-mask must be the same image
                  as the front: it gives the back the stamp's perforated outline. -->
             <ul class="lockup-carousel__track" data-lockup-track>
               <li class="lockup-card is-active" data-lockup-slide>
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/barry.png"
+                    data-src="/team/barry.webp"
                     data-text-img="team.1.photo"
                     alt="M.D. Barry — Producer"
                     width="413"
                     height="590"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/barry.png')"
+                    data-stamp-mask="/team/barry.webp"
                     data-text-mask="team.1.photo"
                     aria-hidden="true"
                   >
                     <p class="stamp__name" data-text="team.1.name">M.D.<br />Barry</p>
                     <p class="stamp__role" data-text="team.1.role">Producer</p>
-                    <p class="stamp__bio" data-text="team.1.bio"></p>
+                    <p class="stamp__bio" data-text="team.1.bio">Runs the shoot from first call to final delivery.</p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -376,7 +403,7 @@
                       data-cursor="Contact"
                       tabindex="-1"
                     >
-                      (Say hi)
+                      Say hi
                     </button>
                     <span class="stamp__dots" aria-hidden="true"
                       ><i></i><i></i><i></i
@@ -388,23 +415,24 @@
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/teruel.png"
+                    data-src="/team/teruel.webp"
                     data-text-img="team.2.photo"
                     alt="M. Teruel — Creative Director"
                     width="386"
                     height="559"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/teruel.png')"
+                    data-stamp-mask="/team/teruel.webp"
                     data-text-mask="team.2.photo"
                     aria-hidden="true"
                   >
                     <p class="stamp__name" data-text="team.2.name">M.<br />Teruel</p>
                     <p class="stamp__role" data-text="team.2.role">Creative Dir.</p>
-                    <p class="stamp__bio" data-text="team.2.bio"></p>
+                    <p class="stamp__bio" data-text="team.2.bio">Shapes the idea, the look and the cut.</p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -412,7 +440,7 @@
                       data-cursor="Contact"
                       tabindex="-1"
                     >
-                      (Say hi)
+                      Say hi
                     </button>
                     <span class="stamp__dots" aria-hidden="true"
                       ><i></i><i></i><i></i
@@ -424,23 +452,24 @@
                 <div class="stamp">
                   <img
                     class="lockup-card__img stamp__face stamp__face--front"
-                    src="/team/garcia.png"
+                    data-src="/team/garcia.webp"
                     data-text-img="team.3.photo"
                     alt="A. García — Producer"
                     width="634"
                     height="379"
                     draggable="false"
+                    loading="lazy"
                     decoding="async"
                   />
                   <div
                     class="stamp__face stamp__face--back"
-                    style="--stamp-mask: url('/team/garcia.png')"
+                    data-stamp-mask="/team/garcia.webp"
                     data-text-mask="team.3.photo"
                     aria-hidden="true"
                   >
                     <p class="stamp__name" data-text="team.3.name">A.<br />García</p>
                     <p class="stamp__role" data-text="team.3.role">Producer</p>
-                    <p class="stamp__bio" data-text="team.3.bio"></p>
+                    <p class="stamp__bio" data-text="team.3.bio">Keeps crews, budgets and schedules in line.</p>
                     <button
                       type="button"
                       class="stamp__link"
@@ -448,7 +477,7 @@
                       data-cursor="Contact"
                       tabindex="-1"
                     >
-                      (Say hi)
+                      Say hi
                     </button>
                     <span class="stamp__dots" aria-hidden="true"
                       ><i></i><i></i><i></i
@@ -465,132 +494,103 @@
             >Team</span
           >
         </div>
-      </div>
+      </section>
 
-      <!-- Services tab. One <li> per service: title, a line on what it is and
-           what it covers. Rows take their colour in order from the brand palette. -->
-      <div
+      <!-- Services, under the team. One <li> per service: title, a line on what
+           it is and what it covers. Rows take their colour in order from the brand palette. -->
+      <section
         class="studio-services"
-        id="studio-panel-services"
-        role="tabpanel"
-        aria-labelledby="studio-tab-services"
+        id="studio-services"
+        aria-labelledby="studio-services-title"
         data-studio-services
-       
-        tabindex="-1"
-        hidden
       >
         <div class="studio-services__inner">
-          <div class="studio-services__intro">
-            <h2 class="studio-services__title">
-              <span>What</span> <span>we do</span>
-            </h2>
-            <p class="studio-services__lede">
+          <section class="asa-chapter">
+            <h2 class="asa-label" id="studio-services-title">Starting point</h2>
+            <p class="asa-text asa-text--lead" data-text="services.lede">
               From the first idea to the final cut. We shape the concept, shoot
               it and finish it, on film, with AI or both, depending on what the
               project needs.
             </p>
-          </div>
+          </section>
 
-          <ol class="svc-list">
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">01</span>
-              <h3 class="svc__title" data-text="services.1.title">Video production</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.1.desc">
-                  You explain the idea, we make it real. We bring your brand to
-                  life, from paper to screen.
-                </p>
-                <ul class="svc__tags" data-text-list="services.1.tags">
-                  <li>TV advertising</li>
-                  <li>Reels &amp; social ads</li>
-                  <li>Photoshoots</li>
-                  <li>Shoot production</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">02</span>
-              <h3 class="svc__title" data-text="services.2.title">Full campaigns</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.2.desc">
-                  No time to brainstorm? Leave it to us. Complete, multi-format
-                  campaign ideas built around your budget.
-                </p>
-                <ul class="svc__tags" data-text-list="services.2.tags">
-                  <li>Campaign ideas</li>
-                  <li>End-to-end projects</li>
-                  <li>Multi-format</li>
-                  <li>Short &amp; long-term campaigns</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">03</span>
-              <h3 class="svc__title" data-text="services.3.title">Brand identity</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.3.desc">
-                  A new brand that needs to look like itself. We define how it
-                  looks, sounds and who it speaks to.
-                </p>
-                <ul class="svc__tags" data-text-list="services.3.tags">
-                  <li>Visual concept</li>
-                  <li>Art direction</li>
-                  <li>Marketing</li>
-                  <li>Audience &amp; positioning</li>
-                </ul>
-              </div>
-            </li>
-            <li class="svc">
-              <span class="svc__num" aria-hidden="true">04</span>
-              <h3 class="svc__title" data-text="services.4.title">AI content</h3>
-              <div class="svc__body">
-                <p class="svc__desc" data-text="services.4.desc">
-                  Modern times, modern tools. Quality content made with AI and
-                  supervised by people who know film.
-                </p>
-                <ul class="svc__tags" data-text-list="services.4.tags">
-                  <li>UGC</li>
-                  <li>Product media</li>
-                  <li>Storyboards</li>
-                  <li>Fully generated ads</li>
-                  <li>VFX</li>
-                </ul>
-              </div>
-            </li>
-          </ol>
+          <section class="asa-chapter">
+            <h3 class="asa-label"><span data-text="about.1.title">Ideas first</span></h3>
+            <p class="asa-text" data-text="about.1.text">Creative direction, treatment and story come before any camera, so every project starts on solid ground.</p>
+          </section>
 
-          <section class="studio-how" aria-labelledby="studio-how-title">
-            <h3 id="studio-how-title" class="studio-how__title">How we work</h3>
-            <ul class="studio-how__list">
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.1.title">Ideas first</h4>
-                <p class="studio-how__text" data-text="about.1.text">
-                  Creative direction, treatment and story come before any
-                  camera, so every project starts on solid ground.
-                </p>
+          <section class="asa-chapter">
+            <h3 class="asa-label"><span data-text="about.2.title">Form follows the idea</span></h3>
+            <p class="asa-text" data-text="about.2.text">Film, AI or both. Each project gets the process, tools and visual language it needs.</p>
+          </section>
+
+          <section class="asa-chapter">
+            <h3 class="asa-label"><span data-text="about.3.title">Built for speed</span></h3>
+            <p class="asa-text" data-text="about.3.text">Lean teams and smart pipelines. We move fast without giving up craft or creative control.</p>
+          </section>
+
+          <section class="asa-chapter">
+            <h3 class="asa-label"><span data-text="about.4.title">Premium, without the drama</span></h3>
+            <p class="asa-text" data-text="about.4.text">High-end work with clear scopes, transparent budgets and no inflated process.</p>
+          </section>
+
+          <section class="asa-chapter asa-chapter--pillars">
+            <h2 class="asa-label">What we do</h2>
+            <ol class="asa-pillars">
+              <li class="asa-pillar">
+                <span class="asa-pillar__num" aria-hidden="true">01</span>
+                <h3 class="asa-pillar__title" data-text="services.1.title">Video production</h3>
+                <div class="asa-pillar__body">
+                  <p data-text="services.1.desc">You explain the idea, we make it real. We bring your brand to life, from paper to screen.</p>
+                  <ul class="asa-pillar__tags" data-text-list="services.1.tags">
+                    <li>TV advertising</li>
+                    <li>Reels &amp; social ads</li>
+                    <li>Photoshoots</li>
+                    <li>Shoot production</li>
+                  </ul>
+                </div>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.2.title">Form follows the idea</h4>
-                <p class="studio-how__text" data-text="about.2.text">
-                  Film, AI or both. Each project gets the process, tools and
-                  visual language it needs.
-                </p>
+              <li class="asa-pillar">
+                <span class="asa-pillar__num" aria-hidden="true">02</span>
+                <h3 class="asa-pillar__title" data-text="services.2.title">Full campaigns</h3>
+                <div class="asa-pillar__body">
+                  <p data-text="services.2.desc">No time to brainstorm? Leave it to us. Complete, multi-format campaign ideas built around your budget.</p>
+                  <ul class="asa-pillar__tags" data-text-list="services.2.tags">
+                    <li>Campaign ideas</li>
+                    <li>End-to-end projects</li>
+                    <li>Multi-format</li>
+                    <li>Short &amp; long-term campaigns</li>
+                  </ul>
+                </div>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.3.title">Built for speed</h4>
-                <p class="studio-how__text" data-text="about.3.text">
-                  Lean teams and smart pipelines. We move fast without giving up
-                  craft or creative control.
-                </p>
+              <li class="asa-pillar">
+                <span class="asa-pillar__num" aria-hidden="true">03</span>
+                <h3 class="asa-pillar__title" data-text="services.3.title">Brand identity</h3>
+                <div class="asa-pillar__body">
+                  <p data-text="services.3.desc">A new brand that needs to look like itself. We define how it looks, sounds and who it speaks to.</p>
+                  <ul class="asa-pillar__tags" data-text-list="services.3.tags">
+                    <li>Visual concept</li>
+                    <li>Art direction</li>
+                    <li>Marketing</li>
+                    <li>Audience &amp; positioning</li>
+                  </ul>
+                </div>
               </li>
-              <li class="studio-how__item">
-                <h4 class="studio-how__name" data-text="about.4.title">Premium, without the drama</h4>
-                <p class="studio-how__text" data-text="about.4.text">
-                  High-end work with clear scopes, transparent budgets and no
-                  inflated process.
-                </p>
+              <li class="asa-pillar">
+                <span class="asa-pillar__num" aria-hidden="true">04</span>
+                <h3 class="asa-pillar__title" data-text="services.4.title">AI content</h3>
+                <div class="asa-pillar__body">
+                  <p data-text="services.4.desc">Modern times, modern tools. Quality content made with AI and supervised by people who know film.</p>
+                  <ul class="asa-pillar__tags" data-text-list="services.4.tags">
+                    <li>UGC</li>
+                    <li>Product media</li>
+                    <li>Storyboards</li>
+                    <li>Fully generated ads</li>
+                    <li>VFX</li>
+                  </ul>
+                </div>
               </li>
-            </ul>
+            </ol>
           </section>
 
           <div class="studio-services__cta">
@@ -604,6 +604,7 @@
             >
           </div>
         </div>
+      </section>
       </div>
 
       <div class="team__dock">
@@ -625,8 +626,10 @@
             Next
           </button>
         </div>
-        <p class="team__note">(Click to turn the stamp · drag to change)</p>
-        <p class="team__counter" data-team-counter>(01 / 03)</p>
+        <button type="button" class="team__more" data-studio-tab="services" data-cursor="Services">
+          What we do<span aria-hidden="true">&nbsp;↓</span>
+        </button>
+        <p class="team__counter" data-team-counter>01 / 03</p>
       </div>
     </section>
 
@@ -787,7 +790,7 @@
           />
           <span class="lockup__word lockup__word--end">Turn</span>
         </div>
-        <p class="lost__note">(This page isn't part of the playground)</p>
+        <p class="lost__note">This page isn't part of the playground</p>
         <a href="/" class="lost__back" data-lost-home data-cursor="Home"
           >Back to the playground<span aria-hidden="true">→</span></a
         >

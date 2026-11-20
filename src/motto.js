@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import { siteList } from "./site-texts-apply.js";
 
-/** Picaresco / cheeky verbs — contrast with “(but seriously)”. Title Case. */
+/** Picaresco / cheeky verbs — contrast with “but seriously”. Title Case. */
 const DEFAULT_WORDS = [
   "Play",
   "Misbehave",
@@ -27,10 +27,14 @@ const DEFAULT_WORDS = [
    texts have arrived, i.e. when the motto starts. */
 let WORDS = DEFAULT_WORDS;
 
-const HOLD = 1.55;
-const EXIT = 0.22;
-const ADAPT = 0.34;
-const ENTER = 0.26;
+/* One verb on screen, then a masked roll to the next, like a counter: the two
+   verbs are locked one above the other with a strip of black between them and
+   travel together, so the line never holds two words on top of each other.
+   No fade, so nothing ever shows as a ghost. */
+const HOLD = 1.9;
+const ROLL = 0.9;
+/* Black between the two verbs while they roll, as a share of the cap height */
+const ROLL_GAP = 0.34;
 /* Extra pad for compound phrases */
 const WIDTH_PAD = 14;
 
@@ -38,7 +42,7 @@ const WIDTH_PAD = 14;
  * Center statement — three stacked lines:
  *   We like to
  *   [WORD]
- *   (but seriously)
+ *   but seriously
  *
  * Layout (adaptive width) stays in `.corners__motto`.
  * Painted verbs live in a body-level layer — solid white.
@@ -125,11 +129,89 @@ export function initMotto() {
       height: Math.ceil(r.height) + bleed * 2,
     });
     gsap.set(stage, {
-      top: bleed,
+      top: bleed + opticalNudge(r.top),
       left: 8,
       width: Math.ceil(r.width),
       height: Math.ceil(r.height),
     });
+
+    /* While a roll runs, the verb's caps are the mask: the words roll through
+       them and never past them. At rest there is no mask, so nothing is cut. */
+    if (rolling) {
+      const band = lineBand(fs);
+      const below = Math.max(0, Math.ceil(r.height) - band.top - band.height);
+      stage.style.clipPath = `inset(${band.top}px -100vw ${below}px -100vw)`;
+    } else {
+      stage.style.clipPath = "";
+    }
+  };
+
+  /* The motto's lines sit tight (line-height 0.9), so the verb's own line box
+     overlaps its neighbours. The mask is the ink of the caps instead: from the
+     cap line to the baseline, with a hair of air. Font metrics from canvas. */
+  let metricsCtx = null;
+  const capInk = () => {
+    const cs = getComputedStyle(wordEl);
+    metricsCtx ||= document.createElement("canvas").getContext("2d");
+    if (!metricsCtx) return null;
+    metricsCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    /* Caps only: a Q's tail would push the mask down onto "but seriously" */
+    const m = metricsCtx.measureText("HOX");
+    if (!Number.isFinite(m.fontBoundingBoxAscent)) return null;
+    const size = parseFloat(cs.fontSize) || 16;
+    const lineH = parseFloat(cs.lineHeight) || size;
+    const baseline = (lineH - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+    return { baseline, cap: m.actualBoundingBoxAscent, under: Math.max(0, m.actualBoundingBoxDescent) };
+  };
+
+  /* The verb is painted apart from the motto, so its line box alone does not
+     centre it. Its caps go in the optical middle of the lines around it:
+     halfway between the baseline of "we like to" and the cap line of "but
+     seriously", at every size. */
+  const lines = root.querySelectorAll(".corners__motto-line");
+  const lineAbove = lines[0];
+  const lineBelow = lines[lines.length - 1];
+
+  /** Baseline and cap height of a one-line, one-font motto line, on the page */
+  const textInk = (el) => {
+    const cs = getComputedStyle(el);
+    metricsCtx ||= document.createElement("canvas").getContext("2d");
+    if (!metricsCtx) return null;
+    metricsCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = metricsCtx.measureText("HOX");
+    if (!Number.isFinite(m.fontBoundingBoxAscent)) return null;
+    const lineH = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) || 16;
+    const top = el.getBoundingClientRect().top;
+    const base = top + (lineH - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+    return { base, cap: m.actualBoundingBoxAscent };
+  };
+
+  /** How far to move the stage (whose top sits at stageTop) to centre the caps */
+  const opticalNudge = (stageTop) => {
+    if (!lineAbove || !lineBelow || lineAbove === lineBelow) return 0;
+    const above = textInk(lineAbove);
+    const below = textInk(lineBelow);
+    const ink = capInk();
+    if (!above || !below || !ink) return 0;
+    const capTop = stageTop + wordEl.offsetTop + ink.baseline - ink.cap;
+    const now = capTop + ink.cap / 2;
+    const want = (above.base + below.base - below.cap) / 2;
+    return Math.round((want - now) * 2) / 2;
+  };
+
+  /** Where the verb's caps sit in the stage: the window the words roll through */
+  const lineBand = (fs) => {
+    const air = fs * 0.03;
+    const top = wordEl.offsetTop;
+    const ink = capInk();
+    if (!ink) {
+      const pad = parseFloat(getComputedStyle(wordEl).paddingBottom) || 0;
+      const h = wordEl.offsetHeight - pad;
+      return { top: Math.floor(top), height: Math.ceil(h), line: h };
+    }
+    const inkTop = top + ink.baseline - ink.cap - air;
+    const height = ink.cap + ink.under + air * 2;
+    return { top: Math.floor(inkTop), height: Math.ceil(height), line: height };
   };
 
   const pruneExtras = (keep) => {
@@ -138,11 +220,13 @@ export function initMotto() {
     });
   };
 
+  let rolling = false;
   const killTween = () => {
     if (tween) {
       tween.kill();
       tween = null;
     }
+    rolling = false;
   };
 
   setSizer(WORDS[0]);
@@ -202,27 +286,29 @@ export function initMotto() {
 
     const nextText = WORDS[next];
     const nextW = measureWord(nextText);
-    const grow = nextW >= currentW;
-    const roomW = Math.max(currentW, nextW);
 
     const outgoing = wordEl;
     const incoming = makeWord(nextText);
     stage.appendChild(incoming);
 
-    setSizer(grow ? nextText : WORDS[index]);
-    lockWidth(grow ? roomW : currentW);
+    /* The slot (and the brackets around it) glides from one verb's width to
+       the next's in step with the roll; the words are centred, so the layer
+       just follows it */
+    setSizer(nextText);
+    rolling = true;
     syncLayerBox();
 
-    const travel = Math.max(slot.getBoundingClientRect().height * 1.15, 1);
+    const fs = parseFloat(getComputedStyle(root).fontSize) || 16;
+    const band = lineBand(fs);
+    const travel = band.line * (1 + ROLL_GAP);
 
     gsap.set(outgoing, { y: 0, xPercent: -50, autoAlpha: 1 });
-    gsap.set(incoming, { y: travel, xPercent: -50, autoAlpha: 0 });
+    gsap.set(incoming, { y: travel, xPercent: -50, autoAlpha: 1 });
 
     tween = gsap
       .timeline({
-        defaults: { overwrite: "auto" },
-        onUpdate: scheduleSync,
         onComplete: () => {
+          rolling = false;
           outgoing.remove();
           wordEl = incoming;
           index = next;
@@ -230,57 +316,17 @@ export function initMotto() {
           setSizer(nextText);
           lockWidth(nextW);
           syncLayerBox();
-          gsap.set(incoming, {
-            y: 0,
-            left: "50%",
-            xPercent: -50,
-            autoAlpha: 1,
-          });
+          gsap.set(incoming, { y: 0, left: "50%", xPercent: -50, autoAlpha: 1 });
           tween = null;
           schedule();
         },
       })
-      .to(
+      .to([outgoing, incoming], { y: `-=${travel}`, duration: ROLL, ease: "power4.inOut" }, 0)
+      .fromTo(
         slot,
-        {
-          width: roomW,
-          duration: grow ? ADAPT * 0.55 : 0.001,
-          ease: "expo.out",
-          onUpdate: scheduleSync,
-        },
+        { width: currentW },
+        { width: nextW, duration: ROLL, ease: "power4.inOut", onUpdate: syncLayerBox },
         0
-      )
-      .to(
-        outgoing,
-        {
-          y: -travel,
-          xPercent: -50,
-          autoAlpha: 0,
-          duration: EXIT,
-          ease: "expo.in",
-        },
-        0
-      )
-      .to(
-        incoming,
-        {
-          y: 0,
-          xPercent: -50,
-          autoAlpha: 1,
-          duration: ENTER,
-          ease: "expo.out",
-        },
-        grow ? ADAPT * 0.42 : EXIT * 0.28
-      )
-      .to(
-        slot,
-        {
-          width: nextW,
-          duration: grow ? 0.001 : ADAPT * 0.7,
-          ease: "power3.inOut",
-          onUpdate: scheduleSync,
-        },
-        grow ? ">" : EXIT * 0.9
       );
   };
 

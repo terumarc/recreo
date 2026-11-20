@@ -190,7 +190,7 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     loadCovers(index);
     const project = cards[index]?.project;
     if (counterEl) {
-      counterEl.textContent = `(${pad(index + 1)} / ${pad(cards.length)})`;
+      counterEl.textContent = `${pad(index + 1)} / ${pad(cards.length)}`;
     }
     if (captionEl && project) captionEl.innerHTML = captionHTML(project);
     if (playing && playing.index !== index) stopVideo();
@@ -206,7 +206,7 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
 
   function captionHTML(project) {
     const name = formatName(project.name) || "A Recreo work";
-    const meta = project.meta ? `(${project.meta})` : "";
+    const meta = project.meta || "";
     return `${escapeHtml(name)} <span class="works__caption-meta">${escapeHtml(meta)}</span>`;
   }
 
@@ -544,7 +544,7 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     bindCursorTargets(drumEl);
     wheelEl.hidden = cards.length === 0;
     if (!cards.length) {
-      if (counterEl) counterEl.textContent = "(00 / 00)";
+      if (counterEl) counterEl.textContent = "00 / 00";
       if (captionEl) captionEl.textContent = "";
     }
     takeOver();

@@ -47,6 +47,64 @@
 .team__dock {
   bottom: var(--chrome-edge);
   align-items: flex-end;
+  transition:
+    opacity 0.45s var(--ease-expo-out),
+    transform 0.6s var(--ease-expo-out),
+    visibility 0s linear 0s;
+}
+
+/* The person controls belong to the first screen: they step aside below it */
+.team.is-scrolled .team__dock {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.75rem);
+  transition:
+    opacity 0.3s ease-in,
+    transform 0.3s ease-in,
+    visibility 0s linear 0.3s;
+}
+
+/* Bottom-centre — the way down to Services, in the register of the counter */
+.team__more {
+  align-self: flex-end;
+  margin: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-body);
+  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.team__more:hover,
+.team__more:focus-visible {
+  color: #ffffff;
+}
+
+.team__more:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.team__more span {
+  display: inline-block;
+  animation: team-more-nudge 2.4s var(--ease-expo-out) infinite;
+}
+
+@keyframes team-more-nudge {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(0.18em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team__more span {
+    animation: none;
+  }
 }
 
 .team__bar > *,
@@ -56,7 +114,7 @@
 
 .team__name {
   margin: 0;
-  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
+  font-size: var(--screen-name);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1;
@@ -67,17 +125,23 @@
 .team__close {
   display: flex;
   align-items: center;
-  height: clamp(2.05rem, 4.2vw, 3.5rem);
+  height: var(--screen-name);
 }
 
-/* Services scrolls under the chrome: the black fades in behind it */
-.team[data-tab="services"] .team__bar::before {
+/* Once the page scrolls, the black fades in behind the chrome */
+.team__bar::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--chrome-edge)) -3rem;
   background: linear-gradient(#000000 72%, rgba(0, 0, 0, 0));
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-expo-out);
+}
+
+.team.is-scrolled .team__bar::before {
+  opacity: 1;
 }
 
 .team__head {
@@ -131,12 +195,12 @@
 
 .studio-tabs__tab:hover,
 .studio-tabs__tab:focus-visible,
-.studio-tabs__tab[aria-selected="true"] {
+.studio-tabs__tab[aria-current="true"] {
   color: #ffffff;
   outline: none;
 }
 
-.studio-tabs__tab[aria-selected="true"]::after,
+.studio-tabs__tab[aria-current="true"]::after,
 .studio-tabs__tab:focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
@@ -191,9 +255,29 @@
 }
 
 /* ---- Stage: holds the lockup (THE · card · TEAM — see lockup.css), card dead centre ---- */
-.team__stage {
+/* ---- One scroll: the team fills the first screen, Services sits underneath ---- */
+.studio-scroll {
   position: absolute;
   inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-scroll:focus {
+  outline: none;
+}
+
+.team__stage {
+  position: relative;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
   place-items: center;
   padding: clamp(5rem, 13vh, 7.5rem) var(--chrome-edge);
@@ -203,20 +287,7 @@
    A scrolling index of what the studio does: number · title · what it covers.
    Each row takes a brand colour on hover, in palette order. */
 .studio-services {
-  position: absolute;
-  inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-.studio-services::-webkit-scrollbar {
-  display: none;
-}
-
-.studio-services:focus {
-  outline: none;
+  position: relative;
 }
 
 .studio-services[hidden],
@@ -229,205 +300,16 @@
   max-width: 100rem;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: clamp(10rem, 24vh, 13rem) var(--chrome-edge) clamp(4rem, 10vh, 6rem);
-}
-
-.studio-services__intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 30rem);
-  align-items: end;
-  gap: 1.5rem clamp(2rem, 6vw, 6rem);
-  margin-bottom: clamp(2.5rem, 7vh, 4.5rem);
-}
-
-.studio-services__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(3.5rem, min(10vw, 19vh), 10.5rem);
-  font-weight: 700;
-  letter-spacing: -0.06em;
-  line-height: 0.8;
-}
-
-.studio-services__title span {
-  display: block;
-}
-
-.studio-services__lede {
-  margin: 0;
-  max-width: 34ch;
-  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.72);
-  text-wrap: pretty;
-}
-
-.svc-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.svc {
-  --svc-c: #ff2d2d;
-  display: grid;
-  grid-template-columns: clamp(2.5rem, 6vw, 6rem) minmax(0, 1fr) minmax(16rem, 30rem);
-  align-items: start;
-  gap: 0.75rem clamp(1.5rem, 6vw, 6rem);
-  padding: clamp(1.25rem, 3.2vh, 2rem) 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.svc:nth-child(4n + 2) {
-  --svc-c: #3b6cff;
-}
-
-.svc:nth-child(4n + 3) {
-  --svc-c: #95ba5a;
-}
-
-.svc:nth-child(4n + 4) {
-  --svc-c: #ffffff;
-}
-
-.svc__num {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.55em;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-/* A small square swatch that fills with the row's colour */
-.svc__num::before {
-  content: "";
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  transition:
-    background-color 0.35s var(--ease-expo-out),
-    border-color 0.35s var(--ease-expo-out);
-}
-
-.svc__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5vw, 4.75rem);
-  font-weight: 700;
-  letter-spacing: -0.055em;
-  line-height: 0.92;
-  transition:
-    color 0.4s var(--ease-expo-out),
-    transform 0.6s var(--ease-expo-out);
-}
-
-.svc__desc {
-  margin: 0;
-  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.82);
-  text-wrap: pretty;
-}
-
-.svc__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
-  margin: 0.9rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8125rem;
-  letter-spacing: -0.005em;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.svc__tags li::before {
-  content: "(";
-}
-
-.svc__tags li::after {
-  content: ")";
-}
-
-@media (hover: hover) {
-  .svc:hover .svc__title {
-    color: var(--svc-c);
-    transform: translateX(0.35rem);
-  }
-
-  .svc:hover .svc__num::before {
-    background-color: var(--svc-c);
-    border-color: var(--svc-c);
-  }
-}
-
-/* How we work: four principles side by side, not a sequence (no numbers) */
-.studio-how {
-  display: grid;
-  grid-template-columns: clamp(2.5rem, 6vw, 6rem) minmax(0, 1fr);
-  gap: 1.5rem clamp(1.5rem, 6vw, 6rem);
-  margin-top: clamp(3rem, 9vh, 6rem);
-}
-
-.studio-how__title {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  font-weight: 700;
-  letter-spacing: -0.055em;
-  line-height: 0.95;
-}
-
-.studio-how__list {
-  grid-column: 2;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 4vh, 2.5rem) clamp(1.5rem, 5vw, 5rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.studio-how__item {
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.studio-how__name {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-}
-
-.studio-how__text {
-  margin: 0;
-  max-width: 40ch;
-  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.78);
-  text-wrap: pretty;
+  padding: clamp(1.5rem, 5vh, 3.5rem) var(--chrome-edge) clamp(4rem, 10vh, 6rem);
 }
 
 .studio-services__cta {
+  padding-top: clamp(2.5rem, 7vh, 4.5rem);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem 2rem;
-  margin-top: clamp(2.5rem, 7vh, 4.5rem);
 }
 
 .studio-services__cta-text {
@@ -465,37 +347,6 @@
 .studio-services__cta-link:hover span,
 .studio-services__cta-link:focus-visible span {
   transform: translateX(0.18em);
-}
-
-@media (max-width: 860px) {
-  .studio-services__inner {
-    padding-top: clamp(8.5rem, 20vh, 10rem);
-  }
-
-  .studio-services__intro {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .svc {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-  }
-
-  .svc__body {
-    grid-column: 2;
-  }
-
-  .svc__num {
-    padding-top: 0.35em;
-  }
-
-  .studio-how {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .studio-how__list {
-    grid-column: 1;
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ---- Chrome: same hide pattern as Works — keep (Menu) usable ---- */
@@ -659,17 +510,6 @@ body.has-cursor .stamp__link {
 }
 
 /* Bottom centre — how the stamp works */
-.team__note {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: clamp(0.7rem, 1.35vw, 0.875rem);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.72);
-  white-space: nowrap;
-  pointer-events: none;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .stamp {
@@ -682,8 +522,166 @@ body.has-cursor .stamp__link {
   .team__stage {
     padding-block: clamp(4.25rem, 11vh, 6rem) clamp(4rem, 10vh, 5.5rem);
   }
+}
 
-  .team__note {
-    display: none;
+/* ---- Services, after asapiece.com/about, in Recreo's grammar ----
+   Chapters: a small label in parentheses over a paragraph set in bold
+   capitals, all at one size. Then the four pillars: number · title with its
+   full stop · a short dense note on the right. */
+.studio-services__inner {
+  --asa-indent: clamp(0rem, 5.5vw, 7rem);
+}
+
+.asa-chapter {
+  padding-left: var(--asa-indent);
+  margin: 0 0 clamp(2.75rem, 7vh, 4.5rem);
+}
+
+.asa-label {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.62rem, 0.7vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.asa-text {
+  margin: 0;
+  max-width: 62rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-wrap: pretty;
+}
+
+.asa-pillars {
+  margin: clamp(1.25rem, 3vh, 2rem) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(2rem, 5.5vh, 3.25rem);
+}
+
+.asa-pillar {
+  --svc-c: #ff2d2d;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) minmax(14rem, 22rem);
+  align-items: start;
+  gap: 0.75rem clamp(1rem, 3vw, 3rem);
+  margin-left: calc(-1 * min(var(--asa-indent), 2.4rem + clamp(1rem, 3vw, 3rem)));
+}
+
+.asa-pillar:nth-child(4n + 2) { --svc-c: #3b6cff; }
+.asa-pillar:nth-child(4n + 3) { --svc-c: #95ba5a; }
+.asa-pillar:nth-child(4n + 4) { --svc-c: #ffffff; }
+
+.asa-pillar__num {
+  padding-top: 0.2em;
+  font-size: clamp(0.62rem, 0.7vw, 0.72rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.asa-pillar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  text-transform: uppercase;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.asa-pillar__title::after {
+  content: ".";
+}
+
+.asa-pillar__body {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+.asa-pillar__body p {
+  margin: 0;
+}
+
+.asa-pillar__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  margin: 0.6em 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Tags read as one credit line, separated by a mid dot (no brackets) */
+.asa-pillar__tags li:not(:last-child)::after {
+  content: "\00a0·";
+}
+
+/* Recreo's touch: each pillar takes its brand colour under the pointer */
+@media (hover: hover) {
+  .asa-pillar:hover .asa-pillar__title {
+    color: var(--svc-c);
+  }
+}
+
+/* Paragraphs rise into place as they scroll in (team.js adds .is-in) */
+.studio-services [data-reveal] {
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(0.6em);
+  transition:
+    clip-path 0.9s var(--ease-expo-out),
+    transform 0.9s var(--ease-expo-out);
+}
+
+.studio-services [data-reveal].is-in {
+  clip-path: inset(0 0 -0.2em 0);
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-services [data-reveal] {
+    clip-path: none;
+    transform: none;
+    transition: none;
+  }
+}
+
+.studio-services__cta {
+  padding-left: var(--asa-indent);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 799px) {
+  .asa-pillar {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    margin-left: 0;
+  }
+
+  .asa-pillar__body {
+    grid-column: 2;
+    font-size: 0.68rem;
+  }
+
+  .asa-chapter {
+    padding-left: 0;
+  }
+
+  .studio-services__cta {
+    padding-left: 0;
   }
 }

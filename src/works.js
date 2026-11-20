@@ -43,9 +43,9 @@ let activeFilter = "all";
 let reducedMotion = false;
 
 const FILTERS = [
-  { id: "all", label: "All", scope: "(all of it)" },
-  { id: "film", label: "Film", scope: "(film)" },
-  { id: "instagram", label: "Instagram", scope: "(instagram)" },
+  { id: "all", label: "All", scope: "all of it" },
+  { id: "film", label: "Film", scope: "film" },
+  { id: "instagram", label: "Instagram", scope: "instagram" },
 ];
 
 export function initWorks() {
@@ -127,7 +127,7 @@ function buildFilters() {
     btn.dataset.filter = f.id;
     btn.dataset.cursor = f.label;
     btn.setAttribute("aria-pressed", active ? "true" : "false");
-    btn.textContent = active ? `(${f.label})` : f.label;
+    btn.textContent = f.label;
     btn.addEventListener("click", () => setFilter(f.id));
     host.appendChild(btn);
   });

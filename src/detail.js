@@ -235,7 +235,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   status.innerHTML = `
     <div class="detail__player-loading" aria-live="polite" aria-busy="true">
       <span class="detail__player-loading-bar" aria-hidden="true"></span>
-      <span class="detail__player-loading-label">Cargando</span>
+      <span class="detail__player-loading-label">Loading</span>
     </div>
     <div class="detail__player-error" hidden>
       <p class="detail__player-error-title">No se pudo cargar</p>
@@ -774,7 +774,7 @@ function factsHTML(work) {
   return pairs
     .map(
       ([label, value]) =>
-        `<div class="case__fact">${label ? `<dt>(${escapeHtml(label)})</dt>` : ""}<dd>${escapeHtml(value)}</dd></div>`
+        `<div class="case__fact">${label ? `<dt>${escapeHtml(label)}</dt>` : ""}<dd>${escapeHtml(value)}</dd></div>`
     )
     .join("");
 }
@@ -861,7 +861,7 @@ function renderWork(work) {
   p.navEl.hidden = !many;
   if (many) {
     const pad = (n) => String(n).padStart(2, "0");
-    p.countEl.textContent = `(${pad(index + 1)} / ${pad(navList.length)})`;
+    p.countEl.textContent = `${pad(index + 1)} / ${pad(navList.length)}`;
   }
 
   if (p.spacer) p.spacer.style.aspectRatio = `${work.aspect}`;
@@ -1078,7 +1078,7 @@ function renderMore(work) {
     const about = document.createElement("section");
     about.className = "case__about case__reveal";
     about.innerHTML = `
-      <p class="case__label">(Project)</p>
+      <p class="case__label">Project</p>
       ${text ? `<div class="case__text">${text}</div>` : ""}
       ${facts ? `<dl class="case__facts">${facts}</dl>` : ""}`;
     about.classList.toggle("case__about--facts-only", !text);
@@ -1097,7 +1097,7 @@ function renderMore(work) {
     section.innerHTML = `
       <div class="case__reel-pin">
         <header class="case__reel-head">
-          <p class="case__label">(${allPhotos ? "Photos" : "Gallery"})</p>
+          <p class="case__label">${allPhotos ? "Photos" : "Gallery"}</p>
           <p class="case__count case__reel-count" aria-live="polite">01 / ${pad(pieces.length)}</p>
         </header>
         <div class="case__reel-track" tabindex="0"></div>
@@ -1120,7 +1120,7 @@ function renderMore(work) {
         ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(nextWork.poster)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
       </span>
       <span class="case__next-foot">
-        <span class="case__label">(Next project${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""})</span>
+        <span class="case__label">Next project${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""}</span>
         <span class="case__count">${pad(((index + 1) % navList.length) + 1)} / ${pad(navList.length)}</span>
       </span>`;
     moreEl.appendChild(next);

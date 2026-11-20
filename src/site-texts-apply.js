@@ -58,12 +58,16 @@ function apply() {
     });
     q("data-text-img").forEach((img) => {
       if (!value) return;
-      img.src = value;
+      /* Studio's photos may still be waiting to load (team.js) */
+      if (img.hasAttribute("data-src")) img.dataset.src = value;
+      else img.src = value;
       img.removeAttribute("width");
       img.removeAttribute("height");
     });
     q("data-text-mask").forEach((el) => {
-      if (value) el.style.setProperty("--stamp-mask", `url("${value.replace(/"/g, "%22")}")`);
+      if (!value) return;
+      if (el.hasAttribute("data-stamp-mask")) el.dataset.stampMask = value;
+      else el.style.setProperty("--stamp-mask", `url("${value.replace(/"/g, "%22")}")`);
     });
     q("data-text-email").forEach((a) => {
       const old = (a.getAttribute("href") || "").replace(/^mailto:/, "");

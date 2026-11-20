@@ -1,0 +1,550 @@
+/* ---- Editorial meta register (Recreo × ASA) ----
+   Big lockups stay ours; everything that annotates them speaks in one small,
+   uppercase, bracketed voice, the way a credit sheet does. Prefixed with `body`
+   so it wins over each screen's own sheet whatever order they load in. */
+:root {
+  --meta-size: clamp(0.62rem, 0.72vw, 0.74rem);
+  --meta-track: 0.015em;
+  --meta-dim: rgba(255, 255, 255, 0.58);
+}
+
+body .works__note,
+body .works__progress,
+body .team__counter,
+body .detail__meta,
+body .case__label,
+body .case__count,
+body .contact-screen__direct-label,
+body .lost__note,
+body .detail__player-loading-label {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+body .works__note--hint,
+body .works__progress,
+body .team__counter,
+body .detail__meta,
+body .case__label,
+body .case__count,
+body .contact-screen__direct-label,
+body .lost__note {
+  color: var(--meta-dim);
+}
+
+/* The caption under WORKS reads like a credit: name in white, gloss in grey */
+body .works__note--caption {
+  font-weight: 700;
+  color: #fff;
+}
+
+body .works__caption-meta {
+  margin-top: 0.2em;
+  font-weight: 600;
+  color: var(--meta-dim);
+}
+
+/* Contact: the direct lines join the same voice, a step larger than the label */
+body .contact-screen__direct {
+  font-size: clamp(0.72rem, 0.85vw, 0.85rem);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+}
+
+/* Project page: the meta next to the title sits on the title's baseline */
+body .detail__meta {
+  align-self: flex-end;
+  padding-bottom: 0.35em;
+}
+
+/* ---- Home: same layout, captions in the shared voice ----
+   The motto stays the one big thing; the hint under it and the two bottom lines
+   read like credits, so nothing competes with it. */
+body .corners__motto-hint {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .corners__services,
+body .corners__tagline {
+  font-size: clamp(0.66rem, 0.8vw, 0.8rem);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+body .corners__tagline {
+  color: var(--meta-dim);
+}
+
+body .corners__services {
+  color: #fff;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-expo-out);
+}
+
+body .corners__services:hover,
+body .corners__services:focus-visible {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .corners__services {
+    transition: none;
+  }
+}
+
+/* Motto: set in caps like Services, no brackets — one solid block.
+   Caps have no descenders, so the rows can sit tighter. */
+body .corners__motto,
+body .motto-verb-layer {
+  text-transform: uppercase;
+}
+
+body .corners__motto {
+  font-size: clamp(1.75rem, 4vw, 3.4rem);
+  letter-spacing: -0.045em;
+}
+
+body .corners__motto,
+body .corners__motto-line {
+  line-height: 0.9;
+}
+
+body .corners__motto-hint {
+  margin-top: 1.6em;
+}
+
+@media (max-width: 640px) {
+  body .corners__motto {
+    font-size: clamp(1.5rem, 7.4vw, 2.1rem);
+  }
+}
+
+/* ---- Project page, set like Services ----
+   Label above, statement in tight caps, the rest of the story and the credits
+   in the small dense caps of the Services pillars. */
+body .detail__title,
+body .detail__title::first-letter {
+  text-transform: uppercase;
+}
+
+body .detail--cinema .detail__title {
+  letter-spacing: -0.035em;
+}
+
+body .case__about {
+  --case-indent: clamp(0rem, 5.5vw, 7rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  padding-top: 0;
+  padding-left: var(--case-indent);
+  border-top: 0;
+}
+
+body .case__about > .case__label {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  margin-bottom: 0.85rem;
+}
+
+body .case__text {
+  grid-column: 1;
+  max-width: 62rem;
+}
+
+body .case__text p {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+  color: #fff;
+  max-width: 34rem;
+}
+
+body .case__text p:first-child {
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  max-width: 62rem;
+  text-wrap: pretty;
+}
+
+body .case__text p + p {
+  margin-top: 0.9em;
+}
+
+body .case__text p:first-child + p {
+  margin-top: clamp(1.4rem, 3vh, 2rem);
+}
+
+/* Credits take the right column, like the pillar notes in Services */
+body .case__facts {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 0;
+}
+
+body .case__fact dt {
+  margin: 0 0 0.2rem;
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .case__fact dd {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+body .case__about--facts-only .case__facts {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  max-width: 44rem;
+}
+
+@media (max-width: 799px) {
+  body .case__about {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+
+  body .case__facts {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 2rem;
+  }
+}
+
+/* ---- Top bar: Menu left, logo centre, Contact right, on one line ----
+   (Contact also stays inside the menu, with Works and Studio) */
+body .corners__top > * {
+  grid-row: 1;
+}
+
+body .corners__top .nav {
+  grid-column: 1;
+  justify-self: start;
+  align-items: flex-start;
+}
+
+body .corners__brand {
+  grid-column: 2;
+  justify-self: center;
+}
+
+body .contact {
+  grid-column: 3;
+  justify-self: end;
+  align-self: center;
+  display: flex;
+  position: relative;
+  font-family: var(--font-display);
+  text-align: right;
+}
+
+/* Contact reads exactly like Menu: same size, same caps, same accent on hover.
+   It sits under the menu's veil like the logo when the menu is open. */
+body .contact__trigger {
+  display: inline-block;
+  font-size: var(--topbar-ui);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #ffffff;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.4s var(--ease-expo-out);
+}
+
+body .contact__trigger:hover,
+body .contact__trigger:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
+
+body .nav__panel {
+  left: 0;
+  right: auto;
+  translate: none;
+  align-items: flex-start;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  body .contact__trigger {
+    font-size: clamp(0.95rem, 4.4vw, 1.15rem);
+    letter-spacing: -0.035em;
+  }
+}
+
+/* Menu links in the tight caps of Services */
+body .nav__link {
+  font-size: clamp(1.35rem, 2.3vw, 2rem);
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+/* Menu stays in the top-left corner on every screen; it only rises to the
+   line of that screen's bar (nav.js measures --menu-lift, the logo's height at
+   this width). Moved with `translate` on the trigger and panel, not on .nav,
+   so the menu's fixed veil (.nav::before) keeps covering the whole view. */
+body .nav {
+  --menu-fs: var(--topbar-ui);
+}
+
+body .nav__trigger {
+  transition:
+    color 0.4s var(--ease-expo-out),
+    translate 0.7s var(--ease-expo-out);
+}
+
+body .nav__panel {
+  transition: translate 0.7s var(--ease-expo-out);
+}
+
+body.screen-open .nav__trigger,
+body.screen-open .nav__panel,
+body.contact-open .nav__trigger,
+body.contact-open .nav__panel {
+  /* Upwards: undo the home bar's centring on the logo, then sit where the
+     screen bar centres Close against its larger title. */
+  translate:
+    0
+    calc(-1 * var(--menu-lift, 0px) + (var(--screen-name) - var(--menu-fs)) / 2);
+}
+
+@media (max-width: 640px) {
+  body .nav {
+    --menu-fs: clamp(0.95rem, 4.4vw, 1.15rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .nav__trigger,
+  body .nav__panel {
+    transition: none;
+  }
+}
+
+/* ---- Studio: the back of each stamp reads like a Services pillar ---- */
+body .stamp__role,
+body .stamp__link {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+body .stamp__bio {
+  margin-top: 0.35em;
+  max-width: 17em;
+  font-family: var(--font-display);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+body .stamp__link::after {
+  content: "\00a0→";
+}
+
+/* ---- Contact: the postcard written in block capitals ---- */
+body .postcard__dear {
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+body .postcard__label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* The message and the name in caps, like the rest; the email stays as typed */
+body .postcard__text,
+body .postcard__input[name="name"] {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+body .postcard__text {
+  font-size: clamp(0.82rem, 0.95vw, 0.92rem);
+}
+
+body .postcard__input[name="name"] {
+  font-size: clamp(0.9rem, 1.05vw, 1rem);
+}
+
+body .postcard__to-name,
+body .postcard__send {
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+body .postcard__to-city,
+body .postcard__status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* ---- 404: the way back in the motto's caps ---- */
+body .lost__back {
+  font-size: clamp(1.3rem, 2.5vw, 2.15rem);
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+/* ---- Services close: the invitation in the same caps ---- */
+body .studio-services__cta-text {
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+body .studio-services__cta-link {
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+}
+
+/* Menu itself in caps, like the links it opens */
+body .nav__trigger {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+/* Each screen's Close in the same caps as MENU, which now shares its bar */
+body .works__close,
+body .team__close,
+body .contact-screen__close,
+body .lost__close {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+/* ---- Phones: the menu takes the whole screen, links set large ----
+   The veil turns solid, the links stack big in the bottom-left corner (where a
+   thumb reaches) and Menu reads Close while it is open (nav.js). */
+@media (max-width: 640px) {
+  body .nav::before {
+    background: #000;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body .nav .nav__panel,
+  body.screen-open .nav .nav__panel,
+  body.contact-open .nav .nav__panel {
+    position: fixed;
+    top: auto;
+    left: var(--chrome-edge);
+    right: var(--chrome-edge);
+    bottom: calc(var(--chrome-edge) + env(safe-area-inset-bottom, 0px));
+    translate: none;
+    align-items: flex-start;
+    gap: 0;
+    text-align: left;
+    overflow: hidden;
+  }
+
+  body:has(.nav.is-open) .motto-verb-layer {
+    opacity: 0;
+  }
+
+  body .nav .nav__link {
+    display: block;
+    padding-block: 0.04em;
+    font-size: clamp(3rem, 17vw, 4.75rem);
+    letter-spacing: -0.055em;
+    line-height: 0.86;
+  }
+}
+
+/* ---- Screen bars: Menu keeps the left corner, so each screen's name (and
+   Studio's tabs) sits in the middle of the bar and Close on the right ---- */
+body .works__bar,
+body .team__bar,
+body .contact-screen__bar,
+body .lost__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 1rem;
+}
+
+body .works__name,
+body .team__head,
+body .contact-screen__name,
+body .lost__name {
+  grid-column: 2;
+  justify-self: center;
+  text-align: center;
+}
+
+body .team__head {
+  align-items: center;
+}
+
+body .works__close,
+body .team__close,
+body .contact-screen__close,
+body .lost__close {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* ---- Motto: the changing verb sits between square brackets, the site's
+   WORD [ card ] WORD grammar. They hug each verb and glide as it changes
+   (motto.js tweens the slot's width). ---- */
+body .corners__motto-verb {
+  column-gap: 0.2em;
+}
+
+body .corners__motto-verb::before,
+body .corners__motto-verb::after {
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+}
+
+body .corners__motto-verb::before {
+  content: "[";
+}
+
+body .corners__motto-verb::after {
+  content: "]";
+}

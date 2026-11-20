@@ -1,4 +1,5 @@
 import "./style.css";
+import "./editorial.css";
 import gsap from "gsap";
 import { initCursor } from "./cursor.js";
 import { buildPatio, initPatio } from "./patio.js";
@@ -8,32 +9,37 @@ import { initWorks } from "./works.js";
 import { initTeam } from "./team.js";
 import { initMotto } from "./motto.js";
 import { initFavicon } from "./favicon.js";
-import { BRAND_COLORS } from "./brand-colors.js";
+import { WORDMARK_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
 import { hydrateSiteTexts } from "./site-texts-apply.js";
 import { initRouter, startRouter } from "./router.js";
 
 /**
- * One pass of the mark through the brand colours. Kept short on purpose: the
- * real waiting (catalog, fonts) has already happened by the time it starts.
- * Shorter still when the visitor has already seen it in this browser session.
+ * The loader: RE [ mark ] CREO, the site's lockup grammar without the card.
+ * The mark paints alone (inline CSS in index.html); the two words unfold out
+ * of it while it runs through the brand colours; then the whole
+ * lockup lifts away and the black dissolves into the site.
+ * On a repeat visit in the same browser session: no words, one quick pass of
+ * colour, the same exit.
  */
-const LOADER_FIRST_S = 1.6;
-const LOADER_REPEAT_S = 0.8;
 const LOADER_SEEN_KEY = "recreo:loader-seen";
 
-function loaderSeconds() {
+function loaderSeenBefore() {
   try {
     const seen = window.sessionStorage.getItem(LOADER_SEEN_KEY);
     window.sessionStorage.setItem(LOADER_SEEN_KEY, "1");
-    return seen ? LOADER_REPEAT_S : LOADER_FIRST_S;
+    return Boolean(seen);
   } catch {
-    return LOADER_FIRST_S;
+    return false;
   }
 }
 
-const LOADER_CYCLE_S = loaderSeconds();
-
+const LOADER_REPEAT = loaderSeenBefore();
+/* Act one: lead-in, the words unfolding, a beat to read RECREO */
+const LOADER_LEAD_S = 0.15;
+const LOADER_UNFOLD_S = LOADER_REPEAT ? 0 : 0.85;
+const LOADER_HOLD_S = LOADER_REPEAT ? 0.35 : 0.5;
+const LOADER_CYCLE_S = LOADER_LEAD_S + LOADER_UNFOLD_S + LOADER_HOLD_S;
 const CORNER_ELS = [
   ".corners__top",
   ".corners__services",
@@ -42,28 +48,37 @@ const CORNER_ELS = [
   ".corners__tagline",
 ];
 
+/** The bold cut is what the words are set in: wait for it, briefly. */
+function fontsReady(ms) {
+  if (!document.fonts?.load) return Promise.resolve();
+  return Promise.race([
+    document.fonts.load('700 1em "PP Neue Montreal"'),
+    new Promise((resolve) => window.setTimeout(resolve, ms)),
+  ]).catch(() => {});
+}
+
+function hideLoader(loader) {
+  loader.setAttribute("hidden", "");
+  loader.setAttribute("aria-hidden", "true");
+  loader.removeAttribute("aria-valuenow");
+}
+
 function dismissLoader() {
   const loader = document.querySelector(".loader");
   if (!loader) return gsap.timeline();
 
   const mark = loader.querySelector(".loader__mark");
-  const hold = LOADER_CYCLE_S / BRAND_COLORS.length;
+  const words = [...loader.querySelectorAll(".loader__word")];
+  /* Red, blue, lime, white: no black, which vanished on the black ground */
+  const colors = WORDMARK_COLORS;
+  const step = LOADER_CYCLE_S / colors.length;
 
-  gsap.set(mark, { backgroundColor: BRAND_COLORS[0] });
+  gsap.set(mark, { backgroundColor: colors[0] });
   loader.setAttribute("aria-valuenow", "0");
 
-  const tl = gsap.timeline({
-    onComplete: () => {
-      loader.setAttribute("hidden", "");
-      loader.setAttribute("aria-hidden", "true");
-      loader.removeAttribute("aria-valuenow");
-    },
-  });
+  const tl = gsap.timeline({ onComplete: () => hideLoader(loader) });
 
-  /* One pass: red → blue → black → lime, an equal share of the cycle each */
-  for (let i = 0; i < BRAND_COLORS.length; i += 1) {
-    tl.set(mark, { backgroundColor: BRAND_COLORS[i] }, i * hold);
-  }
+  colors.forEach((color, i) => tl.set(mark, { backgroundColor: color }, i * step));
 
   tl.to(
     {},
@@ -71,36 +86,34 @@ function dismissLoader() {
       duration: LOADER_CYCLE_S,
       ease: "none",
       onUpdate() {
-        loader.setAttribute(
-          "aria-valuenow",
-          String(Math.round(this.progress() * 100))
-        );
+        loader.setAttribute("aria-valuenow", String(Math.round(this.progress() * 100)));
       },
     },
     0
   );
 
-  tl.addLabel("exit", LOADER_CYCLE_S)
-    .to(
-      mark,
+  /* RE and CREO unfold out of the mark; the mark glides aside to make room */
+  if (LOADER_UNFOLD_S > 0 && words.length) {
+    tl.to(
+      words,
       {
-        autoAlpha: 0,
-        y: -14,
-        scale: 0.96,
-        duration: 0.5,
-        ease: "power3.in",
-      },
-      "exit"
-    )
-    .to(
-      loader,
-      {
-        autoAlpha: 0,
-        duration: 0.55,
+        width: (i, el) => el.firstElementChild?.offsetWidth ?? 0,
+        duration: LOADER_UNFOLD_S,
         ease: "expo.inOut",
       },
-      "exit+=0.1"
+      LOADER_LEAD_S
     );
+  }
+
+  tl.addLabel("exit", LOADER_CYCLE_S);
+
+  /* A sober exit: the lockup lifts away as one, then the black dissolves into
+     the site */
+  tl.to([mark, ...words], { autoAlpha: 0, y: -12, duration: 0.5, ease: "power3.in" }, "exit").to(
+    loader,
+    { autoAlpha: 0, duration: 0.7, ease: "power2.inOut" },
+    "exit+=0.25"
+  );
 
   return tl;
 }
@@ -123,9 +136,8 @@ function buildIntro(patioEntrance) {
       clearProps: "transform,opacity",
     });
   };
-  window.setTimeout(ensureChromeVisible, (LOADER_CYCLE_S + 2) * 1000);
-
   const loaderTl = dismissLoader();
+  window.setTimeout(ensureChromeVisible, (loaderTl.duration() + 1.5) * 1000);
   const exitAt = loaderTl.labels.exit ?? LOADER_CYCLE_S;
 
   const tl = gsap.timeline({
@@ -172,6 +184,7 @@ async function boot() {
   await Promise.all([
     hydrateWorksFromApi({ timeoutMs: 1200 }),
     hydrateSiteTexts({ timeoutMs: 1000 }),
+    fontsReady(1200),
   ]);
   buildPatio();
   initCursor();
