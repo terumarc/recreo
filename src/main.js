@@ -1,6 +1,5 @@
 import "./style.css";
 import "./editorial.css";
-import "./loader.css";
 import gsap from "gsap";
 import { initCursor } from "./cursor.js";
 import { buildPatio, initPatio } from "./patio.js";
@@ -18,10 +17,10 @@ import { initRouter, startRouter } from "./router.js";
 /**
  * The loader: RE [ mark ] CREO, the site's lockup grammar without the card.
  * The mark paints alone (inline CSS in index.html); the two words unfold out
- * of it while it runs through the brand colours; then the mark becomes a
- * window onto the site and grows until it is the whole view.
+ * of it while it runs through the brand colours; then the whole
+ * lockup lifts away and the black dissolves into the site.
  * On a repeat visit in the same browser session: no words, one quick pass of
- * colour, the same opening.
+ * colour, the same exit.
  */
 const LOADER_SEEN_KEY = "recreo:loader-seen";
 
@@ -41,25 +40,6 @@ const LOADER_LEAD_S = 0.15;
 const LOADER_UNFOLD_S = LOADER_REPEAT ? 0 : 0.85;
 const LOADER_HOLD_S = LOADER_REPEAT ? 0.35 : 0.5;
 const LOADER_CYCLE_S = LOADER_LEAD_S + LOADER_UNFOLD_S + LOADER_HOLD_S;
-/* Act two: the window opens */
-const LOADER_OPEN_S = 1.45;
-/* …and glides to the middle of the screen while it does */
-const LOADER_CENTRE_S = 0.95;
-
-/* The window grows around one of the friends' chests, the two most solid
-   points of the mark (as a share of the image), so the view fills without
-   gaps. r is the circle that fits there, as a share of the mark's width
-   (measured from loader-mark.png). The one nearer the middle of the screen
-   is used. */
-const HOLE_ANCHORS = [
-  { x: 0.737, y: 0.55, r: 0.0688 },
-  { x: 0.231, y: 0.56, r: 0.0675 },
-];
-
-const canOpenWindow =
-  typeof CSS !== "undefined" &&
-  (CSS.supports("mask-composite", "exclude") || CSS.supports("-webkit-mask-composite", "xor"));
-
 const CORNER_ELS = [
   ".corners__top",
   ".corners__services",
@@ -81,7 +61,6 @@ function hideLoader(loader) {
   loader.setAttribute("hidden", "");
   loader.setAttribute("aria-hidden", "true");
   loader.removeAttribute("aria-valuenow");
-  loader.classList.remove("is-opening");
 }
 
 function dismissLoader() {
@@ -128,67 +107,13 @@ function dismissLoader() {
 
   tl.addLabel("exit", LOADER_CYCLE_S);
 
-  if (!canOpenWindow) {
-    /* No mask compositing: the lockup lifts away and the black fades */
-    tl.to([mark, ...words], { autoAlpha: 0, y: -14, duration: 0.5, ease: "power3.in" }, "exit").to(
-      loader,
-      { autoAlpha: 0, duration: 0.55, ease: "expo.inOut" },
-      "exit+=0.1"
-    );
-    return tl;
-  }
-
-  /* The black is cut by the mark's silhouette, laid exactly under the painted
-     mark. Then the cut glides so its anchor (a chest) reaches the middle of the
-     screen, and grows until it is the whole view.
-     The growth runs on a log scale (each moment doubles the size in the same
-     time), so the zoom reads as one even, fluid push instead of a slow start
-     and a jump at the end. */
-  const hole = { w0: 1, w1: 1, x0: 0, y0: 0, cx: 0, cy: 0, a: HOLE_ANCHORS[0] };
-  const zoom = { grow: 0, glide: 0 };
-  const applyHole = () => {
-    const w = hole.w0 * Math.pow(hole.w1 / hole.w0, zoom.grow);
-    const h = w * (150 / 264);
-    const x = hole.x0 + (hole.cx - hole.x0) * zoom.glide;
-    const y = hole.y0 + (hole.cy - hole.y0) * zoom.glide;
-    loader.style.setProperty("--hole-w", `${w}px`);
-    loader.style.setProperty("--hole-x", `${x - hole.a.x * w}px`);
-    loader.style.setProperty("--hole-y", `${y - hole.a.y * h}px`);
-  };
-
-  tl.add(() => {
-    loader.style.setProperty("--ground", "#000000");
-    const r = mark.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    hole.cx = vw / 2;
-    hole.cy = vh / 2;
-    const at = (a) => ({ x: r.left + a.x * r.width, y: r.top + a.y * r.height });
-    hole.a = HOLE_ANCHORS.reduce((best, a) => {
-      const p = at(a);
-      const q = at(best);
-      return Math.hypot(p.x - hole.cx, p.y - hole.cy) < Math.hypot(q.x - hole.cx, q.y - hole.cy) ? a : best;
-    });
-    const p = at(hole.a);
-    hole.x0 = p.x;
-    hole.y0 = p.y;
-    hole.w0 = r.width || 1;
-    /* Far enough that the chest alone covers every corner, from the middle */
-    hole.w1 = Math.max(hole.w0 * 2, (Math.hypot(hole.cx, hole.cy) / hole.a.r) * 1.12);
-    zoom.grow = 0;
-    zoom.glide = 0;
-    applyHole();
-    loader.classList.add("is-opening");
-  }, "exit");
-
-  /* A hard cut, like film: the ground turns white and the white mark becomes
-     the window in the same frame. The site behind is mostly black, so the
-     silhouette stays legible, reads as the logo inverted for a beat, then
-     swallows the view. (A crossfade went through a muddy grey.) */
-  tl.set(loader, { "--ground": "#ffffff" }, "exit")
-    .set([mark, ...words], { autoAlpha: 0 }, "exit")
-    .to(zoom, { glide: 1, duration: LOADER_CENTRE_S, ease: "power2.inOut", onUpdate: applyHole }, "exit+=0.12")
-    .to(zoom, { grow: 1, duration: LOADER_OPEN_S, ease: "sine.inOut", onUpdate: applyHole }, "exit+=0.12");
+  /* A sober exit: the lockup lifts away as one, then the black dissolves into
+     the site */
+  tl.to([mark, ...words], { autoAlpha: 0, y: -12, duration: 0.5, ease: "power3.in" }, "exit").to(
+    loader,
+    { autoAlpha: 0, duration: 0.7, ease: "power2.inOut" },
+    "exit+=0.25"
+  );
 
   return tl;
 }
