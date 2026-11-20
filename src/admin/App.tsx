@@ -10,11 +10,12 @@ import { cn } from "@/lib/utils";
 import { CrmPage } from "@/pages/Crm";
 import { EstudioPage, QuoteEditorPage, QuotesPage } from "@/pages/Quotes";
 import { TextsPage } from "@/pages/Texts";
+import { MessagesPage } from "@/pages/Messages";
 
 /* The private panel (/admin): one shared password, then Trabajos (the works
-   CMS at /cms), Textos, CRM and Presupuestos. Hash routes keep the place on
+   CMS at /cms), Textos, Mensajes, CRM and Presupuestos. Hash routes keep the place on
    reload: #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
-   #presupuestos/<id> · #estudio · #textos */
+   #presupuestos/<id> · #estudio · #textos · #mensajes */
 
 function useHash() {
   const [hash, setHash] = React.useState(() => location.hash.replace(/^#/, "") || "crm");
@@ -128,6 +129,7 @@ function Gate({ error, onSubmit }: { error: string; onSubmit: (pw: string) => Pr
 const NAV = [
   { href: "/cms", label: "Trabajos", key: "cms" },
   { href: "#textos", label: "Textos", key: "textos" },
+  { href: "#mensajes", label: "Mensajes", key: "mensajes" },
   { href: "#crm", label: "CRM", key: "crm" },
   { href: "#presupuestos", label: "Presupuestos", key: "presupuestos" },
 ];
@@ -139,6 +141,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
 
   let page: React.ReactNode;
   if (section === "textos") page = <TextsPage />;
+  else if (section === "mensajes") page = <MessagesPage />;
   else if (section === "presupuestos" && a === "nuevo") page = <QuoteEditorPage key={`nuevo-${b || ""}`} contactoId={b} />;
   else if (section === "presupuestos" && a) page = <QuoteEditorPage key={a} id={a} />;
   else if (section === "presupuestos") page = <QuotesPage />;

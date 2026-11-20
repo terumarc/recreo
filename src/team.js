@@ -312,10 +312,11 @@ export function openTeam({ swap = false, tab: wantTab = "team" } = {}) {
 
   const onDone = () => {
     if (tab === "services") {
-      scrollEl?.focus({ preventScroll: true });
+      scrollEl?.focus({ preventScroll: true, focusVisible: false });
       return;
     }
-    carouselEl.focus({ preventScroll: true });
+    /* Focus moves in for the keyboard, without drawing its frame for a click */
+    carouselEl.focus({ preventScroll: true, focusVisible: false });
     carousel.start();
   };
 

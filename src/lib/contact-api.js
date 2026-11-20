@@ -15,8 +15,12 @@ export async function submitContactForm(form, { statusEl, submitBtn } = {}) {
   const website = String(data.get("website") || "").trim();
   const company = String(data.get("company") || "").trim();
 
-  if (!name || !email || !message) {
-    setStatus(statusEl, "Please fill in all fields.", "error");
+  /* Same rules as the server (server/lib/validate.js), told at each field */
+  const local = checkFields({ name, email, message });
+  showFieldErrors(form, local);
+  if (Object.keys(local).length) {
+    setStatus(statusEl, "Check the marked lines.", "error");
+    form.querySelector('[aria-invalid="true"]')?.focus();
     return false;
   }
 
@@ -48,6 +52,12 @@ export async function submitContactForm(form, { statusEl, submitBtn } = {}) {
     }
 
     if (!res.ok || !payload?.ok) {
+      const server = Array.isArray(payload?.fields) ? fromServer(payload.fields) : {};
+      if (Object.keys(server).length) {
+        showFieldErrors(form, server);
+        setStatus(statusEl, "Check the marked lines.", "error");
+        return false;
+      }
       const msg =
         payload?.error === "Validation failed"
           ? "Please check your details and try again."
@@ -57,7 +67,7 @@ export async function submitContactForm(form, { statusEl, submitBtn } = {}) {
     }
 
     form.reset();
-    setStatus(statusEl, "Message sent — thank you.", "success");
+    setStatus(statusEl, "Sent. We will write back soon.", "success");
     return true;
   } catch {
     setStatus(
@@ -68,6 +78,79 @@ export async function submitContactForm(form, { statusEl, submitBtn } = {}) {
     return false;
   } finally {
     setBusy(btn, false, prevLabel);
+  }
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const MESSAGES = {
+  name: "Add your name",
+  email: "Add an email we can reply to",
+  emailShape: "That email looks incomplete",
+  message: "Tell us a little more",
+  name_too_long: "A shorter name, please",
+  email_too_long: "That email is too long",
+  message_too_long: "Keep it under 5,000 characters",
+};
+
+/** @returns {Record<string, string>} field name → what to fix */
+function checkFields({ name, email, message }) {
+  const out = {};
+  if (name.length < 2) out.name = MESSAGES.name;
+  else if (name.length > 120) out.name = MESSAGES.name_too_long;
+  if (!email) out.email = MESSAGES.email;
+  else if (!EMAIL_RE.test(email)) out.email = MESSAGES.emailShape;
+  else if (email.length > 200) out.email = MESSAGES.email_too_long;
+  if (message.length < 4) out.message = MESSAGES.message;
+  else if (message.length > 5000) out.message = MESSAGES.message_too_long;
+  return out;
+}
+
+/** The server's codes ("name", "email_too_long"…) → field name → what to fix */
+function fromServer(codes) {
+  const out = {};
+  for (const code of codes) {
+    const field = String(code).split("_")[0];
+    if (!["name", "email", "message"].includes(field) || out[field]) continue;
+    out[field] = MESSAGES[code] || (field === "email" ? MESSAGES.emailShape : MESSAGES[field]);
+  }
+  return out;
+}
+
+/**
+ * Mark each field that needs fixing and say why under it; clear the rest.
+ * The note goes away as soon as that field is written in again.
+ * @param {HTMLFormElement} form
+ * @param {Record<string, string>} errors
+ */
+export function showFieldErrors(form, errors) {
+  for (const field of ["name", "email", "message"]) {
+    const input = form.elements.namedItem(field);
+    if (!(input instanceof HTMLElement)) continue;
+    const id = `${input.id || `contact-${field}`}-error`;
+    let note = form.querySelector(`#${CSS.escape(id)}`);
+    const text = errors[field] || "";
+    if (!note && text) {
+      note = document.createElement("span");
+      note.id = id;
+      note.className = "postcard__error";
+      input.insertAdjacentElement("afterend", note);
+      input.addEventListener("input", () => {
+        input.removeAttribute("aria-invalid");
+        note.textContent = "";
+        note.hidden = true;
+      });
+    }
+    if (text) {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", id);
+    } else {
+      input.removeAttribute("aria-invalid");
+    }
+    if (note) {
+      note.textContent = text;
+      note.hidden = !text;
+    }
   }
 }
 

@@ -29,7 +29,7 @@ export function initCursor() {
   /* The outer box is moved by GSAP (which resets `translate` / `scale` on what it
      moves); the tag inside carries the offset from the ring and the fade */
   caption.innerHTML =
-    '<div class="cursor-caption__tag"><span class="cursor-caption__name"></span><span class="cursor-caption__meta"></span></div>';
+    '<div class="cursor-caption__tag"><span class="cursor-caption__line"><span class="cursor-caption__name"></span></span><span class="cursor-caption__line"><span class="cursor-caption__meta"></span></span></div>';
   document.body.append(dot, ring, caption);
   document.body.classList.add("has-cursor");
   captionEl = caption;

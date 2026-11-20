@@ -1641,6 +1641,31 @@ function buildDetail() {
     },
     { passive: true }
   );
+  /* Phones: a sideways swipe walks to the previous / next work, like the arrow keys */
+  let swipe = null;
+  detailEl.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!isOpen || e.touches.length !== 1) return (swipe = null);
+      if (e.target.closest("input, button, a, .detail__stills")) return (swipe = null);
+      const t = e.touches[0];
+      swipe = { x: t.clientX, y: t.clientY, at: performance.now() };
+    },
+    { passive: true }
+  );
+  detailEl.addEventListener(
+    "touchend",
+    (e) => {
+      if (!swipe || !isOpen || document.fullscreenElement) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipe.x;
+      const dy = t.clientY - swipe.y;
+      const quick = performance.now() - swipe.at < 700;
+      swipe = null;
+      if (quick && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+    },
+    { passive: true }
+  );
   window.addEventListener("keydown", (e) => {
     if (!isOpen) return;
     if (e.key === "Escape") {

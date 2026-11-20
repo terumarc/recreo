@@ -548,3 +548,279 @@ body .corners__motto-verb::before {
 body .corners__motto-verb::after {
   content: "]";
 }
+
+/* ---- Home: the work under the cursor, as an editorial caption ----
+   No pill: the title in tight bold caps over its meta in the small caps of
+   the rest of the site, each line rising out of its own mask. Set in
+   difference so it reads over the motto's white letters and over film. */
+body .cursor-caption {
+  mix-blend-mode: difference;
+}
+
+body .cursor-caption__tag {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28em;
+  max-width: min(26rem, 60vw);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #ffffff;
+  font-family: var(--font-display);
+  white-space: nowrap;
+  translate: 30px -50%;
+  opacity: 1;
+  scale: 1;
+  transition: none;
+}
+
+body .cursor-caption--left .cursor-caption__tag {
+  align-items: flex-end;
+  text-align: right;
+  translate: calc(-100% - 30px) -50%;
+}
+
+body .cursor-caption__line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  /* room for the caps' overshoot inside the mask */
+  padding-block: 0.06em;
+}
+
+body .cursor-caption__name,
+body .cursor-caption__meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  translate: 0 110%;
+  transition: translate 0.32s var(--ease-expo-out);
+}
+
+body .cursor-caption__name {
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+body .cursor-caption__meta {
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
+  line-height: 1.1;
+  opacity: 0.7;
+  transition-delay: 0.04s;
+}
+
+body .cursor-caption.is-on .cursor-caption__name,
+body .cursor-caption.is-on .cursor-caption__meta {
+  translate: 0 0;
+}
+
+body .cursor-caption__line:has(.cursor-caption__meta:empty) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .cursor-caption__name,
+  body .cursor-caption__meta {
+    transition: opacity 0.2s linear;
+    translate: 0 0;
+    opacity: 0;
+  }
+  body .cursor-caption.is-on .cursor-caption__name {
+    opacity: 1;
+  }
+  body .cursor-caption.is-on .cursor-caption__meta {
+    opacity: 0.7;
+  }
+}
+
+/* ---- The last lowercase UI joins the caps voice: Studio's tabs, Prev /
+   Next and What we do, and the Works filters ---- */
+body .studio-tabs__tab,
+body .team__step,
+body .team__more,
+body .works__filter {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+body .team__more {
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
+}
+
+/* ---- Studio: a quiet hint that each stamp turns over, over the counter
+   (the cursor also says Flip). Keyboard focus is drawn as four corner marks
+   around the stamp instead of a box. ---- */
+body .team__counter {
+  text-align: right;
+}
+
+body .team__counter::before {
+  content: "Click to flip";
+  display: block;
+  margin-bottom: 0.35em;
+  font-family: var(--font-display);
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  color: var(--meta-dim);
+}
+
+@media (hover: none) {
+  body .team__counter::before {
+    content: "Tap to flip";
+  }
+}
+
+body .lockup-carousel:focus-visible .lockup-card.is-active {
+  outline: none;
+}
+
+body .lockup-carousel:focus-visible .lockup-card.is-active::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
+  pointer-events: none;
+  --c: #ffffff;
+  --l: 0.9rem;
+  --w: 1.5px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+
+/* ---- Home tiles: colour first, then the picture ----
+   A tiny copy of the cover, blurred, fills the tile at once; the real cover
+   fades in over it when it has decoded. */
+body .tile__media.has-lqip::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: var(--lqip) center / cover no-repeat;
+  filter: blur(12px) saturate(1.1);
+  pointer-events: none;
+}
+
+body .tile__media:not(.tile__media--carousel) > img {
+  position: relative;
+  transition: opacity 0.6s var(--ease-out), scale 0.7s var(--ease-out), filter 0.7s var(--ease-out);
+}
+
+body .tile__media.is-waiting > img {
+  opacity: 0;
+}
+
+/* ---- Home tiles on touch: the playing piece wears its name ----
+   Same voice as the cursor caption: bold caps over small caps, rising out of
+   their masks, on a low scrim so it reads over any film. */
+body .tile__caption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22em;
+  padding: 2.4rem 0.65rem 0.6rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0));
+  color: #ffffff;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+body .tile__caption.is-on {
+  opacity: 1;
+}
+
+body .tile__caption-line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.06em;
+}
+
+body .tile__caption-name,
+body .tile__caption-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  translate: 0 110%;
+  transition: translate 0.5s var(--ease-expo-out);
+}
+
+body .tile__caption-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+body .tile__caption-meta {
+  font-size: var(--meta-size);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
+  line-height: 1.1;
+  opacity: 0.75;
+  transition-delay: 0.05s;
+}
+
+body .tile__caption.is-on .tile__caption-name,
+body .tile__caption.is-on .tile__caption-meta {
+  translate: 0 0;
+}
+
+body .tile__caption-line:has(.tile__caption-meta:empty) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .tile__caption-name,
+  body .tile__caption-meta {
+    translate: 0 0;
+    transition: none;
+  }
+}
+
+/* ---- Contact: what to fix, said on the line itself ----
+   The rule under the field turns red and a note in the small caps sits
+   under it; it goes as soon as that line is written in again. */
+body .postcard__error {
+  display: block;
+  margin-top: 0.3rem;
+  color: #d41f1f;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+body .postcard__error[hidden] {
+  display: none;
+}
+
+body .postcard__input[aria-invalid="true"],
+body .postcard__input[aria-invalid="true"]:focus {
+  border-bottom-color: #d41f1f;
+}
+
+body .postcard__message:has(.postcard__text[aria-invalid="true"]) .postcard__dear {
+  color: #d41f1f;
+}
