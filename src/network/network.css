@@ -996,10 +996,15 @@ fieldset.net-row > legend {
     justify-items: start;
   }
 
+  /* same row as desktop: the note left, Sign up right, on one baseline */
   .net-hero__foot {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.25rem;
+    align-items: flex-end;
+    gap: 1.5rem;
+  }
+
+  .net-hero__foot .net-meta {
+    min-width: 0;
+    text-wrap: balance;
   }
 
   .net-row,
