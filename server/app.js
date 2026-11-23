@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { cors } from "hono/cors";
 import { contactRoutes } from "./routes/contact.js";
+import { networkRoutes } from "./routes/network.js";
 import { worksRoutes } from "./routes/works.js";
 import { adminRoutes } from "./routes/admin.js";
 import { shareRoutes } from "./routes/share.js";
@@ -29,6 +30,8 @@ export function createApp() {
   );
 
   app.route("/api/contact", contactRoutes);
+  /* Public: sign-ups to the Recreo network (/network) */
+  app.route("/api/network", networkRoutes);
   app.route("/api/works", worksRoutes);
   app.route("/api/admin", adminRoutes);
   /* Private panel: CRM, quotes, site texts (same password as the CMS) */

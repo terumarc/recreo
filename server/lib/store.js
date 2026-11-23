@@ -1,7 +1,7 @@
-import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { basename, dirname } from "node:path";
+import { mkdir, readFile, readdir, rm, writeFile, rename } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { createHash } from "node:crypto";
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 
 /**
  * Tiny JSON store.
@@ -97,4 +97,105 @@ export async function writeJson(file, data) {
   const tmp = `${file}.${process.pid}.tmp`;
   await writeFile(tmp, body, "utf8");
   await rename(tmp, file);
+}
+
+/* ---------- Collections: one small document per record ----------
+   For lists that strangers add to (the /network sign-ups), each record is its
+   own document, so two people sending at the same moment can never overwrite
+   each other — which one shared JSON file could. On Blob the folder's name is
+   derived from the store's secret token, like the private documents above. */
+
+const RECORD_ID = /^[A-Za-z0-9-]{8,64}$/;
+
+function collectionPrefix(dir) {
+  const name = basename(dir);
+  const secret = createHash("sha256")
+    .update(`${process.env.BLOB_READ_WRITE_TOKEN}:${name}/`)
+    .digest("hex")
+    .slice(0, 32);
+  return `data/${name}-${secret}/`;
+}
+
+function checkId(id) {
+  if (!RECORD_ID.test(String(id))) throw new Error(`Invalid record id: ${id}`);
+  return String(id);
+}
+
+/** Save one record of a collection (dir is where it lives locally, e.g. DATA_DIR/network). */
+export async function writeRecord(dir, id, data) {
+  const key = checkId(id);
+  const body = `${JSON.stringify(data, null, 2)}\n`;
+  if (USE_BLOB) {
+    await put(`${collectionPrefix(dir)}${key}.json`, body, {
+      access: "public",
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      contentType: "application/json",
+      cacheControlMaxAge: 60,
+    });
+    return;
+  }
+  await ensureDir(dir);
+  const file = join(dir, `${key}.json`);
+  const tmp = `${file}.${process.pid}.tmp`;
+  await writeFile(tmp, body, "utf8");
+  await rename(tmp, file);
+}
+
+/** Every record of a collection, in no particular order. */
+export async function readRecords(dir) {
+  if (USE_BLOB) {
+    const prefix = collectionPrefix(dir);
+    const paths = [];
+    let cursor;
+    do {
+      const page = await list({ prefix, cursor, limit: 1000 });
+      paths.push(...page.blobs.map((b) => b.pathname));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    const out = [];
+    for (let i = 0; i < paths.length; i += 16) {
+      const batch = await Promise.all(
+        paths.slice(i, i + 16).map(async (path) => {
+          try {
+            const res = await get(path, { access: "public", useCache: false });
+            if (!res || res.statusCode !== 200 || !res.stream) return null;
+            return JSON.parse(await new Response(res.stream).text());
+          } catch {
+            return null;
+          }
+        })
+      );
+      out.push(...batch.filter(Boolean));
+    }
+    return out;
+  }
+  let names = [];
+  try {
+    names = (await readdir(dir)).filter((n) => n.endsWith(".json"));
+  } catch (err) {
+    if (err?.code === "ENOENT") return [];
+    throw err;
+  }
+  const out = [];
+  for (const name of names) {
+    try {
+      out.push(JSON.parse(await readFile(join(dir, name), "utf8")));
+    } catch {
+      /* a half-written or broken file: skip it */
+    }
+  }
+  return out;
+}
+
+/** Remove one record for good (someone asked to leave the network). */
+export async function deleteRecord(dir, id) {
+  const key = checkId(id);
+  if (USE_BLOB) {
+    await del(`${collectionPrefix(dir)}${key}.json`).catch((err) => {
+      if (err?.name !== "BlobNotFoundError") throw err;
+    });
+    return;
+  }
+  await rm(join(dir, `${key}.json`), { force: true });
 }
