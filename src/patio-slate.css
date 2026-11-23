@@ -21,12 +21,12 @@
   --mh: 40%;
   --cap: 40px;
   box-sizing: border-box;
-  background: transparent;
+  /* Opaque cells are far cheaper for the browser to stack in 3D */
+  background: #000000;
 }
 
-/* A registration mark at each cell's top-left corner, drawn just inside it:
-   in the 3D wall whatever a cell paints outside its own box can be cut, so
-   the cross stays whole a few pixels in from where the cells meet */
+/* A registration mark at each cell's top-left corner, drawn just inside it
+   (whatever a cell paints outside its own box is covered by its neighbour) */
 .patio .tile::after {
   content: "";
   position: absolute;
@@ -47,10 +47,7 @@
   left: 50%;
   translate: -50% -50%;
   border-radius: 1px;
-  /* The give while the wall moves (patio.js sets these on the plane) */
-  transform: skew(var(--kx, 0deg), var(--ky, 0deg)) scale(var(--sx, 1), var(--sy, 1));
-  transition: scale 0.9s var(--ease-expo-out), filter 0.9s var(--ease-expo-out);
-  filter: brightness(0.86);
+  transition: scale 0.9s var(--ease-expo-out);
 }
 
 .patio .tile__cap {
@@ -114,7 +111,6 @@
 /* The piece under the cursor steps forward */
 .patio .tile.is-hot .tile__media {
   scale: 1.035;
-  filter: brightness(1);
 }
 
 .patio .tile.is-hot .tile__title {
@@ -160,8 +156,10 @@
 
 /* The screen's edges: a quiet fall-off into black instead of the old lens blur */
 .patio .patio__blur {
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
   background: radial-gradient(ellipse 75% 80% at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
@@ -243,24 +241,29 @@
   }
 }
 
-/* The chrome always reads: the screen sinks into black under the top bar, and along the bottom lines (phones have their own, in
-   patio-compact.css) */
+/* The chrome always reads: the screen sinks into black under the top bar and
+   along the bottom lines — painted on the same still layer as the edge
+   fall-off, so it costs nothing while the wall moves (phones have their own,
+   in patio-compact.css) */
 @media (min-width: 800px) {
-  .patio::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+  .patio .patio__blur {
     z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.88) 0%,
-      rgba(0, 0, 0, 0.55) 9%,
-      rgba(0, 0, 0, 0) 20%,
-      rgba(0, 0, 0, 0) 84%,
-      rgba(0, 0, 0, 0.7) 100%
-    );
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.88) 0%,
+        rgba(0, 0, 0, 0.55) 9%,
+        rgba(0, 0, 0, 0) 20%,
+        rgba(0, 0, 0, 0) 84%,
+        rgba(0, 0, 0, 0.7) 100%
+      ),
+      radial-gradient(ellipse 75% 80% at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
   }
+}
+
+/* The grain steps aside while the wall is moving (patio.js) */
+body.wall-moving::after {
+  display: none;
 }
 
 /* ---- Sound toggle (sound.js): off on arrival, small caps at the bottom ---- */
@@ -316,6 +319,22 @@ body:has(.nav.is-open) .sound-toggle {
     left: auto;
     right: var(--chrome-edge);
     translate: none;
-    bottom: calc(var(--chrome-edge) - 0.4em);
+    /* Above the two bottom lines, which run the full width on a phone */
+    bottom: calc(var(--chrome-edge) + 3.1rem);
   }
+}
+
+/* While the wall is being moved the captions and marks step out, so only the
+   pictures travel (the browser need not redraw text on every cell each
+   frame); they come back as it settles */
+.patio .tile__cap,
+.patio .tile::after {
+  transition: opacity 0.35s var(--ease-expo-out), visibility 0s linear 0s;
+}
+
+body.wall-moving .patio .tile__cap,
+body.wall-moving .patio .tile::after {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s var(--ease-expo-out), visibility 0s linear 0.25s;
 }

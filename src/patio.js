@@ -53,6 +53,8 @@ const CAP_GAP = 10;
 /** …and how much of the cell the piece and its caption may fill. */
 const SLATE_FILL = 0.74;
 const DEFAULT_ZOOM = 1.02;
+/** Drag speed (px per frame) at which the wall gives the most */
+const FLOW_MAX_G = 38;
 
 /* ---- Compact grid (phones, narrow windows) — see patio-compact.css ----
    Below COMPACT_MAX_W the slates are two to a row and a little taller than
@@ -569,24 +571,31 @@ export function initPatio(reduced = false) {
   /* The tile is the whole cell; the piece and its caption sit in the middle
      as one block (patio-slate.css places them from --mw, --mh and --cap) */
   function sizeTile(t) {
-    t.el.style.width = `${cellW}px`;
-    t.el.style.height = `${cellH}px`;
+    /* A hair of air round each cell: cells that meet edge to edge on the
+       curved wall cut through each other in 3D, and the browser has to split
+       them every frame. The middle of each cell stays where it was. */
+    const gap = Math.round(Math.min(cellW, cellH) * 0.06);
+    const w = cellW - gap * 2;
+    const h = cellH - gap * 2;
+    t.el.style.width = `${w}px`;
+    t.el.style.height = `${h}px`;
     const media = t.el.querySelector(".tile__media");
     if (media) {
       const cap = compact ? CAP_H * 0.85 + CAP_GAP * 0.7 : CAP_H + CAP_GAP;
-      const { w, h } = fitTileInCell(cellW, cellH - cap / (compact ? 0.88 : SLATE_FILL), t.aspect, compact ? 0.88 : SLATE_FILL);
-      media.style.width = `${w}px`;
-      media.style.height = `${h}px`;
+      const fill = compact ? 0.94 : SLATE_FILL / 0.88;
+      const fit = fitTileInCell(w, h - cap / fill, t.aspect, fill);
+      media.style.width = `${fit.w}px`;
+      media.style.height = `${fit.h}px`;
       media.style.aspectRatio = `${t.aspect}`;
-      t.el.style.setProperty("--mw", `${w}px`);
-      t.el.style.setProperty("--mh", `${h}px`);
+      t.el.style.setProperty("--mw", `${fit.w}px`);
+      t.el.style.setProperty("--mh", `${fit.h}px`);
       t.el.style.setProperty("--cap", `${cap}px`);
     }
     applyOrientationClass(t.el, t.aspect);
-    t.w = cellW;
-    t.h = cellH;
-    t.baseX = t.col * cellW;
-    t.baseY = t.row * cellH;
+    t.w = w;
+    t.h = h;
+    t.baseX = t.col * cellW + gap;
+    t.baseY = t.row * cellH + gap;
     t.wrapY = wrapY;
   }
 
@@ -656,8 +665,14 @@ export function initPatio(reduced = false) {
   let dragScale = 1;
   let dragScaleTarget = 1;
   // Apply zoom via inline transform — avoids GSAP scale quickSetter fighting rotation setters.
+  /** Smoothed speed of the wall, for the give along the drag */
+  const flow = { x: 0, y: 0, moving: false };
   function applyZoomScale(s) {
-    zoomEl.style.transform = Math.abs(s - 1) < 0.0005 ? "" : `scale(${s})`;
+    /* Plus the give along the drag (see `flow` in the render loop) */
+    const gx = s * (1 + (Math.abs(flow?.x || 0) / FLOW_MAX_G) * 0.04);
+    const gy = s * (1 + (Math.abs(flow?.y || 0) / FLOW_MAX_G) * 0.04);
+    zoomEl.style.transform =
+      Math.abs(gx - 1) < 0.0005 && Math.abs(gy - 1) < 0.0005 ? "" : `scale(${gx.toFixed(4)}, ${gy.toFixed(4)})`;
   }
   /* Entrance: until it starts every piece is held back (hidden, small); from
      then on each one is let go at its own moment — the nearer the middle of the
@@ -689,10 +704,8 @@ export function initPatio(reduced = false) {
   const setRotY = gsap.quickSetter(world, "rotationY", "deg");
 
   let frame = 0;
-  /** Smoothed speed of the wall, for the give in the pieces */
-  const flow = { x: 0, y: 0, key: "" };
-  const FLOW_MAX = 38;
-  const planeEl = document.querySelector(".patio__plane");
+  /** Drag speed at which the wall gives the most (px per frame) */
+  const FLOW_MAX = FLOW_MAX_G;
 
   function render() {
     // Slow diagonal drift while idle keeps the grid alive
@@ -721,6 +734,7 @@ export function initPatio(reduced = false) {
     const Z_MAX = perspective * 0.62;
     const DEG = 180 / Math.PI;
     const now = entranceStarted && !reduced ? performance.now() : 0;
+    const cullMargin = Math.max(cellW, cellH) * 0.35;
 
     for (const t of tiles) {
       if (frozenTileEl && t.el === frozenTileEl) continue;
@@ -743,6 +757,19 @@ export function initPatio(reduced = false) {
       t.setZ(t._z);
       t.setRY(-ax * DEG);
       t.setRX(ay * DEG);
+
+      /* Cells well off the screen are not drawn at all: the browser then only
+         stacks the thirty-odd that can be seen instead of all of them */
+      const k = (perspective / Math.max(1, perspective - t._z)) * zoom * dragScale;
+      const pcx = cx + (t._x + t.w / 2 - cx) * k;
+      const pcy = cy + (t._y + t.h / 2 - cy) * k;
+      const hw = (t.w * k) / 2 + cullMargin;
+      const hh = (t.h * k) / 2 + cullMargin;
+      const off = pcx + hw < 0 || pcx - hw > vw || pcy + hh < 0 || pcy - hh > vh;
+      if (off !== t.off) {
+        t.off = off;
+        t.el.style.visibility = off ? "hidden" : "";
+      }
 
       if (!t.shown && entranceStarted && now >= t.showAt) t.shown = true;
 
@@ -768,23 +795,16 @@ export function initPatio(reduced = false) {
       t._d2 = d2;
     }
 
-    /* The pieces give a little in the direction of travel — stretched and
-       sheared by the drag's speed — and settle as the wall slows down. One
-       set of values on the plane (patio-slate.css applies them to every
-       picture), so it costs nothing per tile. */
+    /* The wall gives a little in the direction of travel — it stretches
+       along the drag with its speed and settles as it slows. Folded into the
+       zoom transform the scene already has, so it adds no work. */
     if (!reduced) {
       flow.x += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vx) - flow.x) * 0.14;
       flow.y += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vy) - flow.y) * 0.14;
-      const fx = flow.x / FLOW_MAX;
-      const fy = flow.y / FLOW_MAX;
-      const key = `${fx.toFixed(3)} ${fy.toFixed(3)}`;
-      if (key !== flow.key) {
-        flow.key = key;
-        const ps = planeEl.style;
-        ps.setProperty("--sx", (1 + Math.abs(fx) * 0.07 - Math.abs(fy) * 0.03).toFixed(4));
-        ps.setProperty("--sy", (1 + Math.abs(fy) * 0.07 - Math.abs(fx) * 0.03).toFixed(4));
-        ps.setProperty("--kx", `${(-fy * 2.5).toFixed(3)}deg`);
-        ps.setProperty("--ky", `${(fx * 2.5).toFixed(3)}deg`);
+      const moving = Math.abs(flow.x) + Math.abs(flow.y) > 1.2;
+      if (moving !== flow.moving) {
+        flow.moving = moving;
+        document.body.classList.toggle("wall-moving", moving);
       }
     }
 
