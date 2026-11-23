@@ -28,16 +28,16 @@ initFavicon();
 const today = new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
 document.querySelectorAll("[data-today]").forEach((el) => (el.textContent = today));
 
-/* The card cycles the brand colours (no black: the mark is black) */
-const card = document.querySelector("[data-card]");
-const CARD_COLORS = ["#FF2D2D", "#3B6CFF", "#95BA5A", "#FFFFFF"];
+/* The mark cycles the brand colours, like the loader (no card, no black) */
+const logoMark = document.querySelector("[data-mark]");
+const MARK_COLORS = ["#FF2D2D", "#3B6CFF", "#95BA5A", "#FFFFFF"];
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (card && !reduced) {
+if (logoMark && !reduced) {
   let i = 0;
   window.setInterval(() => {
     if (document.hidden) return;
-    i = (i + 1) % CARD_COLORS.length;
-    card.style.backgroundColor = CARD_COLORS[i];
+    i = (i + 1) % MARK_COLORS.length;
+    logoMark.style.backgroundColor = MARK_COLORS[i];
   }, 1600);
 }
 
