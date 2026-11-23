@@ -624,36 +624,13 @@ body.has-cursor .detail__cue {
 }
 
 /* Comes in as it reaches the view (detail.js adds .is-in) */
-.case__reveal {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.8s var(--ease-out),
-    transform 0.9s var(--ease-expo-out);
+/* Sections come in by mask, line by line (mask-reveal.js), not by fade:
+   hidden until they reach the view, then the words rise out of their masks */
+.case__reveal:not(.is-in) {
+  visibility: hidden;
 }
 
-.case__reveal.is-in {
-  opacity: 1;
-  transform: none;
-}
 
-/* (Proyecto) arrives in three beats: label, text, facts */
-.case__about.case__reveal {
-  transform: none;
-}
-
-.case__about.case__reveal > * {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 0.8s var(--ease-out),
-    transform 0.9s var(--ease-expo-out);
-}
-
-.case__about.case__reveal.is-in > * {
-  opacity: 1;
-  transform: none;
-}
 
 .case__about.case__reveal.is-in > :nth-child(2) {
   transition-delay: 0.08s;

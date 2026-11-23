@@ -87,7 +87,7 @@ export function homeLeave() {
     {
       autoAlpha: 0,
       duration: 0.24,
-      ease: "power2.out",
+      ease: "expo.out",
       overwrite: "auto",
       clearProps: "opacity,visibility",
     }

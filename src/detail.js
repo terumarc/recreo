@@ -9,6 +9,7 @@ import { youtubeId } from "./data/youtube.js";
 import { normalizePieces } from "./data/pieces.js";
 import { layoutBento } from "./detail-bento.js";
 import "./detail-case.css";
+import { maskReveal } from "./mask-reveal.js";
 
 let detailEl = null;
 let isOpen = false;
@@ -59,9 +60,9 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const EASE = {
   out: "expo.out",
-  in: "power3.in",
-  inOut: "power3.inOut",
-  soft: "power2.out",
+  in: "expo.in",
+  inOut: "expo.inOut",
+  soft: "expo.out",
 };
 
 const DUR = {
@@ -1152,6 +1153,7 @@ function renderMore(work) {
           if (!entry.isIntersecting) continue;
           seenObserver?.unobserve(entry.target);
           entry.target.classList.add("is-in");
+          if (entry.target.classList.contains("case__reveal")) maskReveal(entry.target);
         }
       },
       { root: scrollEl, rootMargin: "0px 0px -6% 0px" }
@@ -1541,7 +1543,7 @@ function step(dir) {
   switchTween
     .to(above, { autoAlpha: 0, y: -10, duration: 0.2, ease: EASE.in }, 0)
     .to(below, { autoAlpha: 0, y: 10, duration: 0.2, ease: EASE.in }, 0)
-    .to(p.media, { autoAlpha: 0, x: -shift, duration: 0.24, ease: "power2.in" }, 0)
+    .to(p.media, { autoAlpha: 0, x: -shift, duration: 0.24, ease: "expo.in" }, 0)
     .to(more, { autoAlpha: 0, duration: 0.2, ease: EASE.in }, 0)
     .add(() => {
       swap();

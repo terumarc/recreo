@@ -12,6 +12,7 @@ import { setCursorCaption } from "./cursor.js";
 import "./patio-live.css";
 import "./patio-compact.css";
 import "./patio-slate.css";
+import { click as soundClick } from "./sound.js";
 
 /**
  * "El patio" — infinite draggable 3D grid (phantom.land-style).
@@ -387,8 +388,8 @@ function initTileCarousels(tileEls, reduced) {
     const advance = () => {
       if (paused) return;
       const next = (index + 1) % imgs.length;
-      gsap.to(imgs[index], { opacity: 0, duration: CAROUSEL_FADE, ease: "power2.inOut", overwrite: "auto" });
-      gsap.to(imgs[next], { opacity: 1, duration: CAROUSEL_FADE, ease: "power2.inOut", overwrite: "auto" });
+      gsap.to(imgs[index], { opacity: 0, duration: CAROUSEL_FADE, ease: "expo.inOut", overwrite: "auto" });
+      gsap.to(imgs[next], { opacity: 1, duration: CAROUSEL_FADE, ease: "expo.inOut", overwrite: "auto" });
       imgs[index].classList.remove("is-active");
       imgs[next].classList.add("is-active");
       index = next;
@@ -688,6 +689,10 @@ export function initPatio(reduced = false) {
   const setRotY = gsap.quickSetter(world, "rotationY", "deg");
 
   let frame = 0;
+  /** Smoothed speed of the wall, for the give in the pieces */
+  const flow = { x: 0, y: 0, key: "" };
+  const FLOW_MAX = 38;
+  const planeEl = document.querySelector(".patio__plane");
 
   function render() {
     // Slow diagonal drift while idle keeps the grid alive
@@ -761,6 +766,26 @@ export function initPatio(reduced = false) {
       t.setScaleY(t.scale);
 
       t._d2 = d2;
+    }
+
+    /* The pieces give a little in the direction of travel — stretched and
+       sheared by the drag's speed — and settle as the wall slows down. One
+       set of values on the plane (patio-slate.css applies them to every
+       picture), so it costs nothing per tile. */
+    if (!reduced) {
+      flow.x += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vx) - flow.x) * 0.14;
+      flow.y += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vy) - flow.y) * 0.14;
+      const fx = flow.x / FLOW_MAX;
+      const fy = flow.y / FLOW_MAX;
+      const key = `${fx.toFixed(3)} ${fy.toFixed(3)}`;
+      if (key !== flow.key) {
+        flow.key = key;
+        const ps = planeEl.style;
+        ps.setProperty("--sx", (1 + Math.abs(fx) * 0.07 - Math.abs(fy) * 0.03).toFixed(4));
+        ps.setProperty("--sy", (1 + Math.abs(fy) * 0.07 - Math.abs(fx) * 0.03).toFixed(4));
+        ps.setProperty("--kx", `${(-fy * 2.5).toFixed(3)}deg`);
+        ps.setProperty("--ky", `${(fx * 2.5).toFixed(3)}deg`);
+      }
     }
 
     if (!reduced) {
@@ -943,6 +968,7 @@ export function initPatio(reduced = false) {
     if (el === hoverTile) return;
     hoverTile?.classList.remove("is-hot");
     hoverTile = el;
+    if (el) soundClick();
     /* The slate already carries the name: the cell lights up instead of a caption */
     el?.classList.add("is-hot");
   }

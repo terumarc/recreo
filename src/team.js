@@ -1,5 +1,6 @@
 import "./team.css";
 import gsap from "gsap";
+import { maskReveal } from "./mask-reveal.js";
 import { bindCursorTargets } from "./cursor.js";
 import { createLockupCarousel } from "./lockup.js";
 import { goTo } from "./go.js";
@@ -125,6 +126,7 @@ export function initTeam() {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           entry.target.classList.add("is-in");
+          maskReveal(entry.target);
           io.unobserve(entry.target);
         });
       },
@@ -411,7 +413,7 @@ export function closeTeam({ swap = false } = {}) {
     /* The statement leaves upwards; Close stays put for the next screen */
     closeTween = gsap
       .timeline({
-        defaults: { duration: HANDOVER_OUT_S, ease: "power3.in" },
+        defaults: { duration: HANDOVER_OUT_S, ease: "expo.in" },
         onComplete: finish,
       })
       .to(name, { autoAlpha: 0, y: -14 }, 0)
@@ -428,7 +430,7 @@ export function closeTeam({ swap = false } = {}) {
   document.body.classList.remove("team-open");
   closeTween = gsap
     .timeline({ onComplete: finish })
-    .to([name, close, dock], { autoAlpha: 0, duration: 0.22, ease: "power2.in" }, 0)
+    .to([name, close, dock], { autoAlpha: 0, duration: 0.22, ease: "expo.in" }, 0)
     .add(curtainOut(teamEl), 0)
     .to(stage, { y: () => -0.12 * window.innerHeight, duration: 0.8, ease: "expo.inOut" }, 0);
   homeReturn();

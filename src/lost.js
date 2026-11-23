@@ -45,7 +45,7 @@ function hideLost() {
     document.body.classList.remove("lost-open");
   };
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-  gsap.to(lostEl, { autoAlpha: 0, duration: 0.5, ease: "power2.out", onComplete: () => {
+  gsap.to(lostEl, { autoAlpha: 0, duration: 0.5, ease: "expo.out", onComplete: () => {
     done();
     gsap.set(lostEl, { clearProps: "opacity,visibility" });
   } });

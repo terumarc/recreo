@@ -47,6 +47,8 @@
   left: 50%;
   translate: -50% -50%;
   border-radius: 1px;
+  /* The give while the wall moves (patio.js sets these on the plane) */
+  transform: skew(var(--kx, 0deg), var(--ky, 0deg)) scale(var(--sx, 1), var(--sy, 1));
   transition: scale 0.9s var(--ease-expo-out), filter 0.9s var(--ease-expo-out);
   filter: brightness(0.86);
 }
@@ -258,5 +260,62 @@
       rgba(0, 0, 0, 0) 84%,
       rgba(0, 0, 0, 0.7) 100%
     );
+  }
+}
+
+/* ---- Sound toggle (sound.js): off on arrival, small caps at the bottom ---- */
+.sound-toggle {
+  position: absolute;
+  bottom: var(--chrome-edge);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  margin: 0;
+  padding: 0.4em 0.2em;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.4s var(--ease-expo-out), opacity 0.45s var(--ease-expo-out), visibility 0.45s;
+}
+
+.sound-toggle:hover,
+.sound-toggle.is-on {
+  color: #ffffff;
+}
+
+.sound-toggle__state {
+  display: inline-block;
+  min-width: 2.2ch;
+  text-align: left;
+}
+
+.sound-toggle:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 3px;
+}
+
+body.screen-open .sound-toggle,
+body.works-open .sound-toggle,
+body.contact-open .sound-toggle,
+body.lost-open .sound-toggle,
+body.detail-open .sound-toggle,
+body:has(.nav.is-open) .sound-toggle {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 640px) {
+  .sound-toggle {
+    left: auto;
+    right: var(--chrome-edge);
+    translate: none;
+    bottom: calc(var(--chrome-edge) - 0.4em);
   }
 }

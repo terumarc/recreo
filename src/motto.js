@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { siteList } from "./site-texts-apply.js";
+import { tick } from "./sound.js";
 
 /** Picaresco / cheeky verbs — contrast with “but seriously”. */
 const DEFAULT_WORDS = [
@@ -162,7 +163,10 @@ export function initMotto() {
     seq.forEach((ch, k) => {
       const at = k * FLIP;
       tl.to(cell.glyph, { scaleY: 0, duration: FLIP / 2, ease: "power1.in" }, at)
-        .call(() => setChar(cell, ch), null, at + FLIP / 2)
+        .call(() => {
+          setChar(cell, ch);
+          tick();
+        }, null, at + FLIP / 2)
         .to(cell.glyph, { scaleY: 1, duration: FLIP / 2, ease: "power1.out" }, at + FLIP / 2);
     });
     cell.tl = tl;

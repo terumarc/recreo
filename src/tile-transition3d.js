@@ -402,7 +402,7 @@ export function fadeOut({ duration = 0.16, onComplete } = {}) {
     gsap.to(flyer.el, {
       opacity: 0,
       duration,
-      ease: "power1.out",
+      ease: "expo.out",
       onComplete: () => {
         hide();
         onComplete?.();
