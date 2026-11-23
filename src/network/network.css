@@ -38,7 +38,9 @@
   --font: "PP Neue Montreal", system-ui, sans-serif;
   --topbar: clamp(1.05rem, 1.75vw, 1.5rem);
   --screen-name: clamp(1.35rem, 2.3vw, 2rem);
-  --meta: clamp(0.66rem, 0.78vw, 0.8rem);
+  --meta: clamp(0.72rem, 0.82vw, 0.84rem);
+  --body: clamp(1rem, 1.05vw, 1.125rem);
+  --field: clamp(1.4rem, 2.5vw, 2.25rem);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --label-col: minmax(9rem, 22%);
   color-scheme: dark;
@@ -62,7 +64,7 @@ body.net {
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font);
-  font-size: clamp(1rem, 1.05vw, 1.125rem);
+  font-size: var(--body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -262,7 +264,10 @@ a {
   letter-spacing: -0.055em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding-block: 0.04em;
+  /* room for the last letter: negative tracking pulls it past the box edge,
+     and overflow:hidden (for the rise-in) would clip it */
+  padding: 0.04em 0.08em;
+  margin-inline: -0.08em;
 }
 
 .net-lockup__word > span {
@@ -492,7 +497,7 @@ fieldset.net-row > legend {
   background: transparent;
   color: var(--paper);
   caret-color: var(--accent);
-  font: 700 clamp(1.4rem, 2.5vw, 2.25rem) / 1.15 var(--font);
+  font: 700 var(--field) / 1.15 var(--font);
   letter-spacing: -0.035em;
   outline: none;
   -webkit-appearance: none;
@@ -507,8 +512,7 @@ fieldset.net-row > legend {
 .net-input--area {
   resize: vertical;
   min-height: 3.5em;
-  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
-  line-height: 1.35;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
@@ -562,7 +566,7 @@ fieldset.net-row > legend {
   display: inline-block;
   padding: 0.62em 0.85em 0.56em;
   border: 1px solid var(--rule-strong);
-  font-size: clamp(0.72rem, 0.85vw, 0.86rem);
+  font-size: var(--meta);
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -596,10 +600,6 @@ fieldset.net-row > legend {
 
 .net-chip:active span {
   scale: 0.97;
-}
-
-.net-chips--small .net-chip span {
-  font-size: clamp(0.66rem, 0.76vw, 0.78rem);
 }
 
 /* Optional block */
@@ -718,7 +718,7 @@ fieldset.net-row > legend {
 }
 
 .net-check__text {
-  font-size: 0.95rem;
+  font-size: var(--body);
   line-height: 1.45;
   color: var(--dim);
 }
@@ -928,7 +928,7 @@ fieldset.net-row > legend {
 
 .net-privacy__list dd {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--body);
   line-height: 1.5;
   color: var(--dim);
   text-wrap: pretty;
@@ -977,7 +977,7 @@ fieldset.net-row > legend {
   }
 
   .net-lockup {
-    --font-size: min(17.5vw, 13vh);
+    --font-size: min(13.4vw, 11vh);
     grid-template-columns: 1fr;
     justify-items: center;
     row-gap: 0.9rem;
@@ -996,10 +996,15 @@ fieldset.net-row > legend {
     justify-items: start;
   }
 
+  /* same row as desktop: the note left, Sign up right, on one baseline */
   .net-hero__foot {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.25rem;
+    align-items: flex-end;
+    gap: 1.5rem;
+  }
+
+  .net-hero__foot .net-meta {
+    min-width: 0;
+    text-wrap: balance;
   }
 
   .net-row,
