@@ -16,6 +16,10 @@
       "dest": "/panel.html"
     },
     {
+      "src": "/network/?",
+      "dest": "/network.html"
+    },
+    {
       "src": "/work/([^/]+)/?",
       "has": [
         {

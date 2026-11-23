@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Network — RECREO®</title>
+    <meta name="description" content="RECREO® amplía su red. Si trabajas en audiovisual en España (dirección, foto, cámara, arte, montaje, color, sonido, producción…) y te apetece rodar con nosotros, apúntate." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta property="og:site_name" content="RECREO®" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="RECREO® amplía su red" />
+    <meta property="og:description" content="Buscamos gente del audiovisual en España que haga bien su trabajo y lo disfrute. Cuéntanos quién eres." />
+    <meta property="og:image" content="/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/NeueMontreal-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/NeueMontreal-Medium.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      html, body { margin: 0; background: #000; color: #fff; }
+    </style>
+  </head>
+  <body class="net">
+    <a class="net-skip" href="#hoja">Saltar al formulario</a>
+
+    <!-- ===== Bar: MENU · Network · CLOSE, like every screen of the site ===== -->
+    <header class="net-bar">
+      <button type="button" class="net-bar__menu" aria-expanded="false" aria-controls="net-menu" data-menu-toggle>Menu</button>
+      <p class="net-bar__name">Network</p>
+      <a class="net-bar__close" href="/">Close</a>
+    </header>
+
+    <nav id="net-menu" class="net-menu" aria-label="Navegación" hidden>
+      <ul class="net-menu__list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/works">Works</a></li>
+        <li><a href="/studio">Studio</a></li>
+        <li><a href="/studio/services">Services</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/network" aria-current="page">Network</a></li>
+      </ul>
+    </nav>
+
+    <main id="main">
+      <!-- ===== Opening: AMPLIAMOS [ mark ] LA RED, like the loader: no card ===== -->
+      <section class="net-hero" aria-labelledby="net-title">
+        <h1 id="net-title" class="net-sr">RECREO® amplía su red de profesionales</h1>
+        <div class="net-lockup" aria-hidden="true">
+          <span class="net-lockup__word net-lockup__word--start"><span>Ampliamos</span></span>
+          <span class="net-lockup__mark" data-mark></span>
+          <span class="net-lockup__word net-lockup__word--end"><span>la red</span></span>
+        </div>
+        <div class="net-hero__foot">
+          <p class="net-meta">Convocatoria abierta<br /><span class="net-dim">Profesionales del audiovisual en España</span></p>
+          <a class="net-hero__cta" href="#hoja">Apúntate <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <!-- ===== Who we are looking for ===== -->
+      <section class="net-intro" aria-labelledby="net-intro-title">
+        <h2 id="net-intro-title" class="net-intro__statement">Buscamos gente que haga bien su trabajo y lo disfrute.</h2>
+        <div class="net-intro__body">
+          <p>
+            RECREO® crece y queremos tener cerca a las personas con las que rodar lo próximo.
+            Si trabajas en audiovisual en España, cuéntanos quién eres y qué haces.
+            Leemos cada alta y te escribimos cuando haya un proyecto que encaje contigo.
+          </p>
+          <p class="net-roles" aria-label="Perfiles que buscamos">
+            Dirección / Producción / Ayudantía / Dirección de fotografía / Cámara y foco /
+            Eléctricos / Arte / Vestuario / Maquillaje y peluquería / Sonido directo /
+            Montaje / Color / Motion y VFX / Música / Foto fija / Guion
+          </p>
+          <dl class="net-steps">
+            <div><dt>Te apuntas</dt><dd>Dos minutos. Nombre, ciudad, lo que haces y tu reel.</dd></div>
+            <div><dt>Lo vemos</dt><dd>Miramos tu trabajo con calma, sin filtros automáticos.</dd></div>
+            <div><dt>Te llamamos</dt><dd>Cuando haya un rodaje que encaje contigo.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- ===== The call sheet ===== -->
+      <section id="hoja" class="net-sheet" aria-labelledby="net-sheet-title" tabindex="-1">
+        <header class="net-sheet__head">
+          <h2 id="net-sheet-title" class="net-sheet__title">Hoja de convocatoria</h2>
+          <p class="net-meta net-sheet__ref"><span>Red RECREO®</span><span class="net-dim" data-today></span></p>
+        </header>
+
+        <form class="net-form" data-network-form novalidate>
+          <!-- Honeypot: people never see it -->
+          <div class="net-hp" aria-hidden="true">
+            <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+          </div>
+
+          <div class="net-row">
+            <label class="net-row__label" for="nf-name">Nombre</label>
+            <div class="net-row__field">
+              <input id="nf-name" class="net-input" name="name" type="text" autocomplete="name" required maxlength="120" placeholder="Nombre y apellido" aria-describedby="nf-name-err" />
+              <p class="net-err" id="nf-name-err" data-err="name">Escribe tu nombre.</p>
+            </div>
+          </div>
+
+          <div class="net-row">
+            <label class="net-row__label" for="nf-email">Email</label>
+            <div class="net-row__field">
+              <input id="nf-email" class="net-input" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200" placeholder="tu@email.com" aria-describedby="nf-email-err" />
+              <p class="net-err" id="nf-email-err" data-err="email">Revisa el email, parece incompleto.</p>
+            </div>
+          </div>
+
+          <div class="net-row">
+            <label class="net-row__label" for="nf-city">Ciudad</label>
+            <div class="net-row__field">
+              <input id="nf-city" class="net-input" name="city" type="text" autocomplete="address-level2" list="nf-cities" required maxlength="80" placeholder="Desde dónde trabajas" aria-describedby="nf-city-err" />
+              <datalist id="nf-cities" data-cities></datalist>
+              <p class="net-err" id="nf-city-err" data-err="city">Dinos tu ciudad.</p>
+            </div>
+          </div>
+
+          <fieldset class="net-row" aria-describedby="nf-role-err">
+            <legend class="net-row__label">Lo que haces</legend>
+            <div class="net-row__field">
+              <div class="net-chips" data-roles="role"></div>
+              <p class="net-err" id="nf-role-err" data-err="role">Elige lo que haces principalmente.</p>
+            </div>
+          </fieldset>
+
+          <div class="net-row">
+            <label class="net-row__label" for="nf-reel">Reel o portfolio</label>
+            <div class="net-row__field">
+              <input id="nf-reel" class="net-input" name="reel" type="url" inputmode="url" required maxlength="500" placeholder="vimeo.com/… · web · drive" aria-describedby="nf-reel-err" />
+              <p class="net-err" id="nf-reel-err" data-err="reel">Pega un enlace a tu trabajo (Vimeo, web, Drive…).</p>
+            </div>
+          </div>
+
+          <!-- Optional: folded until asked for, so the sheet reads short -->
+          <details class="net-more" data-more>
+            <summary class="net-more__toggle">
+              <span>Cuéntanos más</span>
+              <span class="net-dim">Opcional</span>
+            </summary>
+
+            <fieldset class="net-row">
+              <legend class="net-row__label">También haces</legend>
+              <div class="net-row__field">
+                <div class="net-chips net-chips--small" data-roles="also"></div>
+              </div>
+            </fieldset>
+
+            <fieldset class="net-row">
+              <legend class="net-row__label">Experiencia</legend>
+              <div class="net-row__field">
+                <div class="net-chips net-chips--small" data-experience></div>
+              </div>
+            </fieldset>
+
+            <div class="net-row">
+              <label class="net-row__label" for="nf-ig">Instagram</label>
+              <div class="net-row__field">
+                <input id="nf-ig" class="net-input" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="@usuario" aria-describedby="nf-ig-err" />
+                <p class="net-err" id="nf-ig-err" data-err="instagram">Ese usuario de Instagram no parece válido.</p>
+              </div>
+            </div>
+
+            <div class="net-row">
+              <label class="net-row__label" for="nf-phone">Teléfono</label>
+              <div class="net-row__field">
+                <input id="nf-phone" class="net-input" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="+34 …" aria-describedby="nf-phone-err" />
+                <p class="net-err" id="nf-phone-err" data-err="phone">Revisa el teléfono.</p>
+              </div>
+            </div>
+
+            <div class="net-row">
+              <label class="net-row__label" for="nf-gear">Equipo propio</label>
+              <div class="net-row__field">
+                <input id="nf-gear" class="net-input" name="gear" type="text" maxlength="300" placeholder="Cámara, ópticas, luces, sonido…" />
+              </div>
+            </div>
+
+            <fieldset class="net-row">
+              <legend class="net-row__label">¿Viajas por rodaje?</legend>
+              <div class="net-row__field">
+                <div class="net-chips net-chips--small">
+                  <label class="net-chip"><input type="radio" name="travel" value="yes" /><span>Sí</span></label>
+                  <label class="net-chip"><input type="radio" name="travel" value="no" /><span>Prefiero no</span></label>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="net-row">
+              <label class="net-row__label" for="nf-ref">Recomienda a alguien</label>
+              <div class="net-row__field">
+                <input id="nf-ref" class="net-input" name="referral" type="text" maxlength="300" placeholder="Nombre y @ o email de alguien que debería estar" />
+              </div>
+            </div>
+
+            <div class="net-row">
+              <label class="net-row__label" for="nf-note">Algo más</label>
+              <div class="net-row__field">
+                <textarea id="nf-note" class="net-input net-input--area" name="note" rows="3" maxlength="2000" placeholder="Lo que quieras contarnos"></textarea>
+              </div>
+            </div>
+          </details>
+
+          <div class="net-consent">
+            <label class="net-check">
+              <input type="checkbox" name="consent" required aria-describedby="nf-consent-err" />
+              <span class="net-check__box" aria-hidden="true"></span>
+              <span class="net-check__text">
+                Acepto que RECREO® guarde estos datos para contactarme sobre proyectos.
+                He leído la <a href="#privacidad">información de privacidad</a>.
+              </span>
+            </label>
+            <p class="net-err" id="nf-consent-err" data-err="consent">Necesitamos tu permiso para guardar tus datos.</p>
+          </div>
+
+          <div class="net-submit">
+            <p class="net-status" role="status" aria-live="polite" data-status></p>
+            <button type="submit" class="net-send" data-send>
+              <span class="net-send__label">Enviar</span>
+              <span class="net-send__arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- After sending: the person's own credit, and a way to pass it on -->
+        <div class="net-done" data-done hidden tabindex="-1">
+          <p class="net-done__big">Estás en<br />la red</p>
+          <p class="net-credit">
+            <span class="net-credit__name" data-done-name></span>
+            <span class="net-credit__role" data-done-role></span>
+          </p>
+          <p class="net-done__copy" data-done-copy>
+            Gracias. Vamos a ver tu trabajo con calma y te escribimos cuando haya un proyecto que encaje.
+          </p>
+          <div class="net-done__actions">
+            <button type="button" class="net-link" data-share>Pásalo a alguien que debería estar</button>
+            <a class="net-link net-dim" href="/works">Mientras, mira lo que hacemos</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Privacy (GDPR: the basic information, next to the form) ===== -->
+      <section id="privacidad" class="net-privacy" aria-labelledby="net-privacy-title" tabindex="-1">
+        <h2 id="net-privacy-title" class="net-privacy__title">Privacidad</h2>
+        <dl class="net-privacy__list">
+          <div><dt>Responsable</dt><dd>Marc Teruel Garcia, que trabaja como RECREO® (Barcelona y Madrid). Contacto: <a href="mailto:hello.recreo@gmail.com">hello.recreo@gmail.com</a>.</dd></div>
+          <div><dt>Para qué</dt><dd>Tener una red de profesionales del audiovisual y contactarte cuando un proyecto encaje con tu perfil. No enviamos publicidad ni vendemos tus datos.</dd></div>
+          <div><dt>Base legal</dt><dd>Tu consentimiento, que das al marcar la casilla y puedes retirar cuando quieras.</dd></div>
+          <div><dt>Cuánto tiempo</dt><dd>Mientras quieras estar en la red. Si nos pides la baja, borramos tus datos.</dd></div>
+          <div><dt>Quién más los ve</dt><dd>Nadie fuera del estudio. Los guardan nuestros proveedores técnicos (Vercel, alojamiento; Resend, email), que pueden tratarlos en EE. UU. con las garantías del Marco de Privacidad de Datos UE-EE. UU.</dd></div>
+          <div><dt>Tus derechos</dt><dd>Acceder, corregir o borrar tus datos, oponerte o limitar su uso, y llevártelos: escribe a hello.recreo@gmail.com. Si algo no te convence, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</dd></div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="net-foot">
+      <p class="net-meta">RECREO® · Barcelona &amp; Madrid</p>
+      <a class="net-meta" href="mailto:hello.recreo@gmail.com">hello.recreo@gmail.com</a>
+    </footer>
+
+    <script type="module" src="/src/network/network.js"></script>
+  </body>
+</html>

@@ -1,6 +1,11 @@
 import { vimeoRef } from "../../src/data/vimeo.js";
 import { splitEmbed, youtubeId } from "../../src/data/youtube.js";
 import { MAX_PIECES, normalizePieces } from "../../src/data/pieces.js";
+import {
+  NETWORK_ROLES,
+  NETWORK_EXPERIENCE,
+  NETWORK_CONSENT_VERSION,
+} from "../../src/data/network.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -170,4 +175,101 @@ export function parseWorkBody(input, { requireId = false } = {}) {
   }
 
   return { work, errors, ok: errors.length === 0 };
+}
+
+/* ---------- /network sign-ups ---------- */
+
+function text(value, max) {
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max + 1);
+}
+
+/** "vimeo.com/x" → "https://vimeo.com/x"; anything that is not a web address → "". */
+function webUrl(value) {
+  let s = String(value ?? "").trim();
+  if (!s) return "";
+  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  try {
+    const u = new URL(s);
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) return "";
+    return u.href.slice(0, 500);
+  } catch {
+    return "";
+  }
+}
+
+/** "@name", "instagram.com/name/" or "name" → "name" */
+function instagramHandle(value) {
+  const s = String(value ?? "").trim();
+  if (!s) return "";
+  const m = s.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  const handle = (m ? m[1] : s).replace(/^@/, "").replace(/\/+$/, "");
+  return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? handle.toLowerCase() : "";
+}
+
+/**
+ * What arrives from the /network form. Required: name, email, city, main role,
+ * a reel or portfolio link and the privacy consent. The rest is optional.
+ * @param {unknown} body
+ */
+export function parseNetworkBody(body) {
+  const raw = body && typeof body === "object" ? body : {};
+  const errors = [];
+
+  const name = text(raw.name, 120);
+  const email = String(raw.email ?? "").trim().toLowerCase();
+  const city = text(raw.city, 80);
+  const role = String(raw.role ?? "");
+  const rawReel = String(raw.reel ?? "").trim();
+  const reel = webUrl(rawReel);
+  const rawIg = String(raw.instagram ?? "").trim();
+  const instagram = instagramHandle(rawIg);
+  const phone = text(raw.phone, 30);
+  const experience = String(raw.experience ?? "");
+  const gear = text(raw.gear, 300);
+  const travel = raw.travel === true || raw.travel === "yes" ? true : raw.travel === false || raw.travel === "no" ? false : null;
+  const referral = text(raw.referral, 300);
+  const note = String(raw.note ?? "").trim().slice(0, 2001);
+  const consent = raw.consent === true || raw.consent === "on" || raw.consent === "true";
+  const also = (Array.isArray(raw.also) ? raw.also : [])
+    .map(String)
+    .filter((r, i, all) => NETWORK_ROLES.includes(r) && r !== role && all.indexOf(r) === i)
+    .slice(0, 6);
+
+  if (name.length < 2 || name.length > 120) errors.push("name");
+  if (!EMAIL_RE.test(email) || email.length > 200) errors.push("email");
+  if (city.length < 2 || city.length > 80) errors.push("city");
+  if (!NETWORK_ROLES.includes(role)) errors.push("role");
+  if (!reel) errors.push("reel");
+  if (rawIg && !instagram) errors.push("instagram");
+  if (phone && !/^[+\d][\d\s().-]{5,29}$/.test(phone)) errors.push("phone");
+  if (experience && !NETWORK_EXPERIENCE.includes(experience)) errors.push("experience");
+  if (gear.length > 300) errors.push("gear");
+  if (referral.length > 300) errors.push("referral");
+  if (note.length > 2000) errors.push("note");
+  if (!consent) errors.push("consent");
+
+  const honeypot = Boolean(String(raw.website ?? "").trim() || String(raw.company ?? "").trim());
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    honeypot,
+    value: {
+      name,
+      email,
+      city,
+      role,
+      also,
+      experience: experience || null,
+      reel,
+      instagram: instagram || null,
+      phone: phone || null,
+      gear: gear || null,
+      travel,
+      referral: referral || null,
+      note: note || null,
+      consent: { accepted: true, version: NETWORK_CONSENT_VERSION },
+      source: text(raw.source, 60) || null,
+    },
+  };
 }

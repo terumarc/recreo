@@ -55,7 +55,7 @@ Crea un repositorio **privado** y sube la carpeta `recreo/`. Qué no se sube, po
    | `ADMIN_TOKEN` | La contraseña del CMS (solo cuenta con `ADMIN_OPEN=false`) |
    | `RESEND_API_KEY` | Clave de Resend (sin ella los mensajes se guardan pero no llega correo) |
    | `CONTACT_TO` | Dirección que recibe los mensajes |
-   | `CONTACT_FROM` | Remitente verificado en Resend, p. ej. `Recreo <hola@tudominio.com>` |
+   | `CONTACT_FROM` | Remitente verificado en Resend: `RECREO® <hello@recreostudios.com>` (recreostudios.com está verificado). Con un remitente propio también sale el email de bienvenida a quien se apunta en /network |
 
    | `PUBLIC_ORIGIN` | Opcional. La dirección pública de la web (p. ej. `https://tudominio.com`) para las tarjetas de enlace; si no se pone, se usa la dirección desde la que llega cada petición |
 

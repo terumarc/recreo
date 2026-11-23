@@ -197,6 +197,8 @@ export function initNav() {
   });
 
   links.forEach((link) => {
+    /* A link without data-nav is a page of its own (/network): let it load */
+    if (!link.dataset.nav) return;
     link.addEventListener("click", (e) => {
       const name = link.dataset.nav;
       e.preventDefault();
