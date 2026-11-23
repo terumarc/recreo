@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { requireAdmin } from "../lib/auth.js";
 import { db, dbConfigured, DbError, isUuid } from "../lib/supabase.js";
 import { readJson, writeJson } from "../lib/store.js";
-import { SITE_FILE, RESEND_API_KEY, CONTACT_TO } from "../config.js";
+import { SITE_FILE, RESEND_API_KEY, CONTACT_TO, NETWORK_DIR } from "../config.js";
 import { loadContactsDb } from "../lib/db.js";
+import { readRecords, writeRecord, deleteRecord } from "../lib/store.js";
 import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
 
 /**
@@ -15,6 +16,8 @@ import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
  *   textos        general copy of the public site (data/site.json)
  *   mensajes      what people sent from the Contact postcard (contacts.json),
  *                 newest first, and whether those also go out by email
+ *   red           the professionals who joined from /network: list, mark
+ *                 (estado + nota) and remove for good when someone asks
  * The public site reads the texts from GET /api/site (siteRoutes below).
  */
 
@@ -30,6 +33,7 @@ export const ESTADOS_CONTACTO = [
 ];
 export const TIPOS_CONTACTO = ["Marca", "Agencia"];
 export const CANALES = ["Email", "LinkedIn", "Instagram", "WhatsApp", "Teléfono", "Otro"];
+export const ESTADOS_RED = ["Nuevo", "Revisado", "Contactado", "Ha trabajado con nosotros", "Descartado"];
 export const ESTADOS_PRESUPUESTO = ["Borrador", "Enviado", "Aceptado", "Rechazado"];
 
 class BadRequest extends Error {
@@ -200,6 +204,36 @@ panelRoutes.get("/mensajes", async (c) => {
     .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
     .map(({ id, name, email, message, createdAt }) => ({ id, name, email, message, createdAt }));
   return c.json({ ok: true, mensajes, email: { activo: Boolean(RESEND_API_KEY), a: CONTACT_TO } });
+});
+
+/* Red: sign-ups from /network */
+panelRoutes.get("/red", async (c) => {
+  const red = (await readRecords(NETWORK_DIR)).sort((x, y) =>
+    String(y.createdAt).localeCompare(String(x.createdAt))
+  );
+  return c.json({ ok: true, red, estados: ESTADOS_RED, email: { activo: Boolean(RESEND_API_KEY), a: CONTACT_TO } });
+});
+
+panelRoutes.patch("/red/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Persona no válida");
+  const body = await c.req.json();
+  const estado = oneOf(body.estado, ESTADOS_RED, "Estado");
+  const nota = str(body.nota, { max: 2000, field: "Nota" });
+  const current = (await readRecords(NETWORK_DIR)).find((r) => r.id === id);
+  if (!current) return c.json({ ok: false, error: "No existe esa persona" }, 404);
+  const next = { ...current };
+  if (estado !== undefined) next.estado = estado || "Nuevo";
+  if (nota !== undefined) next.nota = nota;
+  await writeRecord(NETWORK_DIR, id, next);
+  return c.json({ ok: true, persona: next });
+});
+
+panelRoutes.delete("/red/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Persona no válida");
+  await deleteRecord(NETWORK_DIR, id);
+  return c.json({ ok: true });
 });
 
 /* CRM */

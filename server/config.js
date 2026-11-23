@@ -22,6 +22,8 @@ export const UPLOADS_DIR = join(STORAGE_DIR || __dirname, "uploads");
 export const PUBLIC_DIR = join(root, "public");
 export const WORKS_FILE = join(DATA_DIR, "works.json");
 export const CONTACTS_FILE = join(DATA_DIR, "contacts.json");
+/** Sign-ups from /network, one document per person (see store.js collections). */
+export const NETWORK_DIR = join(DATA_DIR, "network");
 /** General texts of the public site, edited from the panel (Textos). */
 export const SITE_FILE = join(DATA_DIR, "site.json");
 

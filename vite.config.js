@@ -17,6 +17,8 @@ function cmsRewritePlugin() {
       req.url = "/cms.html";
     } else if (req.url === "/admin" || req.url === "/admin/") {
       req.url = "/panel.html";
+    } else if (/^\/network\/?(\?.*)?$/.test(req.url)) {
+      req.url = "/network.html" + (req.url.split("?")[1] ? `?${req.url.split("?")[1]}` : "");
     }
     next();
   };
@@ -41,6 +43,7 @@ export default defineConfig({
         main: resolve(__dirname, "index.html"),
         cms: resolve(__dirname, "cms.html"),
         panel: resolve(__dirname, "panel.html"),
+        network: resolve(__dirname, "network.html"),
       },
     },
   },
