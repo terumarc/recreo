@@ -5,26 +5,26 @@
  */
 
 export const NETWORK_ROLES = [
-  "Dirección",
-  "Producción",
-  "Ayudantía de dirección",
-  "Dirección de fotografía",
-  "Cámara y foco",
-  "Eléctrico / gaffer",
-  "Dirección de arte",
-  "Vestuario / estilismo",
-  "Maquillaje y peluquería",
-  "Sonido directo",
-  "Montaje",
-  "Color",
+  "Director",
+  "Producer",
+  "Assistant director",
+  "Cinematographer",
+  "Camera and focus",
+  "Gaffer / electric",
+  "Art director",
+  "Wardrobe / styling",
+  "Hair and make-up",
+  "Location sound",
+  "Editor",
+  "Colourist",
   "Motion / VFX",
-  "Música y diseño sonoro",
-  "Foto fija",
-  "Guion",
-  "Otro",
+  "Music and sound design",
+  "Stills photographer",
+  "Writer",
+  "Other",
 ];
 
-export const NETWORK_EXPERIENCE = ["Menos de 2 años", "2 a 5 años", "5 a 10 años", "Más de 10 años"];
+export const NETWORK_EXPERIENCE = ["Under 2 years", "2 to 5 years", "5 to 10 years", "Over 10 years"];
 
 /** Spanish cities offered as suggestions; any other city can be typed. */
 export const NETWORK_CITIES = [

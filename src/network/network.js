@@ -25,7 +25,7 @@ const PHONE_RE = /^[+\d][\d\s().-]{5,29}$/;
 
 initFavicon();
 
-const today = new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+const today = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
 document.querySelectorAll("[data-today]").forEach((el) => (el.textContent = today));
 
 /* The mark cycles the brand colours, like the loader (no card, no black) */
@@ -100,7 +100,7 @@ function chip(type, name, value, label = value) {
 }
 
 form.querySelector('[data-roles="role"]').append(...NETWORK_ROLES.map((r) => chip("radio", "role", r)));
-form.querySelector('[data-roles="also"]').append(...NETWORK_ROLES.filter((r) => r !== "Otro").map((r) => chip("checkbox", "also", r)));
+form.querySelector('[data-roles="also"]').append(...NETWORK_ROLES.filter((r) => r !== "Other").map((r) => chip("checkbox", "also", r)));
 form.querySelector("[data-experience]").append(...NETWORK_EXPERIENCE.map((r) => chip("radio", "experience", r)));
 form.querySelector("[data-cities]").append(
   ...NETWORK_CITIES.map((c) => {
@@ -110,7 +110,7 @@ form.querySelector("[data-cities]").append(
   })
 );
 
-/* "También haces" never offers the main role again */
+/* "You also do" never offers the main role again */
 function syncAlso() {
   const main = form.querySelector('input[name="role"]:checked')?.value;
   form.querySelectorAll('input[name="also"]').forEach((input) => {
@@ -220,7 +220,7 @@ form.addEventListener("submit", async (e) => {
   const bad = Object.keys(RULES).filter((f) => !RULES[f](v));
   Object.keys(RULES).forEach((f) => mark(f, bad.includes(f)));
   if (bad.length) {
-    say(bad.length === 1 ? "Falta un dato por revisar." : `Faltan ${bad.length} datos por revisar.`, true);
+    say(bad.length === 1 ? "One field needs a look." : `${bad.length} fields need a look.`, true);
     const row = firstInvalid(bad);
     row?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
     row?.querySelector("input, textarea")?.focus({ preventScroll: true });
@@ -228,7 +228,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   sendBtn.disabled = true;
-  say("Enviando…");
+  say("Sending…");
   try {
     const res = await fetch("/api/network", {
       method: "POST",
@@ -236,17 +236,17 @@ form.addEventListener("submit", async (e) => {
       body: JSON.stringify(v),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 429) throw new Error("Demasiados envíos seguidos. Prueba de nuevo en unos minutos.");
+    if (res.status === 429) throw new Error("Too many sign-ups in a row. Try again in a few minutes.");
     if (res.status === 400 && Array.isArray(data.fields)) {
       data.fields.forEach((f) => mark(f, true));
       firstInvalid(data.fields)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      throw new Error("Revisa los campos marcados.");
+      throw new Error("Check the marked fields.");
     }
-    if (!res.ok || data.ok === false) throw new Error("No hemos podido guardar tus datos. Prueba de nuevo o escríbenos a hello.recreo@gmail.com.");
+    if (!res.ok || data.ok === false) throw new Error("We couldn't save your details. Try again or write to us at hello.recreo@gmail.com.");
     showDone(v, Boolean(data.updated));
   } catch (err) {
     const offline = err instanceof TypeError;
-    say(offline ? "Sin conexión. Comprueba tu red y vuelve a intentarlo." : err.message, true);
+    say(offline ? "No connection. Check your network and try again." : err.message, true);
   } finally {
     sendBtn.disabled = false;
   }
@@ -257,11 +257,11 @@ function showDone(v, updated) {
   done.querySelector("[data-done-role]").textContent = [v.role, ...v.also].join(" · ") + ` — ${v.city}`;
   if (updated) {
     done.querySelector("[data-done-copy]").textContent =
-      "Ya estabas en la red: hemos actualizado tus datos. Gracias por tenerlos al día.";
+      "You were already in the network, so we've updated your details. Thanks for keeping them current.";
   }
   form.hidden = true;
   done.hidden = false;
-  document.getElementById("hoja").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  document.getElementById("join").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   done.focus({ preventScroll: true });
 }
 
@@ -269,15 +269,15 @@ function showDone(v, updated) {
 done.querySelector("[data-share]").addEventListener("click", async (e) => {
   const btn = e.currentTarget;
   const url = `${window.location.origin}/network?src=referido`;
-  const text = "RECREO® amplía su red de profesionales del audiovisual. Apúntate:";
+  const text = "RECREO® is growing its network of film and video professionals. Join in:";
   try {
     if (navigator.share) {
-      await navigator.share({ title: "RECREO® amplía su red", text, url });
+      await navigator.share({ title: "RECREO® is growing its network", text, url });
       return;
     }
     await navigator.clipboard.writeText(`${text} ${url}`);
     const label = btn.textContent;
-    btn.textContent = "Enlace copiado";
+    btn.textContent = "Link copied";
     window.setTimeout(() => (btn.textContent = label), 2200);
   } catch {
     /* share sheet closed: nothing to do */
