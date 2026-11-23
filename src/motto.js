@@ -257,9 +257,14 @@ export function initMotto() {
     timer = window.setTimeout(swap, HOLD * 1000);
   };
 
+  /* The viewfinder's small motto (hud.js) follows the verb */
+  const announce = (text) =>
+    window.dispatchEvent(new CustomEvent("recreo:motto-word", { detail: { text } }));
+
   const applyWord = (i) => {
     killTween();
     wordEl.textContent = WORDS[i];
+    announce(WORDS[i]);
     setSizer(WORDS[i]);
     currentW = measureWord(WORDS[i]);
     lockWidth(currentW);
@@ -286,6 +291,7 @@ export function initMotto() {
 
     const nextText = WORDS[next];
     const nextW = measureWord(nextText);
+    announce(nextText);
 
     const outgoing = wordEl;
     const incoming = makeWord(nextText);

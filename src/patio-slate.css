@@ -1,0 +1,305 @@
+/* ==========================================================================
+   The wall of slates — the home grid as one continuous sheet of cells.
+   Every cell is the clapperboard of its piece: title and client along the
+   top, what it is and its number along the bottom, the piece in the middle
+   with air round it. Hairlines between the cells; the one under the cursor
+   (on phones, the one playing in the middle) lights up. Sizes in patio.js.
+   Scoped to .patio: the Works ghost and the detail reuse .tile markup.
+   ========================================================================== */
+
+.patio {
+  --slate-rule: rgba(255, 255, 255, 0.14);
+  --slate-label: rgba(255, 255, 255, 0.4);
+  --slate-label-hot: rgba(255, 255, 255, 0.82);
+}
+
+.patio .tile {
+  box-sizing: border-box;
+  border-right: 1px solid var(--slate-rule);
+  border-bottom: 1px solid var(--slate-rule);
+  background: #000000;
+  transition: background-color 0.6s var(--ease-out);
+}
+
+/* The lit cell: a soft pool of light where the piece stands */
+.patio .tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+.patio .tile.is-hot::before {
+  opacity: 1;
+}
+
+.patio .tile__media {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 2px;
+}
+
+.patio .tile__slate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  color: var(--slate-label);
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.15;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: color 0.6s var(--ease-out);
+}
+
+.patio .tile__title {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.6s var(--ease-out);
+}
+
+.patio .tile__client {
+  grid-area: 1 / 2;
+  max-width: 12ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.patio .tile__tags {
+  grid-area: 3 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.patio .tile__tag {
+  padding: 0.22em 0.5em 0.14em;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.patio .tile__num {
+  grid-area: 3 / 2;
+  display: flex;
+  align-self: end;
+  gap: 0.9em;
+  white-space: nowrap;
+}
+
+.patio .tile.is-hot .tile__slate {
+  color: var(--slate-label-hot);
+}
+
+.patio .tile.is-hot .tile__title {
+  color: #ffffff;
+}
+
+/* Phones: two slates to a row — smaller labels, the client gives way to the title */
+@media (max-width: 799px) {
+  .patio .tile__slate {
+    padding: 0.55rem 0.6rem;
+    font-size: 0.56rem;
+  }
+
+  .patio .tile__client {
+    display: none;
+  }
+
+  .patio .tile__tag:nth-child(n + 2) {
+    display: none;
+  }
+
+  .patio .tile__media {
+    border-radius: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patio .tile,
+  .patio .tile::before,
+  .patio .tile__slate,
+  .patio .tile__title {
+    transition: none;
+  }
+}
+
+/* The screen's edges: a quiet fall-off into black instead of the old lens blur */
+.patio .patio__blur {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  background: radial-gradient(ellipse 75% 80% at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ---- The viewfinder under the logo (hud.js) ----
+   ● REC and a running timecode; once the wall is being explored, the motto
+   steps up into the line under it. */
+.hud {
+  position: absolute;
+  top: calc(var(--chrome-edge) + clamp(3.6rem, 5vw, 4.6rem));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgba(255, 255, 255, 0.62);
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-expo-out), visibility 0.45s var(--ease-expo-out);
+}
+
+.hud p {
+  margin: 0;
+}
+
+.hud__rec {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud__dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: #ff2d2d;
+  animation: hud-blink 1s steps(1, end) infinite;
+}
+
+@keyframes hud-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.hud__motto {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  color: #ffffff;
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition: opacity 0.6s var(--ease-expo-out) 0.25s, translate 0.8s var(--ease-expo-out) 0.25s;
+}
+
+.hud__verb {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+
+.hud__word {
+  display: inline-block;
+}
+
+.hud__word.is-rolling {
+  animation: hud-roll 0.6s var(--ease-expo-out);
+}
+
+@keyframes hud-roll {
+  from {
+    translate: 0 110%;
+  }
+}
+
+.hud__bracket {
+  font-weight: 500;
+}
+
+body.motto-docked .hud__motto {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* The big motto leaves the wall once it is in the viewfinder (important:
+   screens.js tweens these inline when home comes back) */
+body .corners__statement,
+body .motto-verb-layer {
+  transition: opacity 0.5s var(--ease-expo-out), visibility 0.5s var(--ease-expo-out);
+}
+
+body.motto-docked .corners__statement,
+body.motto-docked .motto-verb-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Under screens and the open work the viewfinder goes with the rest */
+body.screen-open .hud,
+body.works-open .hud,
+body.contact-open .hud,
+body.lost-open .hud,
+body:has(.nav.is-open) .hud {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 799px) {
+  .hud {
+    top: calc(var(--chrome-edge) + 3.4rem);
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud__dot,
+  .hud__word.is-rolling {
+    animation: none;
+  }
+  .hud__motto {
+    transition: opacity 0.2s linear;
+    translate: 0 0;
+  }
+}
+
+/* The chrome always reads: the screen sinks into black under the top bar and
+   the viewfinder, and along the bottom lines (phones have their own, in
+   patio-compact.css) */
+@media (min-width: 800px) {
+  .patio::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.88) 0%,
+      rgba(0, 0, 0, 0.55) 9%,
+      rgba(0, 0, 0, 0) 20%,
+      rgba(0, 0, 0, 0) 84%,
+      rgba(0, 0, 0, 0.7) 100%
+    );
+  }
+}
