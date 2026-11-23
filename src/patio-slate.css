@@ -274,11 +274,13 @@ body.wall-moving::after {
   left: 50%;
   translate: -50% 0;
   z-index: 5;
+  /* .corners lets clicks through to the wall; the toggle must catch them */
+  pointer-events: auto;
   margin: 0;
   padding: 0.4em 0.2em;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.72);
   font-family: var(--font-body);
   font-size: var(--meta-size);
   font-weight: 600;
