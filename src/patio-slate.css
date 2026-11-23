@@ -1,146 +1,157 @@
 /* ==========================================================================
-   The wall of slates — the home grid as one continuous sheet of cells.
-   Every cell is the clapperboard of its piece: title and client along the
-   top, what it is and its number along the bottom, the piece in the middle
-   with air round it. Hairlines between the cells; the one under the cursor
-   (on phones, the one playing in the middle) lights up. Sizes in patio.js.
+   The wall — the home grid as one continuous sheet of cells, each piece hung
+   with its caption like a print on a gallery wall: the title in bold caps
+   under the piece, aligned to its edge, its number set apart; client, what it
+   is and the year in small caps below. No grid lines: registration marks
+   where the cells meet. The piece under the cursor (on phones, the one
+   playing in the middle) steps forward and its caption lights up; the others
+   stay quiet. Sizes in patio.js (--mw, --mh, --cap on each tile).
    Scoped to .patio: the Works ghost and the detail reuse .tile markup.
    ========================================================================== */
 
 .patio {
-  --slate-rule: rgba(255, 255, 255, 0.14);
-  --slate-label: rgba(255, 255, 255, 0.4);
-  --slate-label-hot: rgba(255, 255, 255, 0.82);
+  --mark: rgba(255, 255, 255, 0.3);
+  --mark-arm: 6px;
+  --cap-dim: rgba(255, 255, 255, 0.42);
+  --cap-title: rgba(255, 255, 255, 0.72);
 }
 
 .patio .tile {
+  --mw: 60%;
+  --mh: 40%;
+  --cap: 40px;
   box-sizing: border-box;
-  border-right: 1px solid var(--slate-rule);
-  border-bottom: 1px solid var(--slate-rule);
-  background: #000000;
-  transition: background-color 0.6s var(--ease-out);
+  background: transparent;
 }
 
-/* The lit cell: a soft pool of light where the piece stands */
-.patio .tile::before {
+/* A registration mark at each cell's top-left corner, drawn just inside it:
+   in the 3D wall whatever a cell paints outside its own box can be cut, so
+   the cross stays whole a few pixels in from where the cells meet */
+.patio .tile::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 70%);
-  opacity: 0;
+  top: 0;
+  left: 0;
+  width: calc(var(--mark-arm) * 2 + 1px);
+  height: calc(var(--mark-arm) * 2 + 1px);
+  background:
+    linear-gradient(var(--mark), var(--mark)) center / 100% 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) center / 1px 100% no-repeat;
   pointer-events: none;
-  transition: opacity 0.6s var(--ease-out);
 }
 
-.patio .tile.is-hot::before {
-  opacity: 1;
-}
-
+/* The piece and its caption are one block, centred in the cell */
 .patio .tile__media {
   position: absolute;
-  top: 50%;
+  top: calc(50% - var(--cap) / 2);
   left: 50%;
   translate: -50% -50%;
-  border-radius: 2px;
+  border-radius: 1px;
+  transition: scale 0.9s var(--ease-expo-out), filter 0.9s var(--ease-expo-out);
+  filter: brightness(0.86);
 }
 
-.patio .tile__slate {
+.patio .tile__cap {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr auto;
-  column-gap: 0.75rem;
-  padding: 0.75rem 0.85rem;
-  color: var(--slate-label);
+  top: calc(50% - var(--cap) / 2 + var(--mh) / 2);
+  left: calc(50% - var(--mw) / 2);
+  width: var(--mw);
+  padding-top: 0.6rem;
   font-family: var(--font-body);
   font-size: var(--meta-size);
-  font-weight: 600;
-  letter-spacing: var(--meta-track);
   line-height: 1.15;
   text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
   pointer-events: none;
-  transition: color 0.6s var(--ease-out);
+}
+
+.patio .tile__cap p {
+  margin: 0;
+  text-align: left;
+}
+
+.patio .tile__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .patio .tile__title {
-  grid-area: 1 / 1;
+  min-width: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--cap-title);
+  font-family: var(--font-display);
+  font-size: clamp(0.66rem, 0.74vw, 0.8rem);
   font-weight: 700;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: color 0.6s var(--ease-out);
 }
 
-.patio .tile__client {
-  grid-area: 1 / 2;
-  max-width: 12ch;
+.patio .tile__num {
+  flex: none;
+  color: var(--cap-dim);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.6s var(--ease-out);
+}
+
+.patio .tile__info {
+  margin-top: 0.3rem !important;
   overflow: hidden;
+  color: var(--cap-dim);
+  font-weight: 500;
+  letter-spacing: var(--meta-track);
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: right;
+  transition: color 0.6s var(--ease-out);
 }
 
-.patio .tile__tags {
-  grid-area: 3 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-self: end;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-.patio .tile__tag {
-  padding: 0.22em 0.5em 0.14em;
-  border: 1px solid currentColor;
-  border-radius: 1px;
-  white-space: nowrap;
-  opacity: 0.85;
-}
-
-.patio .tile__num {
-  grid-area: 3 / 2;
-  display: flex;
-  align-self: end;
-  gap: 0.9em;
-  white-space: nowrap;
-}
-
-.patio .tile.is-hot .tile__slate {
-  color: var(--slate-label-hot);
+/* The piece under the cursor steps forward */
+.patio .tile.is-hot .tile__media {
+  scale: 1.035;
+  filter: brightness(1);
 }
 
 .patio .tile.is-hot .tile__title {
   color: #ffffff;
 }
 
-/* Phones: two slates to a row — smaller labels, the client gives way to the title */
+.patio .tile.is-hot .tile__num,
+.patio .tile.is-hot .tile__info {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Phones: two to a row — the caption keeps only the title and the number */
 @media (max-width: 799px) {
-  .patio .tile__slate {
-    padding: 0.55rem 0.6rem;
+  .patio {
+    --mark-arm: 4px;
+  }
+
+  .patio .tile__cap {
+    padding-top: 0.45rem;
+  }
+
+  .patio .tile__title {
+    font-size: 0.62rem;
+  }
+
+  .patio .tile__num {
     font-size: 0.56rem;
   }
 
-  .patio .tile__client {
+  .patio .tile__info {
     display: none;
-  }
-
-  .patio .tile__tag:nth-child(n + 2) {
-    display: none;
-  }
-
-  .patio .tile__media {
-    border-radius: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .patio .tile,
-  .patio .tile::before,
-  .patio .tile__slate,
-  .patio .tile__title {
+  .patio .tile__media,
+  .patio .tile__title,
+  .patio .tile__num,
+  .patio .tile__info {
     transition: none;
   }
 }
@@ -152,9 +163,8 @@
   background: radial-gradient(ellipse 75% 80% at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-/* ---- The viewfinder under the logo (hud.js) ----
-   ● REC and a running timecode; once the wall is being explored, the motto
-   steps up into the line under it. */
+/* ---- The docked motto under the logo (hud.js) ----
+   Once the wall is being explored, the motto steps up here in small caps. */
 .hud {
   position: absolute;
   top: calc(var(--chrome-edge) + clamp(3.6rem, 5vw, 4.6rem));
@@ -178,27 +188,6 @@
 
 .hud p {
   margin: 0;
-}
-
-.hud__rec {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  font-variant-numeric: tabular-nums;
-}
-
-.hud__dot {
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: #ff2d2d;
-  animation: hud-blink 1s steps(1, end) infinite;
-}
-
-@keyframes hud-blink {
-  50% {
-    opacity: 0.15;
-  }
 }
 
 .hud__motto {
@@ -241,7 +230,7 @@ body.motto-docked .hud__motto {
   translate: 0 0;
 }
 
-/* The big motto leaves the wall once it is in the viewfinder (important:
+/* The big motto leaves the wall once it is under the logo (important:
    screens.js tweens these inline when home comes back) */
 body .corners__statement,
 body .motto-verb-layer {
@@ -255,7 +244,7 @@ body.motto-docked .motto-verb-layer {
   pointer-events: none !important;
 }
 
-/* Under screens and the open work the viewfinder goes with the rest */
+/* Under screens and the open work the docked motto goes with the rest */
 body.screen-open .hud,
 body.works-open .hud,
 body.contact-open .hud,
@@ -273,7 +262,6 @@ body:has(.nav.is-open) .hud {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud__dot,
   .hud__word.is-rolling {
     animation: none;
   }
@@ -284,7 +272,7 @@ body:has(.nav.is-open) .hud {
 }
 
 /* The chrome always reads: the screen sinks into black under the top bar and
-   the viewfinder, and along the bottom lines (phones have their own, in
+   the docked motto, and along the bottom lines (phones have their own, in
    patio-compact.css) */
 @media (min-width: 800px) {
   .patio::after {

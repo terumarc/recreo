@@ -46,10 +46,11 @@ const ASPECT_PORTRAIT = ASPECT.portrait;
 const ASPECT_MIN = 0.45;
 const ASPECT_MAX = 2.4;
 const TILE_FILL = 0.92; // fraction of cell — room for mixed portrait/landscape
-/** Slate: room kept for the labels at the top and bottom of each cell (px)… */
-const SLATE_LABEL_H = 34;
-/** …and how much of what is left the piece fills. */
-const SLATE_FILL = 0.7;
+/** Caption under each piece: its height and the gap above it (px)… */
+const CAP_H = 30;
+const CAP_GAP = 10;
+/** …and how much of the cell the piece and its caption may fill. */
+const SLATE_FILL = 0.74;
 const DEFAULT_ZOOM = 1.02;
 
 /* ---- Compact grid (phones, narrow windows) — see patio-compact.css ----
@@ -61,7 +62,7 @@ const COMPACT_MAX_W = 799;
 /** Column width as a share of the viewport width: 0.44 → about 2¼ columns in view. */
 const COMPACT_COL_W = 0.5;
 /** Compact cells are a little taller than wide (reels sit well in them). */
-const COMPACT_CELL_RATIO = 1.18;
+const COMPACT_CELL_RATIO = 0.92;
 /** How far a piece dims (0 → not at all, 1 → gone) and shrinks behind the motto. */
 const CALM_DIM = 0.78;
 const CALM_SHRINK = 0;
@@ -70,7 +71,7 @@ const CALM_SHRINK = 0;
 /** Cell size as a share of the viewport (and its floor in px): about 10–12 pieces in view. */
 const CELL_W = 0.205;
 const CELL_W_MIN = 210;
-const CELL_H = 0.305;
+const CELL_H = 0.29;
 const CELL_H_MIN = 210;
 
 /* ---- Entrance: the pieces arrive from the middle of the view outwards ---- */
@@ -294,9 +295,10 @@ function revealWhenLoaded(media) {
   img.addEventListener("error", done, { once: true });
 }
 
-/* ---- The slate: every cell of the wall is the clapperboard of its piece ----
-   Title top-left, client top-right, what it is bottom-left, its number (and
-   year) bottom-right — the piece itself in the middle with air round it. */
+/* ---- The cell: every piece hangs on the wall with its caption ----
+   The title in bold caps under the piece, aligned to its left edge, its
+   number set apart on the right; client, what it is and the year below, in
+   small caps. Registration marks at the corners instead of grid lines. */
 
 /** "EVRA — QUIETLY ACTIVE" → { client: "EVRA", title: "QUIETLY ACTIVE" } */
 function splitName(p) {
@@ -308,20 +310,12 @@ function splitName(p) {
 
 function slateHTML(p, number) {
   const { client, title } = splitName(p);
-  const tags = String(p.meta || "")
-    .split(/\s+·\s+/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((t) => `<span class="tile__tag">${escapeAttr(t)}</span>`)
-    .join("");
-  const num = `Nº ${String(number).padStart(2, "0")}`;
-  const year = p.year ? `<span class="tile__year">${escapeAttr(String(p.year))}</span>` : "";
-  return `<div class="tile__slate" aria-hidden="true">
-    <span class="tile__title">${escapeAttr(title)}</span>
-    <span class="tile__client">${escapeAttr(client)}</span>
-    <span class="tile__tags">${tags}</span>
-    <span class="tile__num">${year}<span>${num}</span></span>
+  const kind = String(p.meta || "").split(/\s+·\s+/)[0]?.trim() || "";
+  const meta = [client, kind, p.year ? String(p.year) : ""].filter(Boolean).join(" · ");
+  const num = String(number).padStart(2, "0");
+  return `<div class="tile__cap" aria-hidden="true">
+    <p class="tile__line"><span class="tile__title">${escapeAttr(title)}</span><span class="tile__num">${num}</span></p>
+    <p class="tile__info">${escapeAttr(meta)}</p>
   </div>`;
 }
 
@@ -573,18 +567,21 @@ export function initPatio(reduced = false) {
     return m * m * (3 - 2 * m);
   }
 
-  /* The tile is the whole cell (its slate drawn on its edges); the piece sits
-     in the middle, kept clear of the labels in the corners */
+  /* The tile is the whole cell; the piece and its caption sit in the middle
+     as one block (patio-slate.css places them from --mw, --mh and --cap) */
   function sizeTile(t) {
     t.el.style.width = `${cellW}px`;
     t.el.style.height = `${cellH}px`;
     const media = t.el.querySelector(".tile__media");
     if (media) {
-      const labels = compact ? SLATE_LABEL_H * 0.75 : SLATE_LABEL_H;
-      const { w, h } = fitTileInCell(cellW, cellH - labels * 2, t.aspect, compact ? 0.86 : SLATE_FILL);
+      const cap = compact ? CAP_H * 0.85 + CAP_GAP * 0.7 : CAP_H + CAP_GAP;
+      const { w, h } = fitTileInCell(cellW, cellH - cap / (compact ? 0.88 : SLATE_FILL), t.aspect, compact ? 0.88 : SLATE_FILL);
       media.style.width = `${w}px`;
       media.style.height = `${h}px`;
       media.style.aspectRatio = `${t.aspect}`;
+      t.el.style.setProperty("--mw", `${w}px`);
+      t.el.style.setProperty("--mh", `${h}px`);
+      t.el.style.setProperty("--cap", `${cap}px`);
     }
     applyOrientationClass(t.el, t.aspect);
     t.w = cellW;
