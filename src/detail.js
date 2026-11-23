@@ -78,7 +78,6 @@ const DUR = {
 };
 
 /* The film takes over from the cover once the tile has landed */
-const PLAYER_REVEAL_AT = DUR.open + 0.04;
 
 export function initDetail({ onOpen, onClose } = {}) {
   onOpenCb = onOpen;
@@ -141,12 +140,19 @@ function showSourceTile(tileEl) {
   gsap.set(sourceMedia(tileEl), { clearProps: "visibility" });
 }
 
+let liveFallback = 0;
+
 function revealPlayer(posterEl) {
   const mediaEl =
     detailEl?.querySelector(".detail__media .detail__player-iframe") ||
     detailEl?.querySelector(".detail__media .detail__player-video");
   if (!mediaEl || !iframeReady) return;
   gsap.killTweensOf([mediaEl, posterEl]);
+  /* The tile's film flew in still playing: it hands over to the player here */
+  if (tileTransition.isLive()) {
+    window.clearTimeout(liveFallback);
+    tileTransition.fadeOut({ duration: motionDur(DUR.playerReveal) });
+  }
   gsap.to(mediaEl, {
     opacity: 1,
     duration: motionDur(DUR.playerReveal),
@@ -1913,19 +1919,50 @@ export function openDetail(tileEl, { list, onChange } = {}) {
     "open"
   );
 
-  const flyTween = flying
-    ? tileTransition.fly({
-        from: sourceQuad,
-        to: tileTransition.rectQuad(landBox),
-        detailRadius: parseFloat(mediaDest.borderRadius) || 0,
-        duration: DUR.open,
-        ease: tileTransition.EASE_LIFT,
-      })
-    : null;
-  if (flyTween) activeTween.add(flyTween, "open");
+  /* The cell grows until it fills the screen, holds there a breath, then
+     settles into the stage as the page arrives round it */
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const ar = landBox.width / Math.max(1, landBox.height);
+  const fullW = Math.max(vw, vh * ar);
+  const fullH = fullW / ar;
+  const fullBox = { left: (vw - fullW) / 2, top: (vh - fullH) / 2, width: fullW, height: fullH };
+  const radius = parseFloat(mediaDest.borderRadius) || 0;
+  const GROW = 0.72;
+  const HOLD_FULL = 0.18;
+  const SETTLE = 0.7;
+  const landAt = flying ? GROW + HOLD_FULL + SETTLE : DUR.open;
 
+  if (flying) {
+    activeTween.add(
+      tileTransition.fly({
+        from: sourceQuad,
+        to: tileTransition.rectQuad(fullBox),
+        detailRadius: 0,
+        duration: GROW,
+        ease: tileTransition.EASE_LIFT,
+      }),
+      "open"
+    );
+    activeTween.add(
+      () =>
+        activeTween.add(
+          tileTransition.fly({
+            from: tileTransition.rectQuad(fullBox),
+            to: tileTransition.rectQuad(landBox),
+            detailRadius: radius,
+            duration: SETTLE,
+            ease: tileTransition.EASE_LIFT,
+          }),
+          GROW + HOLD_FULL
+        ),
+      GROW + HOLD_FULL
+    );
+  }
+
+  const chromeAt = flying ? GROW + HOLD_FULL + 0.15 : 0.4;
   activeTween
-    .addLabel("chrome", 0.4)
+    .addLabel("chrome", chromeAt)
     .to(above, { autoAlpha: 1, y: 0, duration: DUR.ui, stagger: DUR.chromeStagger }, "chrome")
     .to(
       below,
@@ -1939,13 +1976,19 @@ export function openDetail(tileEl, { list, onChange } = {}) {
     )
     .to(navEl, { autoAlpha: 1, duration: 0.55 }, `chrome+=${DUR.chromeStagger * 4}`)
     .to(more, { autoAlpha: 1, duration: 0.6 }, `chrome+=${DUR.chromeStagger * 5}`)
-    /* Landed: the real media box is already underneath when the flyer lets go */
-    .addLabel("land", DUR.open)
+    /* Landed: the real media box is already underneath. A painted flyer lets
+       go now; a film that is still playing stays on top until the detail's
+       player takes over (revealPlayer), so the picture never stops. */
+    .addLabel("land", landAt)
     .set(media, { autoAlpha: 1 }, "land")
     .add(() => {
-      tileTransition.fadeOut({ duration: DUR.landFade });
+      if (tileTransition.isLive()) {
+        liveFallback = window.setTimeout(() => tileTransition.fadeOut({ duration: DUR.landFade }), 6000);
+      } else {
+        tileTransition.fadeOut({ duration: DUR.landFade });
+      }
     }, "land")
-    .add(() => queuePlayerReveal(poster), PLAYER_REVEAL_AT);
+    .add(() => queuePlayerReveal(poster), landAt + 0.04);
 }
 
 export function closeDetail() {

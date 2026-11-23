@@ -8,7 +8,6 @@ import { initContact } from "./contact.js";
 import { initWorks } from "./works.js";
 import { initTeam } from "./team.js";
 import { initMotto } from "./motto.js";
-import { initHud } from "./hud.js";
 import { initFavicon } from "./favicon.js";
 import { WORDMARK_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
@@ -216,7 +215,6 @@ async function boot() {
           clearProps: "scale,y",
         });
         initMotto();
-        initHud();
         startRouter();
         return;
       }
@@ -227,7 +225,6 @@ async function boot() {
         /* Start word cycle after the loader + exit settle */
         window.setTimeout(() => {
           initMotto();
-          initHud();
         }, (LOADER_CYCLE_S + 0.8) * 1000);
         /* A direct link to a screen or a work opens once the home has arrived */
         window.setTimeout(() => startRouter(), (LOADER_CYCLE_S + 0.5) * 1000);

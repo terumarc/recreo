@@ -52,3 +52,13 @@
   filter: none;
   transition: none;
 }
+
+/* The tile's own film, flown while it plays */
+.tile-flyer__pic--live {
+  position: static;
+  object-fit: cover;
+  opacity: 1 !important;
+  visibility: visible !important;
+  translate: none;
+  filter: none;
+}

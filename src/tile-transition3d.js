@@ -307,15 +307,29 @@ export function mount(tileEl, rect, quad) {
   shadow.className = "tile-flyer__shadow";
   const clip = document.createElement("div");
   clip.className = "tile-flyer__clip";
-  const pic = document.createElement("canvas");
-  pic.className = "tile-flyer__pic";
-  paintPicture(pic, tileEl, w, h);
+  /* A film playing in the tile flies as itself, still playing, so nothing
+     freezes on the way; it stays until the detail's player takes over
+     (patio.js leaves a flown film alone). Otherwise a painted copy. */
+  const source = pictureSource(tileEl);
+  let pic;
+  let live = false;
+  if (source?.el instanceof HTMLVideoElement && source.el.closest(".tile") === tileEl) {
+    pic = source.el;
+    pic.dataset.flown = "1";
+    pic.classList.add("tile-flyer__pic", "tile-flyer__pic--live");
+    live = true;
+  } else {
+    pic = document.createElement("canvas");
+    pic.className = "tile-flyer__pic";
+    paintPicture(pic, tileEl, w, h);
+  }
 
   clip.appendChild(pic);
+  if (live) pic.play?.().catch(() => {});
   el.append(shadow, clip);
   layer.appendChild(el);
 
-  flyer = { el, clip, pic, shadow, w, h, quad: null, tile: tileEl };
+  flyer = { el, clip, pic, shadow, w, h, quad: null, tile: tileEl, live };
   applyQuad(quad);
   layer.style.visibility = "visible";
   return true;
@@ -397,9 +411,20 @@ export function fadeOut({ duration = 0.16, onComplete } = {}) {
   );
 }
 
+/** Is the flyer a film that is still playing? */
+export function isLive() {
+  return Boolean(flyer?.live);
+}
+
 /** Remove the flyer at once. */
 export function hide() {
   killActiveTweens();
+  if (flyer?.live) {
+    const video = flyer.pic;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
   if (layer) {
     layer.textContent = "";
     layer.style.visibility = "hidden";

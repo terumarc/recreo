@@ -163,116 +163,85 @@
   background: radial-gradient(ellipse 75% 80% at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-/* ---- The docked motto under the logo (hud.js) ----
-   Once the wall is being explored, the motto steps up here in small caps. */
-.hud {
+/* ---- The motto as a split-flap board (motto.js) ----
+   Every letter sits in a flap as wide as the letter itself, so the motto keeps
+   its own type; while a flap turns, a hairline splits it like a departures
+   board. When the wall moves the letters flap away; the hint goes with them. */
+.flapboard__sr {
   position: absolute;
-  top: calc(var(--chrome-edge) + clamp(3.6rem, 5vw, 4.6rem));
-  left: 50%;
-  translate: -50% 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.flapboard {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  color: rgba(255, 255, 255, 0.62);
-  font-family: var(--font-body);
-  font-size: var(--meta-size);
-  font-weight: 600;
-  letter-spacing: var(--meta-track);
-  line-height: 1.1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity 0.45s var(--ease-expo-out), visibility 0.45s var(--ease-expo-out);
 }
 
-.hud p {
-  margin: 0;
-}
-
-.hud__motto {
+.flapline {
   display: flex;
-  align-items: baseline;
-  gap: 0.45em;
-  color: #ffffff;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 0.9;
+}
+
+.flapline--verb {
+  column-gap: 0.18em;
+  font-size: 1.12em;
+  line-height: 1;
+  margin-block: 0.02em;
+}
+
+.flaprow {
+  display: flex;
+}
+
+.flap {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.flap__ch {
+  display: block;
+  letter-spacing: 0;
+  transform-origin: 50% 52%;
+}
+
+.flap.is-flipping::after {
+  content: "";
+  position: absolute;
+  top: 47%;
+  left: -0.02em;
+  right: -0.02em;
+  height: max(1px, 0.035em);
+  background: #000000;
+  pointer-events: none;
+}
+
+.corners__motto-hint {
+  transition: opacity 0.5s var(--ease-expo-out);
+}
+
+.corners__statement.is-away .corners__motto-hint {
   opacity: 0;
-  translate: 0 0.5rem;
-  transition: opacity 0.6s var(--ease-expo-out) 0.25s, translate 0.8s var(--ease-expo-out) 0.25s;
-}
-
-.hud__verb {
-  display: inline-block;
-  overflow: hidden;
-  padding-block: 0.08em;
-  margin-block: -0.08em;
-}
-
-.hud__word {
-  display: inline-block;
-}
-
-.hud__word.is-rolling {
-  animation: hud-roll 0.6s var(--ease-expo-out);
-}
-
-@keyframes hud-roll {
-  from {
-    translate: 0 110%;
-  }
-}
-
-.hud__bracket {
-  font-weight: 500;
-}
-
-body.motto-docked .hud__motto {
-  opacity: 1;
-  translate: 0 0;
-}
-
-/* The big motto leaves the wall once it is under the logo (important:
-   screens.js tweens these inline when home comes back) */
-body .corners__statement,
-body .motto-verb-layer {
-  transition: opacity 0.5s var(--ease-expo-out), visibility 0.5s var(--ease-expo-out);
-}
-
-body.motto-docked .corners__statement,
-body.motto-docked .motto-verb-layer {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-/* Under screens and the open work the docked motto goes with the rest */
-body.screen-open .hud,
-body.works-open .hud,
-body.contact-open .hud,
-body.lost-open .hud,
-body:has(.nav.is-open) .hud {
-  opacity: 0;
-  visibility: hidden;
-}
-
-@media (max-width: 799px) {
-  .hud {
-    top: calc(var(--chrome-edge) + 3.4rem);
-    font-size: 0.6rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud__word.is-rolling {
-    animation: none;
+  .corners__motto {
+    transition: opacity 0.3s linear;
   }
-  .hud__motto {
-    transition: opacity 0.2s linear;
-    translate: 0 0;
+  .corners__statement.is-away .corners__motto {
+    opacity: 0;
   }
 }
 
-/* The chrome always reads: the screen sinks into black under the top bar and
-   the docked motto, and along the bottom lines (phones have their own, in
+/* The chrome always reads: the screen sinks into black under the top bar, and along the bottom lines (phones have their own, in
    patio-compact.css) */
 @media (min-width: 800px) {
   .patio::after {

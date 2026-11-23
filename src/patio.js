@@ -535,13 +535,11 @@ export function initPatio(reduced = false) {
     calm.ry = h / 2;
   }
 
-  /* The visitor has started to explore: the big motto steps up into the
-     viewfinder (hud.js) and nothing dims behind it any more */
+  /* The wall is moving: the motto flaps away and comes back once it is still
+     (motto.js). While it is away nothing dims behind it. */
   let docked = false;
   function explored() {
-    if (docked) return;
-    docked = true;
-    document.body.classList.add("motto-docked");
+    window.dispatchEvent(new Event("recreo:wall-active"));
   }
 
   /** 0 → the piece is clear of the motto, 1 → it is right behind it. */
@@ -647,6 +645,7 @@ export function initPatio(reduced = false) {
   const ac = new AbortController();
   const { signal } = ac;
   window.addEventListener("resize", layout, { signal });
+  window.addEventListener("recreo:motto", (e) => { docked = !e.detail?.shown; }, { signal });
 
   /* ---- render loop: lerped pan + velocity-driven 3D tilt ---- */
   const pos = { x: 0, y: 0 };
@@ -862,6 +861,8 @@ export function initPatio(reduced = false) {
     const { video, tile } = preview;
     preview = null;
     if (!canHover) tile.classList.remove("is-hot");
+    /* The film flew into the open work (tile-transition3d.js): it is not ours any more */
+    if (video.dataset.flown) return;
     const remove = () => {
       video.pause();
       video.removeAttribute("src");
@@ -1042,6 +1043,7 @@ export function initPatio(reduced = false) {
       explored();
     }
     if (!dragged) return;
+    explored();
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
