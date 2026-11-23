@@ -1,7 +1,8 @@
 import gsap from "gsap";
 import { siteList } from "./site-texts-apply.js";
+import { tick } from "./sound.js";
 
-/** Picaresco / cheeky verbs — contrast with “but seriously”. Title Case. */
+/** Picaresco / cheeky verbs — contrast with “but seriously”. */
 const DEFAULT_WORDS = [
   "Play",
   "Misbehave",
@@ -23,333 +24,279 @@ const DEFAULT_WORDS = [
   "Cut Loose",
 ];
 
-/* The verbs can be changed in the panel (/admin → Textos); read once the
-   texts have arrived, i.e. when the motto starts. */
-let WORDS = DEFAULT_WORDS;
+/* ---- The motto as a split-flap board ----
+   Every letter is a flap. The verb changes like a departures board: the
+   letters that change run through a few others before they land. When the
+   visitor drags or zooms the wall, the whole motto flaps away letter by
+   letter; after a few seconds of stillness it flaps back.
+   One font, one weight for every line, and nothing is masked, so no letter
+   is ever cut. */
 
-/* One verb on screen, then a masked roll to the next, like a counter: the two
-   verbs are locked one above the other with a strip of black between them and
-   travel together, so the line never holds two words on top of each other.
-   No fade, so nothing ever shows as a ghost. */
-const HOLD = 1.9;
-const ROLL = 0.9;
-/* Black between the two verbs while they roll, as a share of the cap height */
-const ROLL_GAP = 0.34;
-/* Extra pad for compound phrases */
-const WIDTH_PAD = 14;
+/** Seconds a verb stays before the next one */
+const HOLD = 2.6;
+/** Seconds of stillness before the motto comes back */
+const IDLE = 2.8;
+/** Seconds per flap (one character to the next) */
+const FLIP = 0.075;
+/** Delay between neighbouring letters (s) */
+const STAGGER = 0.024;
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const BLANK = " ";
 
-/**
- * Center statement — three stacked lines:
- *   We like to
- *   [WORD]
- *   but seriously
- *
- * Layout (adaptive width) stays in `.corners__motto`.
- * Painted verbs live in a body-level layer — solid white.
- */
+/** Tracking of the motto, in em (matches editorial.css) */
+const TRACK = -0.045;
+
 export function initMotto() {
+  const statement = document.querySelector(".corners__statement");
+  const root = statement?.querySelector(".corners__motto");
+  if (!root || root.dataset.flaps) return;
+  root.dataset.flaps = "1";
+
   const fromPanel = siteList("home.motto.words");
-  WORDS = fromPanel.length ? fromPanel : DEFAULT_WORDS;
-  const root = document.querySelector(".corners__motto");
-  const slot = root?.querySelector(".corners__motto-slot");
-  const clip = root?.querySelector(".corners__motto-clip");
-  let layoutWord = root?.querySelector(".corners__motto-word");
-  if (!root || !slot || !clip || !layoutWord) return;
-
-  let sizer = slot.querySelector(".corners__motto-sizer");
-  if (!sizer) {
-    sizer = document.createElement("span");
-    sizer.className = "corners__motto-sizer";
-    sizer.setAttribute("aria-hidden", "true");
-    slot.insertBefore(sizer, clip);
-  }
-
-  layoutWord.setAttribute("aria-hidden", "true");
-
-  const layer = document.createElement("div");
-  layer.className = "motto-verb-layer";
-  layer.setAttribute("aria-hidden", "true");
-
-  const stage = document.createElement("div");
-  stage.className = "motto-verb-layer__stage";
-  layer.appendChild(stage);
-  document.body.appendChild(layer);
+  const words = (fromPanel.length ? fromPanel : DEFAULT_WORDS).map((w) => String(w).toUpperCase());
+  const lineText = (sel, fallback) => (root.querySelector(sel)?.textContent?.trim() || fallback).toUpperCase();
+  const beforeText = lineText('[data-text="home.motto.before"]', "We like to");
+  const afterText = lineText('[data-text="home.motto.after"]', "but seriously");
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wrapIndex = gsap.utils.wrap(0, WORDS.length);
 
-  const measureWord = (text) => {
-    const probe = document.createElement("span");
-    probe.className = "corners__motto-word corners__motto-probe";
-    probe.textContent = text;
-    probe.setAttribute("aria-hidden", "true");
-    root.appendChild(probe);
-    const w = Math.ceil(probe.getBoundingClientRect().width) + WIDTH_PAD;
-    probe.remove();
-    return Math.max(w, 1);
+  /* Advance widths of the bold caps, in em, from the font itself */
+  const ctx = document.createElement("canvas").getContext("2d");
+  const family = getComputedStyle(root).fontFamily;
+  const widthCache = new Map();
+  const advance = (ch) => {
+    if (widthCache.has(ch)) return widthCache.get(ch);
+    let w = 0.6;
+    if (ctx) {
+      ctx.font = `700 100px ${family}`;
+      w = ctx.measureText(ch).width / 100;
+    }
+    w = Math.max(0, w + TRACK);
+    /* Word spaces read wider on a board, where every letter has its own flap */
+    if (ch === " ") w = Math.max(w, 0.26);
+    widthCache.set(ch, w);
+    return w;
   };
 
-  const setSizer = (text) => {
-    sizer.textContent = text;
-    layoutWord.textContent = text;
+  /* ---- Build the board ---- */
+  const sr = document.createElement("span");
+  sr.className = "flapboard__sr";
+  const say = (verb) => {
+    sr.textContent = `${beforeText} ${verb} ${afterText}`.toLowerCase();
   };
 
-  const lockWidth = (w) => {
-    gsap.set(slot, { width: w });
-  };
-
-  const makeWord = (text) => {
+  const makeRow = (className) => {
     const el = document.createElement("span");
-    el.className = "motto-verb-layer__word";
-    el.textContent = text;
-    /* Center in stage so width adapt expands/shrinks from center */
-    gsap.set(el, { left: "50%", xPercent: -50, y: 0 });
-    return el;
+    el.className = className;
+    return { el, cells: [] };
   };
 
-  let wordEl = makeWord(WORDS[0]);
-  stage.appendChild(wordEl);
+  const makeCell = (row, ch) => {
+    const el = document.createElement("span");
+    el.className = "flap";
+    const glyph = document.createElement("span");
+    glyph.className = "flap__ch";
+    el.appendChild(glyph);
+    const cell = { el, glyph, char: BLANK, tl: null };
+    setChar(cell, ch);
+    el.style.width = `${advance(ch)}em`;
+    row.el.appendChild(el);
+    row.cells.push(cell);
+    return cell;
+  };
 
-  const syncLayerBox = () => {
-    const cs = getComputedStyle(root);
-    layer.style.fontFamily = cs.fontFamily;
-    layer.style.fontSize = cs.fontSize;
-    layer.style.fontWeight = cs.fontWeight;
-    layer.style.fontStyle = "normal";
-    layer.style.letterSpacing = cs.letterSpacing;
+  function setChar(cell, ch) {
+    cell.char = ch;
+    cell.glyph.textContent = ch === BLANK ? " " : ch;
+  }
 
-    const r = slot.getBoundingClientRect();
-    const fs = parseFloat(cs.fontSize) || 16;
-    /* Large bleed so descenders / slide travelers never meet the edge */
-    const bleed = Math.ceil(fs * 1.15);
-    gsap.set(layer, {
-      left: r.left - 8,
-      top: r.top - bleed,
-      width: Math.ceil(r.width) + 16,
-      height: Math.ceil(r.height) + bleed * 2,
+  const top = makeRow("flapline");
+  const verbLine = document.createElement("span");
+  verbLine.className = "flapline flapline--verb";
+  const open = makeRow("flaprow");
+  const verb = makeRow("flaprow");
+  const close = makeRow("flaprow");
+  verbLine.append(open.el, verb.el, close.el);
+  const bottom = makeRow("flapline");
+
+  [...beforeText].forEach((ch) => makeCell(top, ch));
+  makeCell(open, "[");
+  [...words[0]].forEach((ch) => makeCell(verb, ch));
+  makeCell(close, "]");
+  [...afterText].forEach((ch) => makeCell(bottom, ch));
+
+  const board = document.createElement("span");
+  board.className = "flapboard";
+  board.setAttribute("aria-hidden", "true");
+  board.append(top.el, verbLine, bottom.el);
+
+  root.replaceChildren(sr, board);
+  root.removeAttribute("aria-live");
+  say(words[0]);
+
+  /* ---- Flaps ---- */
+  const randomChar = () => ALPHABET[(Math.random() * ALPHABET.length) | 0];
+
+  /**
+   * Flip one cell to `target`, running through `steps` random letters first.
+   * keepWidth: the cell keeps its place (the motto leaving), else it eases to
+   * the width of the letter it lands on. Returns the time it ends (s).
+   */
+  const flipCell = (cell, target, delay, steps, { keepWidth = false, onDone } = {}) => {
+    cell.tl?.kill();
+    const seq = [];
+    for (let i = 0; i < steps; i++) seq.push(randomChar());
+    seq.push(target);
+    const tl = gsap.timeline({
+      delay,
+      onStart: () => cell.el.classList.add("is-flipping"),
+      onComplete: () => {
+        cell.el.classList.remove("is-flipping");
+        gsap.set(cell.glyph, { clearProps: "scale" });
+        cell.tl = null;
+        onDone?.();
+      },
     });
-    gsap.set(stage, {
-      top: bleed + opticalNudge(r.top),
-      left: 8,
-      width: Math.ceil(r.width),
-      height: Math.ceil(r.height),
+    if (!keepWidth) {
+      tl.to(cell.el, { width: `${advance(target)}em`, duration: seq.length * FLIP, ease: "power2.inOut" }, 0);
+    }
+    seq.forEach((ch, k) => {
+      const at = k * FLIP;
+      tl.to(cell.glyph, { scaleY: 0, duration: FLIP / 2, ease: "power1.in" }, at)
+        .call(() => {
+          setChar(cell, ch);
+          tick();
+        }, null, at + FLIP / 2)
+        .to(cell.glyph, { scaleY: 1, duration: FLIP / 2, ease: "power1.out" }, at + FLIP / 2);
     });
+    cell.tl = tl;
+    return delay + seq.length * FLIP;
+  };
 
-    /* While a roll runs, the verb's caps are the mask: the words roll through
-       them and never past them. At rest there is no mask, so nothing is cut. */
-    if (rolling) {
-      const band = lineBand(fs);
-      const below = Math.max(0, Math.ceil(r.height) - band.top - band.height);
-      stage.style.clipPath = `inset(${band.top}px -100vw ${below}px -100vw)`;
-    } else {
-      stage.style.clipPath = "";
+  /** Set a row to `text` (cells added or taken away as needed) */
+  const flipRow = (row, text, start, { keepWidth = false, all = false } = {}) => {
+    const chars = [...text];
+    while (row.cells.length < chars.length) {
+      const cell = makeCell(row, BLANK);
+      cell.el.style.width = "0em";
     }
-  };
-
-  /* The motto's lines sit tight (line-height 0.9), so the verb's own line box
-     overlaps its neighbours. The mask is the ink of the caps instead: from the
-     cap line to the baseline, with a hair of air. Font metrics from canvas. */
-  let metricsCtx = null;
-  const capInk = () => {
-    const cs = getComputedStyle(wordEl);
-    metricsCtx ||= document.createElement("canvas").getContext("2d");
-    if (!metricsCtx) return null;
-    metricsCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    /* Caps only: a Q's tail would push the mask down onto "but seriously" */
-    const m = metricsCtx.measureText("HOX");
-    if (!Number.isFinite(m.fontBoundingBoxAscent)) return null;
-    const size = parseFloat(cs.fontSize) || 16;
-    const lineH = parseFloat(cs.lineHeight) || size;
-    const baseline = (lineH - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-    return { baseline, cap: m.actualBoundingBoxAscent, under: Math.max(0, m.actualBoundingBoxDescent) };
-  };
-
-  /* The verb is painted apart from the motto, so its line box alone does not
-     centre it. Its caps go in the optical middle of the lines around it:
-     halfway between the baseline of "we like to" and the cap line of "but
-     seriously", at every size. */
-  const lines = root.querySelectorAll(".corners__motto-line");
-  const lineAbove = lines[0];
-  const lineBelow = lines[lines.length - 1];
-
-  /** Baseline and cap height of a one-line, one-font motto line, on the page */
-  const textInk = (el) => {
-    const cs = getComputedStyle(el);
-    metricsCtx ||= document.createElement("canvas").getContext("2d");
-    if (!metricsCtx) return null;
-    metricsCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const m = metricsCtx.measureText("HOX");
-    if (!Number.isFinite(m.fontBoundingBoxAscent)) return null;
-    const lineH = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) || 16;
-    const top = el.getBoundingClientRect().top;
-    const base = top + (lineH - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-    return { base, cap: m.actualBoundingBoxAscent };
-  };
-
-  /** How far to move the stage (whose top sits at stageTop) to centre the caps */
-  const opticalNudge = (stageTop) => {
-    if (!lineAbove || !lineBelow || lineAbove === lineBelow) return 0;
-    const above = textInk(lineAbove);
-    const below = textInk(lineBelow);
-    const ink = capInk();
-    if (!above || !below || !ink) return 0;
-    const capTop = stageTop + wordEl.offsetTop + ink.baseline - ink.cap;
-    const now = capTop + ink.cap / 2;
-    const want = (above.base + below.base - below.cap) / 2;
-    return Math.round((want - now) * 2) / 2;
-  };
-
-  /** Where the verb's caps sit in the stage: the window the words roll through */
-  const lineBand = (fs) => {
-    const air = fs * 0.03;
-    const top = wordEl.offsetTop;
-    const ink = capInk();
-    if (!ink) {
-      const pad = parseFloat(getComputedStyle(wordEl).paddingBottom) || 0;
-      const h = wordEl.offsetHeight - pad;
-      return { top: Math.floor(top), height: Math.ceil(h), line: h };
-    }
-    const inkTop = top + ink.baseline - ink.cap - air;
-    const height = ink.cap + ink.under + air * 2;
-    return { top: Math.floor(inkTop), height: Math.ceil(height), line: height };
-  };
-
-  const pruneExtras = (keep) => {
-    stage.querySelectorAll(".motto-verb-layer__word").forEach((el) => {
-      if (el !== keep) el.remove();
-    });
-  };
-
-  let rolling = false;
-  const killTween = () => {
-    if (tween) {
-      tween.kill();
-      tween = null;
-    }
-    rolling = false;
-  };
-
-  setSizer(WORDS[0]);
-  let currentW = measureWord(WORDS[0]);
-  lockWidth(currentW);
-  syncLayerBox();
-  gsap.set(wordEl, { y: 0, xPercent: -50, autoAlpha: 1 });
-
-  let index = 0;
-  let tween = null;
-  let timer = null;
-  let killed = false;
-  let raf = 0;
-
-  const scheduleSync = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      if (!killed) syncLayerBox();
-    });
-  };
-
-  window.addEventListener("resize", scheduleSync);
-
-  const schedule = () => {
-    if (killed) return;
-    if (timer) window.clearTimeout(timer);
-    timer = window.setTimeout(swap, HOLD * 1000);
-  };
-
-  const applyWord = (i) => {
-    killTween();
-    wordEl.textContent = WORDS[i];
-    setSizer(WORDS[i]);
-    currentW = measureWord(WORDS[i]);
-    lockWidth(currentW);
-    syncLayerBox();
-    gsap.set(wordEl, { y: 0, xPercent: -50, autoAlpha: 1, clearProps: "transform" });
-    /* Re-apply center after clearProps */
-    gsap.set(wordEl, { left: "50%", xPercent: -50, y: 0 });
-    pruneExtras(wordEl);
-    index = i;
-  };
-
-  const swap = () => {
-    if (killed) return;
-    const next = wrapIndex(index + 1);
-
-    if (reduce) {
-      applyWord(next);
-      schedule();
-      return;
-    }
-
-    killTween();
-    pruneExtras(wordEl);
-
-    const nextText = WORDS[next];
-    const nextW = measureWord(nextText);
-
-    const outgoing = wordEl;
-    const incoming = makeWord(nextText);
-    stage.appendChild(incoming);
-
-    /* The slot (and the brackets around it) glides from one verb's width to
-       the next's in step with the roll; the words are centred, so the layer
-       just follows it */
-    setSizer(nextText);
-    rolling = true;
-    syncLayerBox();
-
-    const fs = parseFloat(getComputedStyle(root).fontSize) || 16;
-    const band = lineBand(fs);
-    const travel = band.line * (1 + ROLL_GAP);
-
-    gsap.set(outgoing, { y: 0, xPercent: -50, autoAlpha: 1 });
-    gsap.set(incoming, { y: travel, xPercent: -50, autoAlpha: 1 });
-
-    tween = gsap
-      .timeline({
-        onComplete: () => {
-          rolling = false;
-          outgoing.remove();
-          wordEl = incoming;
-          index = next;
-          currentW = nextW;
-          setSizer(nextText);
-          lockWidth(nextW);
-          syncLayerBox();
-          gsap.set(incoming, { y: 0, left: "50%", xPercent: -50, autoAlpha: 1 });
-          tween = null;
-          schedule();
-        },
-      })
-      .to([outgoing, incoming], { y: `-=${travel}`, duration: ROLL, ease: "power4.inOut" }, 0)
-      .fromTo(
-        slot,
-        { width: currentW },
-        { width: nextW, duration: ROLL, ease: "power4.inOut", onUpdate: syncLayerBox },
-        0
+    let end = start;
+    row.cells.slice().forEach((cell, i) => {
+      const target = chars[i] ?? BLANK;
+      const extra = i >= chars.length;
+      if (!all && !extra && cell.char === target && !cell.tl) return;
+      const steps = target === BLANK ? 1 + ((Math.random() * 2) | 0) : 2 + ((Math.random() * 3) | 0);
+      const delay = start + i * STAGGER;
+      end = Math.max(
+        end,
+        flipCell(cell, target, delay, steps, {
+          keepWidth,
+          onDone: extra && !keepWidth
+            ? () => {
+                gsap.to(cell.el, {
+                  width: 0,
+                  duration: 0.18,
+                  ease: "power2.out",
+                  onComplete: () => {
+                    cell.el.remove();
+                    row.cells = row.cells.filter((c) => c !== cell);
+                  },
+                });
+              }
+            : undefined,
+        })
       );
+    });
+    return end;
   };
 
-  gsap.fromTo(
-    layer,
-    { autoAlpha: 0 },
-    {
-      autoAlpha: 1,
-      duration: 0.45,
-      ease: "expo.out",
-      onComplete: () => gsap.set(layer, { clearProps: "opacity" }),
-    }
-  );
+  /* ---- State ---- */
+  let index = 0;
+  let shown = true;
+  let busyUntil = 0;
+  let verbTimer = 0;
+  let idleTimer = 0;
 
-  schedule();
+  const now = () => performance.now() / 1000;
+  const announce = () =>
+    window.dispatchEvent(new CustomEvent("recreo:motto", { detail: { shown } }));
+
+  const nextVerb = () => {
+    if (!shown || now() < busyUntil) return scheduleVerb();
+    index = (index + 1) % words.length;
+    const text = words[index];
+    say(text);
+    if (reduce) {
+      verb.cells.forEach((c) => c.el.remove());
+      verb.cells = [];
+      [...text].forEach((ch) => makeCell(verb, ch));
+    } else {
+      busyUntil = now() + flipRow(verb, text, 0);
+    }
+    scheduleVerb();
+  };
+
+  function scheduleVerb() {
+    window.clearTimeout(verbTimer);
+    verbTimer = window.setTimeout(nextVerb, HOLD * 1000);
+  }
+
+  const rows = [top, open, verb, close, bottom];
+  /* Offsets so the board reads left to right, top to bottom */
+  const rowStart = (r) => ({ 0: 0, 1: 0.07, 2: 0.07 + STAGGER, 3: 0.07 + STAGGER * 14, 4: 0.14 })[r];
+
+  const leave = () => {
+    if (!shown) return;
+    shown = false;
+    statement.classList.add("is-away");
+    announce();
+    if (reduce) return;
+    let end = 0;
+    rows.forEach((row, r) => {
+      end = Math.max(end, flipRow(row, BLANK.repeat(row.cells.length), rowStart(r) * 0.6, { keepWidth: true, all: true }));
+    });
+    busyUntil = now() + end;
+  };
+
+  const comeBack = () => {
+    if (shown) return;
+    shown = true;
+    statement.classList.remove("is-away");
+    announce();
+    if (reduce) return;
+    const texts = [beforeText, "[", words[index], "]", afterText];
+    let end = 0;
+    rows.forEach((row, r) => {
+      end = Math.max(end, flipRow(row, texts[r], rowStart(r), { all: true }));
+    });
+    busyUntil = now() + end;
+    scheduleVerb();
+  };
+
+  /* The wall tells us when it moves (patio.js) */
+  const onWallActive = () => {
+    leave();
+    window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(comeBack, IDLE * 1000);
+  };
+  window.addEventListener("recreo:wall-active", onWallActive);
+
+  /* Brought in on the board itself: the first letters flap into place */
+  if (!reduce) {
+    rows.forEach((row, r) => {
+      const texts = [beforeText, "[", words[0], "]", afterText];
+      row.cells.forEach((c) => setChar(c, BLANK));
+      flipRow(row, texts[r], rowStart(r), { all: true });
+    });
+  }
+
+  announce();
+  scheduleVerb();
 
   return () => {
-    killed = true;
-    if (timer) window.clearTimeout(timer);
-    timer = null;
-    killTween();
-    if (raf) cancelAnimationFrame(raf);
-    window.removeEventListener("resize", scheduleSync);
-    layer.remove();
+    window.clearTimeout(verbTimer);
+    window.clearTimeout(idleTimer);
+    window.removeEventListener("recreo:wall-active", onWallActive);
+    rows.forEach((row) => row.cells.forEach((c) => c.tl?.kill()));
   };
 }

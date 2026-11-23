@@ -85,7 +85,7 @@ export function initNav() {
           y: -16,
           duration: 0.26,
           stagger: { each: 0.03, from: "end" },
-          ease: "power3.in",
+          ease: "expo.in",
         });
       if (focusTrigger) trigger.focus();
       return;
@@ -107,7 +107,7 @@ export function initNav() {
           y: -8,
           duration: 0.28,
           stagger: { each: 0.03, from: "end" },
-          ease: "power3.in",
+          ease: "expo.in",
         },
         0
       )

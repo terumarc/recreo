@@ -11,6 +11,8 @@ import { previewOf } from "./data/preview.js";
 import { setCursorCaption } from "./cursor.js";
 import "./patio-live.css";
 import "./patio-compact.css";
+import "./patio-slate.css";
+import { click as soundClick } from "./sound.js";
 
 /**
  * "El patio" — infinite draggable 3D grid (phantom.land-style).
@@ -45,37 +47,35 @@ const ASPECT_PORTRAIT = ASPECT.portrait;
 const ASPECT_MIN = 0.45;
 const ASPECT_MAX = 2.4;
 const TILE_FILL = 0.92; // fraction of cell — room for mixed portrait/landscape
-const DEFAULT_ZOOM = 1.18;
+/** Caption under each piece: its height and the gap above it (px)… */
+const CAP_H = 30;
+const CAP_GAP = 10;
+/** …and how much of the cell the piece and its caption may fill. */
+const SLATE_FILL = 0.74;
+const DEFAULT_ZOOM = 1.02;
+/** Drag speed (px per frame) at which the wall gives the most */
+const FLOW_MAX_G = 38;
 
 /* ---- Compact grid (phones, narrow windows) — see patio-compact.css ----
-   The desktop grid cut down to a phone shows three or four pieces and a lot of
-   black. Below COMPACT_MAX_W the grid becomes a wall of its own:
-     · columns of one width, each piece as wide as its column and as tall as
-       its own format asks — stacked with one even gutter (masonry), so there
-       are no empty cells and eight to ten pieces are in view
-     · every column starts at a different height and wraps on its own, so no
-       two rows ever line up
-     · a much gentler dome, so pieces do not look crooked on a narrow screen
-     · pieces passing behind the motto dim and shrink (the calm band) */
+   Below COMPACT_MAX_W the slates are two to a row and a little taller than
+   wide, under a much gentler dome so they do not look crooked on a narrow
+   screen; pieces passing behind the motto dim and shrink (the calm band). */
 /** Widest viewport that still gets the compact grid (px). Matches patio-compact.css. */
 const COMPACT_MAX_W = 799;
 /** Column width as a share of the viewport width: 0.44 → about 2¼ columns in view. */
-const COMPACT_COL_W = 0.44;
-/** Gutter between pieces, as a share of the column width. */
-const COMPACT_GUTTER = 0.075;
+const COMPACT_COL_W = 0.5;
+/** Compact cells are a little taller than wide (reels sit well in them). */
+const COMPACT_CELL_RATIO = 0.92;
 /** How far a piece dims (0 → not at all, 1 → gone) and shrinks behind the motto. */
 const CALM_DIM = 0.78;
-const CALM_SHRINK = 0.1;
+const CALM_SHRINK = 0;
 
 /* ---- Desktop grid ---- */
 /** Cell size as a share of the viewport (and its floor in px): about 10–12 pieces in view. */
-const CELL_W = 0.25;
-const CELL_W_MIN = 220;
-const CELL_H = 0.33;
+const CELL_W = 0.205;
+const CELL_W_MIN = 210;
+const CELL_H = 0.29;
 const CELL_H_MIN = 210;
-/** How far the pieces at the sides turn with the dome (deg). Compact: COMPACT_TILE_ROT. */
-const TILE_ROT_DEG = 28;
-const COMPACT_TILE_ROT = 13;
 
 /* ---- Entrance: the pieces arrive from the middle of the view outwards ---- */
 /** From the first piece to the last one in view (s). */
@@ -298,12 +298,38 @@ function revealWhenLoaded(media) {
   img.addEventListener("error", done, { once: true });
 }
 
+/* ---- The cell: every piece hangs on the wall with its caption ----
+   The title in bold caps under the piece, aligned to its left edge, its
+   number set apart on the right; client, what it is and the year below, in
+   small caps. Registration marks at the corners instead of grid lines. */
+
+/** "EVRA — QUIETLY ACTIVE" → { client: "EVRA", title: "QUIETLY ACTIVE" } */
+function splitName(p) {
+  const name = String(p.name || "").trim();
+  const m = /^(.+?)\s+[—–]\s+(.+)$/.exec(name);
+  if (m) return { client: p.client || m[1], title: m[2] };
+  return { client: p.client || "", title: name };
+}
+
+function slateHTML(p, number) {
+  const { client, title } = splitName(p);
+  const kind = String(p.meta || "").split(/\s+·\s+/)[0]?.trim() || "";
+  const meta = [client, kind, p.year ? String(p.year) : ""].filter(Boolean).join(" · ");
+  const num = String(number).padStart(2, "0");
+  return `<div class="tile__cap" aria-hidden="true">
+    <p class="tile__line"><span class="tile__title">${escapeAttr(title)}</span><span class="tile__num">${num}</span></p>
+    <p class="tile__info">${escapeAttr(meta)}</p>
+  </div>`;
+}
+
 /** Creates the tile DOM synchronously (before the custom cursor binds [data-cursor]). */
 export function buildPatio() {
   const plane = document.querySelector(".patio__plane");
   if (!plane) return;
 
   const layout = buildGridLayout(COLS, ROWS);
+  /* Each work keeps one number wherever it turns up on the wall */
+  const numberOf = new Map(getCatalog().map((p, i) => [p.id, i + 1]));
   const frag = document.createDocumentFragment();
   for (let i = 0; i < COLS * ROWS; i++) {
     const p = layout[i];
@@ -329,7 +355,7 @@ export function buildPatio() {
     } else if (p.url) {
       tile.dataset.url = p.url;
     }
-    tile.innerHTML = tileMediaHTML(p);
+    tile.innerHTML = slateHTML(p, numberOf.get(p.id) ?? i + 1) + tileMediaHTML(p);
     const media = tile.querySelector(".tile__media");
     if (media) media.style.aspectRatio = `${aspect}`;
     revealWhenLoaded(media);
@@ -364,8 +390,8 @@ function initTileCarousels(tileEls, reduced) {
     const advance = () => {
       if (paused) return;
       const next = (index + 1) % imgs.length;
-      gsap.to(imgs[index], { opacity: 0, duration: CAROUSEL_FADE, ease: "power2.inOut", overwrite: "auto" });
-      gsap.to(imgs[next], { opacity: 1, duration: CAROUSEL_FADE, ease: "power2.inOut", overwrite: "auto" });
+      gsap.to(imgs[index], { opacity: 0, duration: CAROUSEL_FADE, ease: "expo.inOut", overwrite: "auto" });
+      gsap.to(imgs[next], { opacity: 1, duration: CAROUSEL_FADE, ease: "expo.inOut", overwrite: "auto" });
       imgs[index].classList.remove("is-active");
       imgs[next].classList.add("is-active");
       index = next;
@@ -430,6 +456,7 @@ export function initPatio(reduced = false) {
   const disposeCarousels = initTileCarousels(els, reduced);
   initDetail({
     onOpen: (tileEl) => {
+      explored();
       frozenTileEl = tileEl;
       gridPaused = true;
       patio.classList.add("patio--dimmed");
@@ -511,8 +538,16 @@ export function initPatio(reduced = false) {
     calm.ry = h / 2;
   }
 
+  /* The wall is moving: the motto flaps away and comes back once it is still
+     (motto.js). While it is away nothing dims behind it. */
+  let docked = false;
+  function explored() {
+    window.dispatchEvent(new Event("recreo:wall-active"));
+  }
+
   /** 0 → the piece is clear of the motto, 1 → it is right behind it. */
   function behindMotto(box) {
+    if (docked) return 0;
     let m;
     if (compact) {
       /* How far the piece reaches into the band (negative while clear of it).
@@ -533,56 +568,35 @@ export function initPatio(reduced = false) {
     return m * m * (3 - 2 * m);
   }
 
+  /* The tile is the whole cell; the piece and its caption sit in the middle
+     as one block (patio-slate.css places them from --mw, --mh and --cap) */
   function sizeTile(t) {
-    const { w, h } = fitTileInCell(cellW, cellH, t.aspect);
+    /* A hair of air round each cell: cells that meet edge to edge on the
+       curved wall cut through each other in 3D, and the browser has to split
+       them every frame. The middle of each cell stays where it was. */
+    const gap = Math.round(Math.min(cellW, cellH) * 0.06);
+    const w = cellW - gap * 2;
+    const h = cellH - gap * 2;
     t.el.style.width = `${w}px`;
+    t.el.style.height = `${h}px`;
     const media = t.el.querySelector(".tile__media");
-    if (media) media.style.aspectRatio = `${t.aspect}`;
+    if (media) {
+      const cap = compact ? CAP_H * 0.85 + CAP_GAP * 0.7 : CAP_H + CAP_GAP;
+      const fill = compact ? 0.94 : SLATE_FILL / 0.88;
+      const fit = fitTileInCell(w, h - cap / fill, t.aspect, fill);
+      media.style.width = `${fit.w}px`;
+      media.style.height = `${fit.h}px`;
+      media.style.aspectRatio = `${t.aspect}`;
+      t.el.style.setProperty("--mw", `${fit.w}px`);
+      t.el.style.setProperty("--mh", `${fit.h}px`);
+      t.el.style.setProperty("--cap", `${cap}px`);
+    }
     applyOrientationClass(t.el, t.aspect);
     t.w = w;
     t.h = h;
-    t.baseX = t.col * cellW + (cellW - w) / 2;
-    t.baseY = t.row * cellH + (cellH - h) / 2;
+    t.baseX = t.col * cellW + gap;
+    t.baseY = t.row * cellH + gap;
     t.wrapY = wrapY;
-  }
-
-  /* Compact: one column of the wall — pieces stacked with an even gutter.
-     The column is as tall as its pieces add up to, and wraps on that. */
-  function stackColumn(col) {
-    const gutter = Math.round(cellW * COMPACT_GUTTER);
-    const w = cellW - gutter;
-    const column = tiles.filter((t) => t.col === col);
-    /* Each column starts at its own height so the tops never line up */
-    let y = ((col * 0.618) % 1) * cellW;
-    const top = y;
-    let tallest = 0;
-    for (const t of column) {
-      const h = w / t.aspect;
-      t.el.style.width = `${w}px`;
-      const media = t.el.querySelector(".tile__media");
-      if (media) media.style.aspectRatio = `${t.aspect}`;
-      applyOrientationClass(t.el, t.aspect);
-      t.w = w;
-      t.h = h;
-      t.baseX = col * cellW + gutter / 2;
-      t.baseY = y;
-      y += h + gutter;
-      tallest = Math.max(tallest, h);
-    }
-    /* Headroom above the view: a piece is always fully out before it wraps */
-    const head = tallest * 1.2 + cellW * 0.5;
-    const wrap = gsap.utils.wrap(-head, y - top - head);
-    for (const t of column) t.wrapY = wrap;
-  }
-
-  let restackQueued = false;
-  function restackSoon() {
-    if (restackQueued) return;
-    restackQueued = true;
-    requestAnimationFrame(() => {
-      restackQueued = false;
-      if (compact) for (let col = 0; col < COLS; col++) stackColumn(col);
-    });
   }
 
   function layout() {
@@ -592,8 +606,8 @@ export function initPatio(reduced = false) {
     compact = vw <= COMPACT_MAX_W;
     patio.classList.toggle("patio--compact", compact);
     if (compact) {
-      cellW = gsap.utils.clamp(140, 300, vw * COMPACT_COL_W);
-      cellH = cellW; // nominal: compact columns have no rows (see stackColumn)
+      cellW = gsap.utils.clamp(150, 320, vw * COMPACT_COL_W);
+      cellH = cellW * COMPACT_CELL_RATIO;
     } else {
       cellW = Math.max(vw * CELL_W, CELL_W_MIN);
       cellH = Math.max(vh * CELL_H, CELL_H_MIN);
@@ -608,8 +622,7 @@ export function initPatio(reduced = false) {
     wrapX = gsap.utils.wrap(-cellW * 1.5, COLS * cellW - cellW * 1.5);
     wrapY = gsap.utils.wrap(-cellH * 1.5, ROWS * cellH - cellH * 1.5);
 
-    if (compact) for (let col = 0; col < COLS; col++) stackColumn(col);
-    else tiles.forEach(sizeTile);
+    tiles.forEach(sizeTile);
   }
   // Wheel/pinch zoom on the plane: from the resting zoom up to ZOOM_MAX, never
   // below it, so the wrap headroom never becomes visible.
@@ -633,8 +646,7 @@ export function initPatio(reduced = false) {
       if (Math.abs(next - t.aspect) < 0.02) return;
       t.aspect = next;
       /* Compact: a new height moves everything under it in the column */
-      if (compact) restackSoon();
-      else sizeTile(t);
+      sizeTile(t);
     };
     if (img.complete) applyFromImg();
     else img.addEventListener("load", applyFromImg, { once: true });
@@ -643,6 +655,7 @@ export function initPatio(reduced = false) {
   const ac = new AbortController();
   const { signal } = ac;
   window.addEventListener("resize", layout, { signal });
+  window.addEventListener("recreo:motto", (e) => { docked = !e.detail?.shown; }, { signal });
 
   /* ---- render loop: lerped pan + velocity-driven 3D tilt ---- */
   const pos = { x: 0, y: 0 };
@@ -652,8 +665,14 @@ export function initPatio(reduced = false) {
   let dragScale = 1;
   let dragScaleTarget = 1;
   // Apply zoom via inline transform — avoids GSAP scale quickSetter fighting rotation setters.
+  /** Smoothed speed of the wall, for the give along the drag */
+  const flow = { x: 0, y: 0, moving: false };
   function applyZoomScale(s) {
-    zoomEl.style.transform = Math.abs(s - 1) < 0.0005 ? "" : `scale(${s})`;
+    /* Plus the give along the drag (see `flow` in the render loop) */
+    const gx = s * (1 + (Math.abs(flow?.x || 0) / FLOW_MAX_G) * 0.04);
+    const gy = s * (1 + (Math.abs(flow?.y || 0) / FLOW_MAX_G) * 0.04);
+    zoomEl.style.transform =
+      Math.abs(gx - 1) < 0.0005 && Math.abs(gy - 1) < 0.0005 ? "" : `scale(${gx.toFixed(4)}, ${gy.toFixed(4)})`;
   }
   /* Entrance: until it starts every piece is held back (hidden, small); from
      then on each one is let go at its own moment — the nearer the middle of the
@@ -685,6 +704,8 @@ export function initPatio(reduced = false) {
   const setRotY = gsap.quickSetter(world, "rotationY", "deg");
 
   let frame = 0;
+  /** Drag speed at which the wall gives the most (px per frame) */
+  const FLOW_MAX = FLOW_MAX_G;
 
   function render() {
     // Slow diagonal drift while idle keeps the grid alive
@@ -700,37 +721,55 @@ export function initPatio(reduced = false) {
     const vx = pos.x - prevX;
     const vy = pos.y - prevY;
 
-    // Fisheye: project each tile onto a sphere. Center of the viewport
-    // bulges toward the camera; edges recede and rotate tangent to the
-    // sphere surface, so the plane reads as a curved dome.
+    // The screen: the sheet of slates bends round the viewer like a wide
+    // cinema screen. Each cell is laid on a curve on both axes (a gentle
+    // cushion) and turned to face the middle, so neighbouring cells still meet
+    // edge to edge and the hairlines between them read as one curved grid.
     const cx = vw / 2;
     const cy = vh / 2;
-    /* Compact: a much gentler dome — on a narrow screen the full one makes
-       the pieces at the sides look crooked */
-    const BULGE = Math.min(vw, vh) * (compact ? 0.34 : 0.78);
-    const TILE_ROT = compact ? COMPACT_TILE_ROT : TILE_ROT_DEG;
-    /* Compact: the pieces at the corners a touch larger, to round the wall */
-    const CORNER_SCALE = compact ? 0.04 : 0;
-    /* Touch: the piece that is playing its film stands out a little */
-    const focusEl = compact && !canHover ? preview?.tile : null;
+    /* Compact: a much flatter screen — on a narrow one the full curve makes
+       the cells at the sides look crooked */
+    const RH = vw * (compact ? 2.2 : 1.15);
+    const RV = vh * (compact ? 3.2 : 1.7);
+    const Z_MAX = perspective * 0.62;
+    const DEG = 180 / Math.PI;
     const now = entranceStarted && !reduced ? performance.now() : 0;
+    const cullMargin = Math.max(cellW, cellH) * 0.35;
 
     for (const t of tiles) {
       if (frozenTileEl && t.el === frozenTileEl) continue;
 
       const x = wrapX(t.baseX + pos.x);
       const y = t.wrapY(t.baseY + pos.y);
-      const nx = (x + t.w / 2 - cx) / cx;
-      const ny = (y + t.h / 2 - cy) / cy;
+      const u = x + t.w / 2 - cx;
+      const v = y + t.h / 2 - cy;
+      const nx = u / cx;
+      const ny = v / cy;
       const d2 = Math.min(nx * nx + ny * ny, 2.4);
+      const ax = gsap.utils.clamp(-1.1, 1.1, u / RH);
+      const ay = gsap.utils.clamp(-1.1, 1.1, v / RV);
 
-      t.setX(x);
-      t.setY(y);
-      // Strong fisheye bowl — center recedes, edges wrap toward the lens.
-      t._z = -BULGE * (0.82 - d2 * 1.14) - BULGE * 0.12;
+      t._x = cx + RH * Math.sin(ax) - t.w / 2;
+      t._y = cy + RV * Math.sin(ay) - t.h / 2;
+      t.setX(t._x);
+      t.setY(t._y);
+      t._z = Math.min(Z_MAX, RH * (1 - Math.cos(ax)) + RV * (1 - Math.cos(ay)));
       t.setZ(t._z);
-      t.setRY(-nx * TILE_ROT * (1 + d2 * 0.08));
-      t.setRX(ny * TILE_ROT * (1 + d2 * 0.08));
+      t.setRY(-ax * DEG);
+      t.setRX(ay * DEG);
+
+      /* Cells well off the screen are not drawn at all: the browser then only
+         stacks the thirty-odd that can be seen instead of all of them */
+      const k = (perspective / Math.max(1, perspective - t._z)) * zoom * dragScale;
+      const pcx = cx + (t._x + t.w / 2 - cx) * k;
+      const pcy = cy + (t._y + t.h / 2 - cy) * k;
+      const hw = (t.w * k) / 2 + cullMargin;
+      const hh = (t.h * k) / 2 + cullMargin;
+      const off = pcx + hw < 0 || pcx - hw > vw || pcy + hh < 0 || pcy - hh > vh;
+      if (off !== t.off) {
+        t.off = off;
+        t.el.style.visibility = off ? "hidden" : "";
+      }
 
       if (!t.shown && entranceStarted && now >= t.showAt) t.shown = true;
 
@@ -743,8 +782,7 @@ export function initPatio(reduced = false) {
         targetAlpha = 1 - behind * CALM_DIM;
         /* A piece is being pointed at: the rest step back a little */
         if (hoverTile && t.el !== hoverTile) targetAlpha *= HOVER_OTHERS_ALPHA;
-        targetScale = (1 + d2 * CORNER_SCALE) * (1 - behind * CALM_SHRINK);
-        if (t.el === focusEl) targetScale *= 1.05;
+        targetScale = 1 - behind * CALM_SHRINK;
       }
 
       t.alpha += (targetAlpha - t.alpha) * 0.1;
@@ -755,6 +793,19 @@ export function initPatio(reduced = false) {
       t.setScaleY(t.scale);
 
       t._d2 = d2;
+    }
+
+    /* The wall gives a little in the direction of travel — it stretches
+       along the drag with its speed and settles as it slows. Folded into the
+       zoom transform the scene already has, so it adds no work. */
+    if (!reduced) {
+      flow.x += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vx) - flow.x) * 0.14;
+      flow.y += (gsap.utils.clamp(-FLOW_MAX, FLOW_MAX, vy) - flow.y) * 0.14;
+      const moving = Math.abs(flow.x) + Math.abs(flow.y) > 1.2;
+      if (moving !== flow.moving) {
+        flow.moving = moving;
+        document.body.classList.toggle("wall-moving", moving);
+      }
     }
 
     if (!reduced) {
@@ -783,6 +834,7 @@ export function initPatio(reduced = false) {
       e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
     const step = e.ctrlKey ? 0.004 : 0.002;
     zoomTarget = gsap.utils.clamp(baseZoom, ZOOM_MAX, zoomTarget - delta * step);
+    explored();
   };
   window.addEventListener("wheel", onWheel, { passive: false, signal });
 
@@ -808,8 +860,8 @@ export function initPatio(reduced = false) {
    * the box a little).
    */
   function screenBox(t) {
-    const x = wrapX(t.baseX + pos.x);
-    const y = t.wrapY(t.baseY + pos.y);
+    const x = t._x ?? wrapX(t.baseX + pos.x);
+    const y = t._y ?? t.wrapY(t.baseY + pos.y);
     const s = zoom * dragScale;
     const k = (s * perspective) / (perspective - s * (t._z ?? 0));
     const midX = vw / 2 + (x + t.w / 2 - vw / 2) * k;
@@ -847,34 +899,15 @@ export function initPatio(reduced = false) {
   /** The piece under the mouse (re-read with the preview check); it leaves the calm zone. */
   let hoverTile = null;
 
-  /** Touch screens have no cursor: the tile playing in the middle wears its name instead. */
-  function touchCaption(tileEl, on) {
-    if (canHover || !tileEl) return;
-    const media = tileEl.querySelector(".tile__media");
-    const name = tileEl.dataset.name?.trim();
-    if (!media || !name) return;
-    let cap = media.querySelector(".tile__caption");
-    if (!cap) {
-      if (!on) return;
-      cap = document.createElement("div");
-      cap.className = "tile__caption";
-      cap.setAttribute("aria-hidden", "true");
-      cap.innerHTML =
-        '<span class="tile__caption-line"><span class="tile__caption-name"></span></span><span class="tile__caption-line"><span class="tile__caption-meta"></span></span>';
-      cap.querySelector(".tile__caption-name").textContent = name;
-      cap.querySelector(".tile__caption-meta").textContent = tileEl.dataset.meta?.trim() || "";
-      media.appendChild(cap);
-    }
-    cap.classList.toggle("is-on", on);
-  }
-
   function stopPreview(now = false) {
     window.clearTimeout(previewTimer);
     previewWanted = null;
     if (!preview) return;
     const { video, tile } = preview;
     preview = null;
-    touchCaption(tile, false);
+    if (!canHover) tile.classList.remove("is-hot");
+    /* The film flew into the open work (tile-transition3d.js): it is not ours any more */
+    if (video.dataset.flown) return;
     const remove = () => {
       video.pause();
       video.removeAttribute("src");
@@ -914,7 +947,7 @@ export function initPatio(reduced = false) {
       () => {
         if (preview?.video !== video) return;
         video.classList.add("is-ready");
-        touchCaption(tileEl, true);
+        if (!canHover) tileEl.classList.add("is-hot");
       },
       { once: true }
     );
@@ -953,8 +986,11 @@ export function initPatio(reduced = false) {
       if (el && !tileOf.get(el)?.shown) el = null;
     }
     if (el === hoverTile) return;
+    hoverTile?.classList.remove("is-hot");
     hoverTile = el;
-    setCursorCaption(el ? { name: el.dataset.name, meta: el.dataset.meta } : null);
+    if (el) soundClick();
+    /* The slate already carries the name: the cell lights up instead of a caption */
+    el?.classList.add("is-hot");
   }
 
   /** The tile that should be playing right now, if any. */
@@ -1048,8 +1084,12 @@ export function initPatio(reduced = false) {
     if (!dragging || e.pointerId !== activePointer) return;
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
     // Movement beyond slop → pan intent, never open detail.
-    if (!dragged && dist > CLICK_SLOP) dragged = true;
+    if (!dragged && dist > CLICK_SLOP) {
+      dragged = true;
+      explored();
+    }
     if (!dragged) return;
+    explored();
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;

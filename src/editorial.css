@@ -105,6 +105,37 @@ body .corners__services:focus-visible {
   }
 }
 
+/* Phones: one bottom bar on one grid. The tagline sits over the services
+   line, which always breaks into two even lines, and Sound OFF shares the
+   baseline of the last one on the right. One size for all three. */
+@media (max-width: 640px) {
+  body .corners__services,
+  body .corners__tagline {
+    font-size: min(0.72rem, 3.5vw);
+    line-height: 1.3;
+    letter-spacing: var(--meta-track);
+  }
+
+  body .corners__services {
+    max-width: min(26ch, calc(100vw - 2 * var(--chrome-edge) - 5.5rem));
+    text-wrap: balance;
+  }
+
+  body .corners__tagline {
+    max-width: none;
+    /* Two services lines (2 × 1.3em) and a small step */
+    bottom: calc(var(--chrome-edge) + 2.75em);
+  }
+
+  body .sound-toggle {
+    font-size: min(0.72rem, 3.5vw);
+    line-height: 1.3;
+    padding: 0.4em 0 0.4em 0.6em;
+    /* Its text sits on the services baseline, not above the lines */
+    bottom: calc(var(--chrome-edge) - 0.4em);
+  }
+}
+
 /* Motto: set in caps like Services, no brackets — one solid block.
    Caps have no descenders, so the rows can sit tighter. */
 body .corners__motto,
@@ -725,79 +756,6 @@ body .tile__media.is-waiting > img {
   opacity: 0;
 }
 
-/* ---- Home tiles on touch: the playing piece wears its name ----
-   Same voice as the cursor caption: bold caps over small caps, rising out of
-   their masks, on a low scrim so it reads over any film. */
-body .tile__caption {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.22em;
-  padding: 2.4rem 0.65rem 0.6rem;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0));
-  color: #ffffff;
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
-}
-
-body .tile__caption.is-on {
-  opacity: 1;
-}
-
-body .tile__caption-line {
-  display: block;
-  overflow: hidden;
-  padding-block: 0.06em;
-}
-
-body .tile__caption-name,
-body .tile__caption-meta {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  translate: 0 110%;
-  transition: translate 0.5s var(--ease-expo-out);
-}
-
-body .tile__caption-name {
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 0.95;
-}
-
-body .tile__caption-meta {
-  font-size: var(--meta-size);
-  font-weight: 500;
-  letter-spacing: var(--meta-track);
-  line-height: 1.1;
-  opacity: 0.75;
-  transition-delay: 0.05s;
-}
-
-body .tile__caption.is-on .tile__caption-name,
-body .tile__caption.is-on .tile__caption-meta {
-  translate: 0 0;
-}
-
-body .tile__caption-line:has(.tile__caption-meta:empty) {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body .tile__caption-name,
-  body .tile__caption-meta {
-    translate: 0 0;
-    transition: none;
-  }
-}
-
 /* ---- Contact: what to fix, said on the line itself ----
    The rule under the field turns red and a note in the small caps sits
    under it; it goes as soon as that line is written in again. */
@@ -823,4 +781,48 @@ body .postcard__input[aria-invalid="true"]:focus {
 
 body .postcard__message:has(.postcard__text[aria-invalid="true"]) .postcard__dear {
   color: #d41f1f;
+}
+
+/* Word masks for the line-by-line reveal (mask-reveal.js): room above and
+   below so accents and descenders are never cut */
+.mw {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+  vertical-align: top;
+}
+
+.mw__in {
+  display: inline-block;
+}
+
+/* ---- Grain: a fine, moving film over the whole page, barely there ----
+   One fixed layer of SVG noise, shifted in steps (composited, no repaint), so
+   it costs next to nothing on phones. Still for reduced motion. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 180px 180px;
+  opacity: 0.05;
+  animation: grain 1.2s steps(1) infinite;
+}
+
+/* The noise jumps a few times a second (a repaint of one small tile each
+   time) instead of moving every frame */
+@keyframes grain {
+  0% { background-position: 0 0; }
+  25% { background-position: -61px 37px; }
+  50% { background-position: 43px -71px; }
+  75% { background-position: -89px -23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none;
+  }
 }

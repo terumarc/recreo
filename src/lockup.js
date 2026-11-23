@@ -125,7 +125,7 @@ export function createLockupCarousel(
           rotation: -5 * dir,
           scale: 0.96,
           duration: 0.4,
-          ease: "power3.in",
+          ease: "expo.in",
         },
         0
       )

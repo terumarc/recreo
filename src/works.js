@@ -151,7 +151,7 @@ function setFilter(id) {
   /* The wheel dips out, comes back loaded with the new set */
   filterTween = gsap
     .timeline()
-    .to(wheel, { autoAlpha: 0, scale: 0.94, duration: 0.24, ease: "power3.in" })
+    .to(wheel, { autoAlpha: 0, scale: 0.94, duration: 0.24, ease: "expo.in" })
     .add(() => showProjects(activeFilter))
     .to(wheel, {
       autoAlpha: 1,
@@ -436,7 +436,7 @@ export function closeWorks({ swap = false } = {}) {
     /* The statement leaves upwards; Close stays put for the next screen */
     closeTween = gsap
       .timeline({
-        defaults: { duration: HANDOVER_OUT_S, ease: "power3.in" },
+        defaults: { duration: HANDOVER_OUT_S, ease: "expo.in" },
         onComplete: finish,
       })
       .to(name, { autoAlpha: 0, y: -14 }, 0)
@@ -454,7 +454,7 @@ export function closeWorks({ swap = false } = {}) {
   document.body.classList.remove("works-open");
   closeTween = gsap
     .timeline({ onComplete: finish })
-    .to([name, close, dock, ...notes], { autoAlpha: 0, duration: 0.22, ease: "power2.in" }, 0)
+    .to([name, close, dock, ...notes], { autoAlpha: 0, duration: 0.22, ease: "expo.in" }, 0)
     .add(curtainOut(worksEl), 0)
     .to(scrollEl, { y: () => -0.12 * window.innerHeight, duration: 0.8, ease: "expo.inOut" }, 0);
   homeReturn();

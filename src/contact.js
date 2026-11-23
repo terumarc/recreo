@@ -91,7 +91,7 @@ function stampPostmark(card) {
   gsap.fromTo(
     mark,
     { autoAlpha: 0, scale: 1.6, rotation: -24 },
-    { autoAlpha: 1, scale: 1, rotation: -12, duration: 0.5, ease: "back.out(2.2)", clearProps: "transform,opacity,visibility" }
+    { autoAlpha: 1, scale: 1, rotation: -12, duration: 0.5, ease: "expo.out", clearProps: "transform,opacity,visibility" }
   );
 }
 
@@ -215,7 +215,7 @@ export function closeContactScreen({ swap = false } = {}) {
   if (swap) {
     closeTween = gsap
       .timeline({
-        defaults: { duration: HANDOVER_OUT_S, ease: "power3.in" },
+        defaults: { duration: HANDOVER_OUT_S, ease: "expo.in" },
         onComplete: finish,
       })
       .to(name, { autoAlpha: 0, y: -14 }, 0)
@@ -229,7 +229,7 @@ export function closeContactScreen({ swap = false } = {}) {
   document.body.classList.remove("contact-open");
   closeTween = gsap
     .timeline({ onComplete: finish })
-    .to([name, close, dock], { autoAlpha: 0, duration: 0.22, ease: "power2.in" }, 0)
+    .to([name, close, dock], { autoAlpha: 0, duration: 0.22, ease: "expo.in" }, 0)
     .add(curtainOut(screenEl), 0)
     .to(scroll, { y: () => -0.12 * window.innerHeight, duration: 0.8, ease: "expo.inOut" }, 0);
   homeReturn();

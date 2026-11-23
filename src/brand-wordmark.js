@@ -42,7 +42,7 @@ export function initBrandWordmark() {
     gsap.to(el, {
       color: accentColor(),
       duration: 0.35,
-      ease: "power2.out",
+      ease: "expo.out",
       overwrite: "auto",
     });
   };

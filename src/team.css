@@ -639,6 +639,348 @@ body.has-cursor .stamp__link {
   }
 }
 
+/* Paragraphs rise into place line by line as they scroll in (team.js adds
+   .is-in and mask-reveal.js lifts the words out of their masks) */
+.studio-services [data-reveal]:not(.is-in) {
+  visibility: hidden;
+}
+
+.studio-services__cta {
+  padding-top: clamp(2.5rem, 7vh, 4.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.studio-services__cta-text {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.studio-services__cta-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 4.75rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  color: #ff2d2d;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.studio-services__cta-link span {
+  display: inline-block;
+  transition: transform 0.5s var(--ease-expo-out);
+}
+
+.studio-services__cta-link:hover,
+.studio-services__cta-link:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+.studio-services__cta-link:hover span,
+.studio-services__cta-link:focus-visible span {
+  transform: translateX(0.18em);
+}
+
+/* ---- Chrome: same hide pattern as Works — keep (Menu) usable ---- */
+body.team-open .corners__brand,
+body.team-open .contact,
+body.team-open .corners__services,
+body.team-open .corners__statement,
+body.team-open .corners__mark,
+body.team-open .corners__tagline,
+body.team-open .motto-verb-layer {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s var(--ease-expo-out),
+    visibility 0.45s var(--ease-expo-out);
+}
+
+body.team-open .nav {
+  z-index: 120;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+body.team-open .patio {
+  pointer-events: none;
+}
+
+/* ---- Stamps that turn over ----
+   Front: the stamp image. Back: same perforated outline (the image is its own
+   mask), with the person's name, role, an optional line and a way to write. */
+.team .lockup-card {
+  perspective: 1400px;
+}
+
+.stamp {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s var(--ease-expo-out);
+}
+
+.lockup-card.is-flipped .stamp {
+  transform: rotateY(180deg);
+}
+
+.stamp__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.stamp__face--back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35em;
+  /* Inside the perforations, whatever the stamp's proportion */
+  padding: calc(var(--lockup-u) * 0.075);
+  background: #ececea;
+  color: #0b0b0b;
+  -webkit-mask: var(--stamp-mask) center / 100% 100% no-repeat;
+  mask: var(--stamp-mask) center / 100% 100% no-repeat;
+  font-family: var(--font-display);
+  /* Type scales with the stamp */
+  font-size: calc(var(--lockup-u) * 0.052);
+  text-align: left;
+  pointer-events: none;
+}
+
+.lockup-card.is-flipped .stamp__face--back {
+  pointer-events: auto;
+}
+
+.stamp__name {
+  margin: 0;
+  font-size: 2.5em;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.stamp__role {
+  margin: 0.2em 0 0;
+  font-size: 1.15em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.stamp__bio {
+  margin: 0.5em 0 0;
+  font-family: var(--font-body);
+  font-size: 0.82em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.stamp__bio:empty {
+  display: none;
+}
+
+.stamp__link {
+  align-self: flex-start;
+  margin: 0.7em 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.15em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.35s var(--ease-expo-out);
+}
+
+.stamp__link:hover {
+  opacity: 0.5;
+}
+
+.stamp__link:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+}
+
+body.has-cursor .stamp__link {
+  cursor: none;
+}
+
+/* The three dots off the front of the stamp, over the name */
+.stamp__dots {
+  order: -1;
+  display: flex;
+  margin-bottom: 0.45em;
+}
+
+.stamp__dots i {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: -0.22em;
+  border-radius: 50%;
+  background: #ff2d2d;
+}
+
+.stamp__dots i:nth-child(2) {
+  background: #0b0b0b;
+}
+
+.stamp__dots i:nth-child(3) {
+  background: #2b4bff;
+}
+
+/* Bottom centre — how the stamp works */
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    transition: none;
+  }
+}
+
+/* ---- Small screens ---- */
+@media (max-width: 799px) {
+  .team__stage {
+    padding-block: clamp(4.25rem, 11vh, 6rem) clamp(4rem, 10vh, 5.5rem);
+  }
+}
+
+/* ---- Services, after asapiece.com/about, in Recreo's grammar ----
+   Chapters: a small label in parentheses over a paragraph set in bold
+   capitals, all at one size. Then the four pillars: number · title with its
+   full stop · a short dense note on the right. */
+.studio-services__inner {
+  --asa-indent: clamp(0rem, 5.5vw, 7rem);
+}
+
+.asa-chapter {
+  padding-left: var(--asa-indent);
+  margin: 0 0 clamp(2.75rem, 7vh, 4.5rem);
+}
+
+.asa-label {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.62rem, 0.7vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.asa-text {
+  margin: 0;
+  max-width: 62rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-wrap: pretty;
+}
+
+.asa-pillars {
+  margin: clamp(1.25rem, 3vh, 2rem) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(2rem, 5.5vh, 3.25rem);
+}
+
+.asa-pillar {
+  --svc-c: #ff2d2d;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) minmax(14rem, 22rem);
+  align-items: start;
+  gap: 0.75rem clamp(1rem, 3vw, 3rem);
+  margin-left: calc(-1 * min(var(--asa-indent), 2.4rem + clamp(1rem, 3vw, 3rem)));
+}
+
+.asa-pillar:nth-child(4n + 2) { --svc-c: #3b6cff; }
+.asa-pillar:nth-child(4n + 3) { --svc-c: #95ba5a; }
+.asa-pillar:nth-child(4n + 4) { --svc-c: #ffffff; }
+
+.asa-pillar__num {
+  padding-top: 0.2em;
+  font-size: clamp(0.62rem, 0.7vw, 0.72rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.asa-pillar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.4vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.02;
+  text-transform: uppercase;
+  transition: color 0.35s var(--ease-expo-out);
+}
+
+.asa-pillar__title::after {
+  content: ".";
+}
+
+.asa-pillar__body {
+  font-family: var(--font-display);
+  font-size: clamp(0.6rem, 0.66vw, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+.asa-pillar__body p {
+  margin: 0;
+}
+
+.asa-pillar__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  margin: 0.6em 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Tags read as one credit line, separated by a mid dot (no brackets) */
+.asa-pillar__tags li:not(:last-child)::after {
+  content: "\00a0·";
+}
+
+/* Recreo's touch: each pillar takes its brand colour under the pointer */
+@media (hover: hover) {
+  .asa-pillar:hover .asa-pillar__title {
+    color: var(--svc-c);
+  }
+}
+
 /* Paragraphs rise into place as they scroll in (team.js adds .is-in) */
 .studio-services [data-reveal] {
   clip-path: inset(0 0 100% 0);

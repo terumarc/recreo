@@ -39,13 +39,13 @@ export function initCursor() {
 
   gsap.set([dot, ring, caption], { x: -100, y: -100 });
 
-  const dotX = gsap.quickTo(dot, "x", { duration: 0.1, ease: "power2.out" });
-  const dotY = gsap.quickTo(dot, "y", { duration: 0.1, ease: "power2.out" });
-  const ringX = gsap.quickTo(ring, "x", { duration: 0.14, ease: "power3.out" });
-  const ringY = gsap.quickTo(ring, "y", { duration: 0.14, ease: "power3.out" });
+  const dotX = gsap.quickTo(dot, "x", { duration: 0.1, ease: "expo.out" });
+  const dotY = gsap.quickTo(dot, "y", { duration: 0.1, ease: "expo.out" });
+  const ringX = gsap.quickTo(ring, "x", { duration: 0.14, ease: "expo.out" });
+  const ringY = gsap.quickTo(ring, "y", { duration: 0.14, ease: "expo.out" });
 
-  const capX = gsap.quickTo(caption, "x", { duration: 0.3, ease: "power3.out" });
-  const capY = gsap.quickTo(caption, "y", { duration: 0.3, ease: "power3.out" });
+  const capX = gsap.quickTo(caption, "x", { duration: 0.3, ease: "expo.out" });
+  const capY = gsap.quickTo(caption, "y", { duration: 0.3, ease: "expo.out" });
 
   window.addEventListener("mousemove", (e) => {
     dotX(e.clientX);

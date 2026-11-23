@@ -1,6 +1,9 @@
 import "./style.css";
 import "./editorial.css";
 import gsap from "gsap";
+
+/* One motion curve for the whole site: a long expo-out (see --ease-out, --dur) */
+gsap.defaults({ ease: "expo.out", duration: 0.9 });
 import { initCursor } from "./cursor.js";
 import { buildPatio, initPatio } from "./patio.js";
 import { initNav } from "./nav.js";
@@ -8,6 +11,7 @@ import { initContact } from "./contact.js";
 import { initWorks } from "./works.js";
 import { initTeam } from "./team.js";
 import { initMotto } from "./motto.js";
+import { initSound } from "./sound.js";
 import { initFavicon } from "./favicon.js";
 import { WORDMARK_COLORS } from "./brand-colors.js";
 import { hydrateWorksFromApi } from "./data/works-api.js";
@@ -109,9 +113,9 @@ function dismissLoader() {
 
   /* A sober exit: the lockup lifts away as one, then the black dissolves into
      the site */
-  tl.to([mark, ...words], { autoAlpha: 0, y: -12, duration: 0.5, ease: "power3.in" }, "exit").to(
+  tl.to([mark, ...words], { autoAlpha: 0, y: -12, duration: 0.5, ease: "expo.in" }, "exit").to(
     loader,
-    { autoAlpha: 0, duration: 0.7, ease: "power2.inOut" },
+    { autoAlpha: 0, duration: 0.7, ease: "expo.inOut" },
     "exit+=0.25"
   );
 
@@ -215,6 +219,7 @@ async function boot() {
           clearProps: "scale,y",
         });
         initMotto();
+        initSound();
         startRouter();
         return;
       }
@@ -223,7 +228,10 @@ async function boot() {
         const entrance = initPatio(false);
         buildIntro(entrance).play();
         /* Start word cycle after the loader + exit settle */
-        window.setTimeout(() => initMotto(), (LOADER_CYCLE_S + 0.8) * 1000);
+        window.setTimeout(() => {
+          initMotto();
+          initSound();
+        }, (LOADER_CYCLE_S + 0.8) * 1000);
         /* A direct link to a screen or a work opens once the home has arrived */
         window.setTimeout(() => startRouter(), (LOADER_CYCLE_S + 0.5) * 1000);
       };
