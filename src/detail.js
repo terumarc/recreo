@@ -1234,6 +1234,14 @@ function updateReel() {
 
 window.addEventListener("resize", () => {
   if (!isOpen || !currentWork) return;
+  /* The film keeps to the window: a window resized (or a browser bar that
+     comes and goes) after the work opened used to push the texts at its foot
+     out of view */
+  if (CINEMA && !isClosing && !activeTween?.isActive?.() && detailEl) {
+    const metrics = layoutFor(currentWork);
+    gsap.set(parts().media, { ...metrics.media });
+    return;
+  }
   layoutReel();
 });
 
