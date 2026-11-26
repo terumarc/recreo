@@ -64,6 +64,20 @@
       "dest": "/api/index?__share=page/services"
     },
     {
+      "src": "/assets/(.+)",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(works|team|instagram|fonts)/(.+)\\.(webp|avif|jpg|jpeg|png|mp4|woff2)",
+      "headers": {
+        "cache-control": "public, max-age=2592000, stale-while-revalidate=604800"
+      },
+      "continue": true
+    },
+    {
       "handle": "filesystem"
     },
     {
