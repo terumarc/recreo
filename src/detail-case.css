@@ -1287,11 +1287,17 @@ body.has-cursor .detail__sound {
 /* Over the film the small texts step up a size: they have to read at a glance */
 .detail--cinema {
   --overlay-size: clamp(0.8rem, 0.95vw, 1.35rem);
+  /* The caption and the project's facts: a size under the rest */
+  --caption-size: clamp(0.7rem, 0.78vw, 1.05rem);
   /* Two inks only: white for what the work says, one grey for labels */
   --overlay-ink: #ffffff;
   --overlay-dim: rgba(255, 255, 255, 0.62);
-  /* The step between the caption and the row under it */
-  --overlay-row: calc(var(--overlay-size) * 1.35 + 1.5rem);
+  /* The overlay grid: 12 columns between the gutters (the centre falls on
+     the line between columns 6 and 7, under the "Project" cue). Every text
+     on the film starts on a column line, and the foot row shares one
+     baseline: caption (1-5), cue (centre), facts (8-10), sound (11-12). */
+  --ov-gap: clamp(1rem, 1.4vw, 1.75rem);
+  --ov-col: calc((100% - var(--gutter) * 2 - var(--ov-gap) * 11) / 12);
 }
 
 body .detail--cinema .detail__meta {
@@ -1310,23 +1316,32 @@ body .detail--cinema .detail__title {
   max-width: 14em;
 }
 
-/* ---- Client and credits, bottom left, on the film ---- */
+/* ---- The project's facts, over the film ----
+   The other half of the caption: from the right edge of the "Project" cue to
+   the right margin, on the caption's bottom line, set at the caption's size.
+   Label and value sit on one line each, in two or three columns as room
+   allows. (Phones keep them in the page under the film.) */
 .detail__credits {
   position: absolute;
-  left: var(--gutter);
-  bottom: var(--chrome-edge);
+  left: calc(var(--gutter) + (var(--ov-col) + var(--ov-gap)) * 7);
+  /* up to the sound, which keeps columns 11-12 (or what its words need) */
+  right: calc(
+    var(--gutter) + var(--ov-gap) +
+      max(var(--ov-col) * 2 + var(--ov-gap), var(--overlay-size) * 13.5)
+  );
+  bottom: calc(var(--chrome-edge) + var(--caption-base, 0px));
   z-index: 4;
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  gap: 0.35rem clamp(2rem, 4vw, 4rem);
+  /* label on column 8, value on 9-10: the block is three columns wide */
+  grid-template-columns: calc((100% - var(--ov-gap) * 2) / 3) minmax(0, 1fr);
+  align-content: end;
+  gap: 0 var(--ov-gap);
   margin: 0;
-  max-width: 52vw;
   font-family: var(--font-body);
-  font-size: var(--overlay-size);
+  font-size: var(--caption-size, var(--overlay-size));
   font-weight: 600;
   letter-spacing: var(--meta-track);
-  line-height: 1.25;
+  line-height: 1.35;
   text-transform: uppercase;
   pointer-events: none;
   opacity: calc(1 - var(--recede, 0) * 2);
@@ -1338,9 +1353,15 @@ body .detail--cinema .detail__title {
 }
 
 .detail__credit {
-  display: flex;
-  gap: 0.6em;
+  display: contents;
+}
+
+.detail__credit dt,
+.detail__credit dd {
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .detail__credit dt {
@@ -1384,17 +1405,8 @@ body .detail--cinema .detail__title {
     bottom: calc(var(--chrome-edge) + 5.6rem);
   }
 
-  /* Under the picture, on the black, when the film is shown whole */
+  /* The facts stay in the page under the film on phones */
   .detail__credits {
-    top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
-    bottom: auto;
-    grid-auto-flow: row;
-    grid-template-rows: none;
-    gap: 0.35rem;
-    max-width: calc(100vw - var(--gutter) * 2);
-  }
-
-  .detail--cover .detail__credits {
     display: none;
   }
 
@@ -1415,11 +1427,10 @@ body .detail--cinema .detail__title {
    centred and about 4.1 of its own font size wide). It sits one row above
    the cue and the sound, on the overlay rhythm. */
 .detail__caption {
-  --caption-size: clamp(0.7rem, 0.78vw, 1.05rem);
   position: absolute;
   left: var(--gutter);
-  right: calc(50% + var(--topbar-ui) * 2.05 + 1.5rem);
-  bottom: calc(var(--chrome-edge) + var(--overlay-row));
+  width: calc(var(--ov-col) * 5 + var(--ov-gap) * 4);
+  bottom: calc(var(--chrome-edge) + var(--caption-base, 0px));
   z-index: 4;
   margin: 0;
   font-family: var(--font-body);
@@ -1691,9 +1702,19 @@ body .detail--cinema .detail__title {
    page scrolls it steps aside, so it never has to read over the photos.) */
 @media (min-width: 800px) {
   .detail--cinema .detail__cue {
+    /* its display face sits a hair low: this puts it on the foot baseline */
+    bottom: calc(var(--chrome-edge) + 0.04em);
     padding: 0;
     background: transparent;
     mix-blend-mode: normal;
     line-height: 1;
+  }
+}
+
+/* Wide screens: client, year and credits are over the film now, so the
+   "Project" block under it would only repeat them */
+@media (min-width: 800px) {
+  .detail--cinema .case__about {
+    display: none;
   }
 }
