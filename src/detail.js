@@ -999,6 +999,7 @@ function parts(el = detailEl) {
     navEl: el.querySelector(".detail__nav"),
     countEl: el.querySelector(".detail__count"),
     creditsEl: el.querySelector(".detail__credits"),
+    captionEl: el.querySelector(".detail__caption"),
     scrollEl: el.querySelector(".detail__scroll"),
     moreEl: el.querySelector(".detail__more"),
     cueEl: el.querySelector(".detail__cue"),
@@ -1009,7 +1010,7 @@ function parts(el = detailEl) {
 function chromeOf(p) {
   return {
     above: [p.titleEl, p.metaEl],
-    below: [p.stillsEl, p.linkEl, p.creditsEl].filter(Boolean),
+    below: [p.stillsEl, p.linkEl, p.creditsEl, p.captionEl].filter(Boolean),
   };
 }
 
@@ -1045,7 +1046,11 @@ function renderWork(work) {
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
   p.metaEl.textContent = [work.meta, work.year].filter(Boolean).join(" — ");
   /* Client and the first credits, over the film (the full list is further down) */
-  p.creditsEl.innerHTML = overlayFactsHTML(work);
+  /* The work's caption goes over the film, bottom left, like titles on a
+     print; without one, the client and first credits take its place */
+  p.captionEl.innerHTML = CINEMA ? paragraphsHTML(work.caption) : "";
+  p.captionEl.hidden = !p.captionEl.innerHTML;
+  p.creditsEl.innerHTML = p.captionEl.hidden ? overlayFactsHTML(work) : "";
   p.creditsEl.hidden = !p.creditsEl.innerHTML;
   /* Shape known from the catalogue: cropped or whole, before the film says */
   p.el.classList.toggle(
@@ -1264,6 +1269,54 @@ function hasStory(work) {
 }
 
 /**
+ * Where each picture of the lookbook sits (data-slot, placed by CSS on a
+ * 12-column grid). Read in order, two at a time, by shape:
+ *   the first landscape      → "bleed": the whole width of the window
+ *   upright + upright        → "pair-a" / "pair-b": side by side, the second
+ *                              narrower and set lower (every other pair
+ *                              mirrored: "pair-c" / "pair-d")
+ *   upright + landscape      → "pu-l" / "pw-r": small upright left, the
+ *                              landscape right, on the upright's foot
+ *   landscape + upright      → "pw-l" / "pu-r": the same, mirrored
+ *   landscape + landscape    → "wide-l", then the next row starts again
+ *   an upright left over     → "solo"
+ */
+function layoutPlates() {
+  const items = bentoItems.filter((item) => item.el.classList.contains("case__plate"));
+  const upright = (item) => item.aspect < 1.05;
+  let bled = false;
+  let wide = 0;
+  let pairs = 0;
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const next = items[i + 1];
+    const set = (el, slot) => (el.dataset.slot = slot);
+    if (!upright(item) && !bled) {
+      set(item.el, "bleed");
+      bled = true;
+    } else if (next && upright(item) && upright(next)) {
+      /* Every other pair is mirrored: the small one first, set lower */
+      const flip = pairs++ % 2 === 1;
+      set(item.el, flip ? "pair-c" : "pair-a");
+      set(next.el, flip ? "pair-d" : "pair-b");
+      i += 1;
+    } else if (next && upright(item)) {
+      set(item.el, "pu-l");
+      set(next.el, "pw-r");
+      i += 1;
+    } else if (next && upright(next)) {
+      set(item.el, "pw-l");
+      set(next.el, "pu-r");
+      i += 1;
+    } else if (!upright(item)) {
+      set(item.el, wide++ % 2 ? "wide-r" : "wide-l");
+    } else {
+      set(item.el, "solo");
+    }
+  }
+}
+
+/**
  * The work's page, under its film — what makes it a portfolio entry:
  *   (Proyecto)  the explanation, and client / year / credits beside it
  *   (Photos)    its photos and further videos, in a mosaic
@@ -1291,8 +1344,8 @@ function renderMore(work) {
   cueEl.querySelector(".detail__cue-count").textContent = "";
   cueEl.setAttribute("aria-label", "See the project");
 
-  /* (Proyecto) */
-  const text = paragraphsHTML(work.caption);
+  /* (Proyecto) — the caption is already over the film, so here the credits */
+  const text = CINEMA ? "" : paragraphsHTML(work.caption);
   const facts = factsHTML(work);
   if (text || facts) {
     const about = document.createElement("section");
@@ -1305,24 +1358,23 @@ function renderMore(work) {
     moreEl.appendChild(about);
   }
 
-  /* (Photos) — or (Gallery) when there are films among them — as a strip of
-     frames: on wide screens the page's scroll runs it sideways, on phones
-     (and with reduced motion) it is swiped. */
+  /* (Photos) — or (Gallery) when there are films among them — laid out like
+     the pages of a lookbook: the first landscape across the whole width, then
+     pairs of upright pictures set off against each other, single ones pushed
+     to one side, each with its number (see layoutPlates). */
   let piecesEl = null;
   if (pieces.length) {
     const section = document.createElement("section");
-    section.className = "case__reel";
+    section.className = "case__spread";
     const allPhotos = pieces.every((piece) => piece.image);
     section.setAttribute("aria-label", allPhotos ? "Project photos" : "Project gallery");
     section.innerHTML = `
-      <div class="case__reel-pin">
-        <header class="case__reel-head">
-          <p class="case__label">${allPhotos ? "Photos" : "Gallery"}</p>
-          <p class="case__count case__reel-count" aria-live="polite">01 / ${pad(pieces.length)}</p>
-        </header>
-        <div class="case__reel-track" tabindex="0"></div>
-      </div>`;
-    piecesEl = section.querySelector(".case__reel-track");
+      <header class="case__spread-head case__reveal">
+        <p class="case__label">${allPhotos ? "Photos" : "Gallery"}</p>
+        <p class="case__count">${pad(pieces.length)}</p>
+      </header>
+      <div class="case__plates"></div>`;
+    piecesEl = section.querySelector(".case__plates");
     moreEl.appendChild(section);
   }
 
@@ -1381,7 +1433,7 @@ function renderMore(work) {
 
   pieces.forEach((piece, index) => {
     const fig = document.createElement("figure");
-    fig.className = "detail__piece case__frame is-in";
+    fig.className = "detail__piece case__plate";
     /* Until a piece says otherwise: a photo is 3:2, a film 16:9 */
     const item = { el: fig, aspect: piece.image ? 1.5 : 16 / 9, video: !piece.image };
     bentoItems.push(item);
@@ -1389,7 +1441,7 @@ function renderMore(work) {
       if (!(ratio > 0)) return;
       item.aspect = clampAspect(ratio);
       fig.style.setProperty("--piece-ar", String(item.aspect));
-      layoutReel();
+      layoutPlates();
     };
     fig.style.setProperty("--piece-ar", String(item.aspect));
     if (piece.aspect) setShape(piece.aspect);
@@ -1430,23 +1482,28 @@ function renderMore(work) {
     }
     piecesEl.appendChild(fig);
 
-    if (piece.caption) {
-      const cap = document.createElement("figcaption");
-      cap.className = "detail__piece-caption";
-      cap.textContent = piece.caption;
-      fig.appendChild(cap);
-    }
+    /* Its number, and its own line when it has one */
+    const cap = document.createElement("figcaption");
+    cap.className = "case__plate-caption";
+    cap.innerHTML = `<span class="case__plate-num">${pad(index + 1)}</span>${
+      piece.caption ? `<span class="case__plate-text">${escapeHtml(piece.caption)}</span>` : ""
+    }`;
+    fig.appendChild(cap);
 
     if (canWatch) {
       if (fig.mountPlayer) nearObserver.observe(fig);
+      seenObserver.observe(fig);
     } else {
       fig.mountPlayer?.();
+      fig.classList.add("is-in");
     }
   });
+  layoutPlates();
 
   bindCursorTargets(moreEl);
 
-  if (!piecesEl) return;
+  /* (The sideways strip this replaced is kept for a layout that asks for it) */
+  if (!piecesEl || !piecesEl.classList.contains("case__reel-track")) return;
   reel = {
     section: piecesEl.closest(".case__reel"),
     track: piecesEl,
@@ -1799,6 +1856,7 @@ function buildDetail() {
     <div class="detail__media">
       <img class="detail__poster" alt="" />
       <div class="detail__player"></div>
+      <div class="detail__caption" hidden></div>
       <dl class="detail__credits" hidden></dl>
     </div>
     <section class="detail__more" aria-label="The project" hidden></section>

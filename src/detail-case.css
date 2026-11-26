@@ -1403,3 +1403,282 @@ body .detail--cinema .detail__title {
     animation: none;
   }
 }
+
+/* ---- The work's caption, bottom left, over the film ----
+   Set like the rest of the overlay (small bold caps), a column wide enough
+   for a sentence or two; a long one is cut after a few lines (the whole text
+   stays in the page for screen readers). */
+.detail__caption {
+  position: absolute;
+  left: var(--gutter);
+  bottom: var(--chrome-edge);
+  z-index: 4;
+  width: min(32rem, 36vw);
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--overlay-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-wrap: pretty;
+  color: #ffffff;
+  pointer-events: none;
+  opacity: calc(1 - var(--recede, 0) * 2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.detail__caption p {
+  margin: 0;
+}
+
+.detail__caption p + p {
+  margin-top: 0.6em;
+}
+
+.detail__caption[hidden],
+.detail:not(.detail--cinema) .detail__caption {
+  display: none;
+}
+
+@media (max-width: 799px) {
+  /* Under the picture, on the black, when the film is shown whole */
+  .detail__caption {
+    top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
+    bottom: auto;
+    width: auto;
+    right: var(--gutter);
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+  }
+
+  /* Filling an upright screen: at the foot, above Project and the dock */
+  .detail--cover .detail__caption {
+    top: auto;
+    bottom: calc(var(--chrome-edge) + 7.4rem);
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+  }
+}
+
+/* ====================================================================
+   The work's photos as a lookbook: a 12-column page, wider than the text
+   column, where pictures change scale and side as you go down. detail.js
+   (layoutPlates) gives each one its slot; it comes in by an upward wipe.
+   ==================================================================== */
+
+.case__spread {
+  /* Out of the text column, to the window's gutters */
+  width: calc(100vw - var(--gutter) * 2);
+  margin-left: calc(50% - 50vw + var(--gutter));
+  margin-top: clamp(5rem, 16vh, 11rem);
+}
+
+.case__spread-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: clamp(2.5rem, 7vh, 5rem);
+}
+
+.case__plates {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(0.75rem, 1.6vw, 1.5rem);
+  row-gap: clamp(4rem, 14vh, 10rem);
+  align-items: start;
+}
+
+.case__plate {
+  position: relative;
+  margin: 0;
+  width: auto;
+  min-width: 0;
+  /* (The older mosaic's entrance is replaced by the wipe below) */
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.case__plate .detail__piece-img,
+.case__plate .detail__piece-film {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--piece-ar, 1.5);
+  border-radius: 0;
+  background: #101010;
+}
+
+.case__plate .detail__piece-img {
+  transform: scale(1.06);
+  transition: transform 1.6s var(--ease-expo-out);
+}
+
+/* The wipe: the picture is uncovered from the bottom up, settling as it goes */
+.case__plate .detail__piece-img,
+.case__plate .detail__piece-film {
+  clip-path: inset(100% 0 0 0);
+  transition:
+    clip-path 1.2s var(--ease-expo-out),
+    transform 1.6s var(--ease-expo-out);
+}
+
+.case__plate.is-in .detail__piece-img,
+.case__plate.is-in .detail__piece-film {
+  clip-path: inset(0 0 0 0);
+  transform: none;
+}
+
+.case__plate-caption {
+  display: flex;
+  gap: 1.2em;
+  margin-top: 0.7rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--meta-dim);
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-expo-out) 0.35s;
+}
+
+.case__plate.is-in .case__plate-caption {
+  opacity: 1;
+}
+
+.case__plate-num {
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+/* ---- The slots ---- */
+.case__plate[data-slot="bleed"] {
+  grid-column: 1 / -1;
+  /* Edge to edge of the window */
+  margin-inline: calc(var(--gutter) * -1);
+}
+
+.case__plate[data-slot="bleed"] .case__plate-caption {
+  padding-inline: var(--gutter);
+}
+
+.case__plate[data-slot="pair-a"] {
+  grid-column: 2 / span 5;
+}
+
+.case__plate[data-slot="pair-b"] {
+  grid-column: 8 / span 4;
+  margin-top: clamp(6rem, 22vh, 16rem);
+}
+
+.case__plate[data-slot="pair-c"] {
+  grid-column: 2 / span 4;
+  margin-top: clamp(6rem, 22vh, 16rem);
+}
+
+.case__plate[data-slot="pair-d"] {
+  grid-column: 7 / span 5;
+}
+
+.case__plate[data-slot="wide-l"] {
+  grid-column: 1 / span 8;
+}
+
+.case__plate[data-slot="wide-r"] {
+  grid-column: 5 / span 8;
+}
+
+.case__plate[data-slot="pu-l"] {
+  grid-column: 1 / span 4;
+}
+
+.case__plate[data-slot="pw-r"] {
+  grid-column: 6 / span 7;
+  align-self: end;
+}
+
+.case__plate[data-slot="pw-l"] {
+  grid-column: 1 / span 7;
+}
+
+.case__plate[data-slot="pu-r"] {
+  grid-column: 9 / span 4;
+  margin-top: clamp(5rem, 18vh, 13rem);
+}
+
+.case__plate[data-slot="solo"] {
+  grid-column: 5 / span 4;
+}
+
+/* Phones: the same rhythm on six columns */
+@media (max-width: 799px) {
+  .case__plates {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 0.6rem;
+    row-gap: clamp(2.5rem, 9vh, 4.5rem);
+  }
+
+  .case__plate[data-slot="pair-a"] {
+    grid-column: 1 / span 3;
+  }
+
+  .case__plate[data-slot="pair-b"] {
+    grid-column: 4 / span 3;
+    margin-top: 5rem;
+  }
+
+  .case__plate[data-slot="pair-c"] {
+    grid-column: 1 / span 3;
+    margin-top: 5rem;
+  }
+
+  .case__plate[data-slot="pair-d"] {
+    grid-column: 4 / span 3;
+  }
+
+  .case__plate[data-slot="wide-l"],
+  .case__plate[data-slot="wide-r"] {
+    grid-column: 1 / -1;
+  }
+
+  .case__plate[data-slot="pu-l"],
+  .case__plate[data-slot="pu-r"] {
+    grid-column: 1 / span 4;
+    margin-top: 0;
+  }
+
+  .case__plate[data-slot="pu-r"] {
+    grid-column: 3 / span 4;
+  }
+
+  .case__plate[data-slot="pw-l"],
+  .case__plate[data-slot="pw-r"] {
+    grid-column: 1 / -1;
+  }
+
+  .case__plate[data-slot="solo"] {
+    grid-column: 2 / span 4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case__plate .detail__piece-img,
+  .case__plate .detail__piece-film {
+    clip-path: none;
+    transform: none;
+    transition: none;
+  }
+
+  .case__plate-caption {
+    opacity: 1;
+    transition: none;
+  }
+}
