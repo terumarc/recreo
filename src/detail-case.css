@@ -1182,7 +1182,7 @@ body.has-cursor .case__next {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--overlay-dim, rgba(255, 255, 255, 0.62));
   cursor: pointer;
   pointer-events: auto;
   transition: color 0.3s var(--ease-expo-out);
@@ -1238,7 +1238,7 @@ body.has-cursor .detail__sound {
 .detail__ambient-time {
   min-width: 9ch;
   text-align: right;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--overlay-dim, rgba(255, 255, 255, 0.62));
 }
 
 .detail__player-frame--ambient .detail__hairline {
@@ -1286,12 +1286,17 @@ body.has-cursor .detail__sound {
 
 /* Over the film the small texts step up a size: they have to read at a glance */
 .detail--cinema {
-  --overlay-size: clamp(0.8rem, 1vw, 1rem);
+  --overlay-size: clamp(0.8rem, 0.95vw, 1.35rem);
+  /* Two inks only: white for what the work says, one grey for labels */
+  --overlay-ink: #ffffff;
+  --overlay-dim: rgba(255, 255, 255, 0.62);
+  /* The step between the caption and the row under it */
+  --overlay-row: calc(var(--overlay-size) * 1.35 + 1.5rem);
 }
 
 body .detail--cinema .detail__meta {
   font-size: var(--overlay-size);
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--overlay-dim);
   align-self: flex-start;
   padding-bottom: 0;
   max-width: none;
@@ -1339,7 +1344,7 @@ body .detail--cinema .detail__title {
 }
 
 .detail__credit dt {
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--overlay-dim, rgba(255, 255, 255, 0.62));
 }
 
 .detail__credit dd {
@@ -1361,7 +1366,7 @@ body .detail--cinema .detail__title {
     font-size: var(--overlay-size);
     font-weight: 600;
     letter-spacing: var(--meta-track);
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--overlay-dim);
   }
 }
 
@@ -1405,27 +1410,27 @@ body .detail--cinema .detail__title {
 }
 
 /* ---- The work's caption: one long block along the foot of the film ----
-   It runs from the title's edge almost to the right one, just above the row
-   that holds the cue and the sound, so the picture keeps its middle. Set like
-   the rest of the overlay (small bold caps); a long one is cut after three
-   lines (the whole text stays in the page for screen readers). */
+   It spans the same measure as the top row (title edge to Close), so the
+   film is framed by two bands that share their margins. The text is set
+   justified, so the block is one clean rectangle edge to edge.
+   It sits one row above the cue and the sound, on the overlay rhythm. */
 .detail__caption {
   position: absolute;
   left: var(--gutter);
   right: var(--gutter);
-  bottom: calc(var(--chrome-edge) + 3.1rem);
+  bottom: calc(var(--chrome-edge) + var(--overlay-row));
   z-index: 4;
-  /* Long on any screen: about three quarters of a laptop, still long on a 27" */
-  max-width: max(74rem, 60vw);
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--overlay-size);
   font-weight: 600;
   letter-spacing: var(--meta-track);
-  line-height: 1.3;
+  line-height: 1.35;
   text-transform: uppercase;
-  text-wrap: pretty;
-  color: #ffffff;
+  text-align: justify;
+  text-align-last: left;
+  hyphens: manual;
+  color: var(--overlay-ink);
   pointer-events: none;
   opacity: calc(1 - var(--recede, 0) * 2);
   display: -webkit-box;
@@ -1449,7 +1454,7 @@ body .detail--cinema .detail__title {
   .detail__caption {
     top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
     bottom: auto;
-    max-width: none;
+    text-align: left;
     -webkit-line-clamp: 7;
     line-clamp: 7;
   }
@@ -1678,5 +1683,17 @@ body .detail--cinema .detail__title {
   .case__plate-caption {
     opacity: 1;
     transition: none;
+  }
+}
+
+/* ---- On the film the cue is set like the rest of the overlay: no chip of
+   black behind it, sitting on the same bottom line as the sound. (Once the
+   page scrolls it steps aside, so it never has to read over the photos.) */
+@media (min-width: 800px) {
+  .detail--cinema .detail__cue {
+    padding: 0;
+    background: transparent;
+    mix-blend-mode: normal;
+    line-height: 1;
   }
 }

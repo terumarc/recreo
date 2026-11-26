@@ -1027,3 +1027,72 @@ body.has-cursor .stamp__link {
     padding-left: 0;
   }
 }
+
+/* ---- Services, edge to edge ----
+   The tab uses the whole screen: the texts run from the Menu's edge to the
+   Close's edge, on a 12-column grid that shares the chrome's margins. The
+   paragraphs are set larger so a line spans the width instead of stopping
+   two thirds across; in the pillars the title takes the left seven columns
+   and its note the right four, closing on the right margin. */
+@media (min-width: 800px) {
+  .studio-services__inner {
+    --asa-indent: 0px;
+    --asa-size: clamp(1.25rem, 2.35vw, 2.85rem);
+    max-width: none;
+    padding-inline: var(--chrome-edge);
+  }
+
+  .asa-chapter {
+    padding-left: 0;
+    margin-bottom: clamp(3rem, 9vh, 6rem);
+  }
+
+  .asa-text,
+  .asa-pillar__title {
+    max-width: none;
+    font-size: var(--asa-size);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+
+  .asa-label {
+    margin-bottom: 1.1rem;
+  }
+
+  .asa-pillars {
+    gap: clamp(2.25rem, 6vh, 3.75rem);
+  }
+
+  .asa-pillar {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.75rem var(--chrome-edge);
+    margin-left: 0;
+    padding-top: clamp(1rem, 2.4vh, 1.5rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  /* The number sits over its title like the labels over the paragraphs, so
+     every text on the tab starts on the same left edge */
+  .asa-pillar__num {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-top: 0;
+  }
+
+  .asa-pillar__title {
+    grid-column: 1 / span 7;
+    grid-row: 2;
+  }
+
+  .asa-pillar__body {
+    grid-column: 9 / -1;
+    grid-row: 2;
+    padding-top: 0.35em;
+    font-size: clamp(0.66rem, 0.8vw, 0.9rem);
+    line-height: 1.15;
+  }
+
+  .studio-services__cta {
+    padding-left: 0;
+  }
+}
