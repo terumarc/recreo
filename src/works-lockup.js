@@ -1,4 +1,5 @@
 import "./lockup.css";
+import { srcsetFor } from "./lib/responsive-image.js";
 import "./works-lockup.css";
 import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
@@ -492,6 +493,11 @@ export function initWorksLockup(worksEl, { onOpen, formatName = (n) => n } = {})
     for (let d = -reach; d <= reach; d += 1) {
       const img = cards[mod(index + d, n)]?.el.querySelector("img[data-src]");
       if (!img) continue;
+      const set = srcsetFor(img.dataset.src);
+      if (set) {
+        img.sizes = "(min-width: 800px) 40vw, 80vw";
+        img.srcset = set;
+      }
       img.src = img.dataset.src;
       delete img.dataset.src;
     }
