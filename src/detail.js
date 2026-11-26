@@ -1048,7 +1048,7 @@ function renderWork(work) {
   /* Client and the first credits, over the film (the full list is further down) */
   /* The work's caption goes over the film, bottom left, like titles on a
      print; without one, the client and first credits take its place */
-  p.captionEl.innerHTML = CINEMA ? paragraphsHTML(work.caption) : "";
+  p.captionEl.innerHTML = CINEMA ? captionLineHTML(work.caption) : "";
   p.captionEl.hidden = !p.captionEl.innerHTML;
   p.creditsEl.innerHTML = p.captionEl.hidden ? overlayFactsHTML(work) : "";
   p.creditsEl.hidden = !p.creditsEl.innerHTML;
@@ -1258,6 +1258,12 @@ function paragraphsHTML(text) {
     .filter(Boolean)
     .map((para) => `<p>${escapeHtml(para).replace(/\r?\n/g, "<br>")}</p>`)
     .join("");
+}
+
+/** The caption over the film reads as one block: its paragraphs run on. */
+function captionLineHTML(text) {
+  const line = String(text || "").replace(/\s+/g, " ").trim();
+  return line ? `<p>${escapeHtml(line)}</p>` : "";
 }
 
 /** Does the work have a page under its film (explanation, credits, photos)? */
