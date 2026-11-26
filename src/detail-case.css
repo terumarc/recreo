@@ -1415,7 +1415,8 @@ body .detail--cinema .detail__title {
   right: var(--gutter);
   bottom: calc(var(--chrome-edge) + 3.1rem);
   z-index: 4;
-  max-width: 74rem;
+  /* Long on any screen: about three quarters of a laptop, still long on a 27" */
+  max-width: max(74rem, 60vw);
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--overlay-size);
