@@ -1410,33 +1410,33 @@ body .detail--cinema .detail__title {
 }
 
 /* ---- The work's caption: one long block along the foot of the film ----
-   It spans the same measure as the top row (title edge to Close), so the
-   film is framed by two bands that share their margins. The text is set
-   justified, so the block is one clean rectangle edge to edge.
-   It sits one row above the cue and the sound, on the overlay rhythm. */
+   Set left from the title's edge, a size under the rest of the overlay, and
+   it never runs past the left edge of the "Project" cue below it (the cue is
+   centred and about 4.1 of its own font size wide). It sits one row above
+   the cue and the sound, on the overlay rhythm. */
 .detail__caption {
+  --caption-size: clamp(0.7rem, 0.78vw, 1.05rem);
   position: absolute;
   left: var(--gutter);
-  right: var(--gutter);
+  right: calc(50% + var(--topbar-ui) * 2.05 + 1.5rem);
   bottom: calc(var(--chrome-edge) + var(--overlay-row));
   z-index: 4;
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--overlay-size);
+  font-size: var(--caption-size);
   font-weight: 600;
   letter-spacing: var(--meta-track);
   line-height: 1.35;
   text-transform: uppercase;
-  text-align: justify;
-  text-align-last: left;
-  hyphens: manual;
+  text-align: left;
+  text-wrap: pretty;
   color: var(--overlay-ink);
   pointer-events: none;
   opacity: calc(1 - var(--recede, 0) * 2);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
   overflow: hidden;
 }
 
@@ -1454,7 +1454,7 @@ body .detail--cinema .detail__title {
   .detail__caption {
     top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
     bottom: auto;
-    text-align: left;
+    right: var(--gutter);
     -webkit-line-clamp: 7;
     line-clamp: 7;
   }
