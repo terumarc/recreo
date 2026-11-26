@@ -261,12 +261,6 @@
   }
 }
 
-/* While the wall moves the grain stays, but holds still: no repaints, it is
-   only composited over the moving wall (patio.js) */
-body.wall-moving::after {
-  animation-play-state: paused;
-}
-
 /* ---- Sound toggle (sound.js): off on arrival, small caps at the bottom ---- */
 .sound-toggle {
   position: absolute;
