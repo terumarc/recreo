@@ -10,6 +10,7 @@ import { normalizePieces } from "./data/pieces.js";
 import { layoutBento } from "./detail-bento.js";
 import "./detail-case.css";
 import { maskReveal } from "./mask-reveal.js";
+import { isSoundOn, setSound } from "./sound.js";
 
 let detailEl = null;
 let isOpen = false;
@@ -24,8 +25,8 @@ let activeTween = null;
 let playerCleanup = null;
 let iframeReady = false;
 let playerRevealQueued = false;
-/** The visitor turned the sound on: the next works open with it on too (this visit). */
-let soundWanted = false;
+/* The sound choice is the site's one (sound.js): Sound On on the home opens
+   the films with sound, and turning it on or off on a film carries over. */
 
 /* The work on show, and the ones Prev / Next walk through */
 /** @type {ReturnType<typeof workFromProject> | null} */
@@ -507,8 +508,9 @@ function createVideoPlayer(
       if (!video.muted && video.volume === 0) video.volume = 1;
       return;
     }
-    soundWanted = video.muted;
-    if (soundWanted) trySound(true);
+    const wanted = video.muted;
+    setSound(wanted);
+    if (wanted) trySound(true);
     else video.muted = true;
   };
 
@@ -800,7 +802,7 @@ function createVideoPlayer(
       .play()
       .then(() => {
         /* Sound was turned on in an earlier work: try it here too */
-        if (ambient && soundWanted && !nativeControls) trySound(false);
+        if (ambient && isSoundOn() && !nativeControls) trySound(false);
       })
       .catch(() => {
         /* Not allowed to start by itself (a phone in low-power mode, say):
@@ -958,11 +960,13 @@ function factsHTML(work) {
     .join("");
 }
 
-/** What sits over the opening film, bottom left: client, then up to three credits. */
-const OVERLAY_FACTS = 4;
+/** The project's facts over the opening film, bottom right: client, year,
+ *  then the credits (wide screens; phones keep them in the page below). */
+const OVERLAY_FACTS = 8;
 function overlayFactsHTML(work) {
   const pairs = [];
   if (work.client) pairs.push(["Client", work.client]);
+  if (work.year) pairs.push(["Year", work.year]);
   String(work.credits || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -1050,7 +1054,7 @@ function renderWork(work) {
      print; without one, the client and first credits take its place */
   p.captionEl.innerHTML = CINEMA ? captionLineHTML(work.caption) : "";
   p.captionEl.hidden = !p.captionEl.innerHTML;
-  p.creditsEl.innerHTML = p.captionEl.hidden ? overlayFactsHTML(work) : "";
+  p.creditsEl.innerHTML = CINEMA ? overlayFactsHTML(work) : "";
   p.creditsEl.hidden = !p.creditsEl.innerHTML;
   /* Shape known from the catalogue: cropped or whole, before the film says */
   p.el.classList.toggle(
@@ -2213,9 +2217,24 @@ export function openDetail(tileEl, { list, onChange } = {}) {
   const GROW = 0.72;
   const HOLD_FULL = 0.18;
   const SETTLE = 0.7;
-  const landAt = flying ? GROW + HOLD_FULL + SETTLE : DUR.open;
+  /* Over the film the stage is the whole screen: the tile flies there in one
+     unbroken move (no stop at full size, then a second short trip) */
+  const oneFlight = CINEMA;
+  const FLIGHT = DUR.open;
+  const landAt = flying ? (oneFlight ? FLIGHT : GROW + HOLD_FULL + SETTLE) : DUR.open;
 
-  if (flying) {
+  if (flying && oneFlight) {
+    activeTween.add(
+      tileTransition.fly({
+        from: sourceQuad,
+        to: tileTransition.rectQuad(landBox),
+        detailRadius: radius,
+        duration: FLIGHT,
+        ease: tileTransition.EASE_LIFT,
+      }),
+      "open"
+    );
+  } else if (flying) {
     activeTween.add(
       tileTransition.fly({
         from: sourceQuad,
@@ -2242,7 +2261,7 @@ export function openDetail(tileEl, { list, onChange } = {}) {
     );
   }
 
-  const chromeAt = flying ? GROW + HOLD_FULL + 0.15 : 0.4;
+  const chromeAt = flying ? (oneFlight ? FLIGHT * 0.6 : GROW + HOLD_FULL + 0.15) : 0.4;
   activeTween
     .addLabel("chrome", chromeAt)
     .to(above, { autoAlpha: 1, y: 0, duration: DUR.ui, stagger: DUR.chromeStagger }, "chrome")
@@ -2297,7 +2316,11 @@ export function closeDetail() {
   window.dispatchEvent(new CustomEvent("recreo:detail-close"));
 
   const finishClose = () => {
-    destroyPlayer();
+    /* The paused film's player goes a moment after the grid is back, so its
+       teardown does not land on the frame the tile reappears */
+    const cleanup = playerCleanup;
+    playerCleanup = null;
+    window.setTimeout(() => cleanup?.(), 160);
     clearMore();
     tileTransition.hide();
     isOpen = false;
@@ -2362,17 +2385,25 @@ export function closeDetail() {
       .to(more, { autoAlpha: 0, duration: 0.2 }, "dismiss")
       .to(closeBtn, { autoAlpha: 0, scale: 0.9, rotation: -8, duration: 0.26 }, "dismiss")
       .to(player, { autoAlpha: 0, duration: 0.2, ease: EASE.in }, "dismiss")
-      .add(() => destroyPlayer(), 0.26)
+      /* The film only stops here; tearing its player down mid-flight cost a
+         frame or two, so that waits for the landing (finishClose) */
+      .add(() => {
+        for (const one of [...players]) one.pause?.();
+      }, 0.2)
       .to(
         backdrop,
         { autoAlpha: 0, duration: DUR.backdropClose, ease: EASE.inOut },
         0.1
       );
 
+    /* The tile as the grid draws it, measured once: the grid holds still
+       under an open work, and measuring it every frame forced a layout of
+       the whole 3D wall on each one */
+    const tileQuad = flying ? tileTransition.measureTile(tile) : null;
     const flyBack = flying
       ? tileTransition.fly({
           from: tileTransition.rectQuad(mediaBox),
-          to: () => tileTransition.measureTile(tile),
+          to: tileQuad || (() => tileTransition.measureTile(tile)),
           toTile: true,
           detailRadius: parseFloat(getComputedStyle(media).borderRadius) || 0,
           duration: DUR.close,

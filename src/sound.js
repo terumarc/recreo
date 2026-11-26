@@ -61,13 +61,30 @@ function burst(freq, gain, dur, q = 1.2) {
   src.stop(t + dur + 0.02);
 }
 
+/* Over an open work its film has the sound; the home keeps quiet */
+const quiet = () => !on || document.body.classList.contains("detail-open");
+
+/** The visitor's one sound choice, shared by the home and the films */
+export function isSoundOn() {
+  return on;
+}
+
+let renderToggle = () => {};
+
+export function setSound(value) {
+  if (on === Boolean(value)) return;
+  on = Boolean(value);
+  save();
+  renderToggle();
+}
+
 export function click() {
-  if (!on) return;
+  if (quiet()) return;
   burst(2400 + Math.random() * 500, 0.16, 0.035, 1.6);
 }
 
 export function tick() {
-  if (!on) return;
+  if (quiet()) return;
   const now = performance.now();
   /* A board of thirty letters must not become a buzz */
   if (now - lastTick < 34) return;
@@ -89,6 +106,7 @@ export function initSound() {
     btn.innerHTML = `<span class="sound-toggle__label">Sound</span> <span class="sound-toggle__state">${on ? "On" : "Off"}</span>`;
     btn.classList.toggle("is-on", on);
   };
+  renderToggle = render;
 
   btn.addEventListener("click", () => {
     on = !on;

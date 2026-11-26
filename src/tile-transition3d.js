@@ -372,6 +372,12 @@ export function fly({
   const hovered = canHover.matches && tile.matches(":hover");
   const tileZoom = hovered ? HOVER_ZOOM : 1;
 
+  const flat = detailRadius === 0;
+  if (flat) {
+    clip.style.borderRadius = "0px";
+    shadow.style.display = "none";
+  }
+
   const state = { t: 0 };
   const draw = () => {
     if (!flyer) return;
@@ -381,10 +387,14 @@ export function fly({
 
     /* 0 on the grid … 1 in the detail */
     const lift = toTile ? 1 - p : p;
-    const radius = lerp(tileRadius, detailRadius, lift);
-    clip.style.borderRadius = shadow.style.borderRadius = `${radius.toFixed(2)}px`;
-    shadow.style.opacity = lift.toFixed(3);
-    pic.style.transform = `scale(${lerp(tileZoom, 1, lift).toFixed(4)})`;
+    /* A full-screen film has square corners and no lift: then the picture is
+       only moved, never repainted, so the flight stays on the compositor */
+    if (!flat) {
+      const radius = lerp(tileRadius, detailRadius, lift);
+      clip.style.borderRadius = shadow.style.borderRadius = `${radius.toFixed(2)}px`;
+      shadow.style.opacity = lift.toFixed(3);
+    }
+    if (tileZoom !== 1) pic.style.transform = `scale(${lerp(tileZoom, 1, lift).toFixed(4)})`;
     onUpdate?.(p);
   };
   draw();
