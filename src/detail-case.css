@@ -1120,3 +1120,278 @@ body.has-cursor .case__next {
 .detail__player-video::backdrop {
   background: #000;
 }
+
+/* ====================================================================
+   The opening film plays by itself (muted, on a loop) with no player bar;
+   the work's texts sit over it like titles on a print. Left: title and
+   line, client and credits. Right: SOUND ON / OFF and the clock. A hairline
+   of progress runs along the bottom edge of the picture.
+   ==================================================================== */
+
+/* Close in shape to the screen: the film fills it, cropped evenly */
+.detail--cinema.detail--cover .detail__poster,
+.detail__player-frame--ambient.is-cover .detail__player-video {
+  object-fit: cover;
+}
+
+/* No bar, no centre mark while it plays; the picture itself pauses it */
+.detail__player-frame--ambient .detail__player-bottom,
+.detail__player-frame--ambient .detail__player-scrim {
+  display: none;
+}
+
+.detail__player-frame--ambient .detail__player-chrome .detail__hit {
+  pointer-events: auto;
+}
+
+.detail__player-frame--ambient .detail__player-chrome:not(.is-held) .detail__ctrl--center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.detail__ambient,
+.detail__hairline {
+  display: none;
+}
+
+.detail__player-frame--ambient .detail__ambient {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--chrome-edge);
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 1.6em;
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease-expo-out);
+}
+
+.detail__sound {
+  margin: -0.6em -0.4em;
+  padding: 0.6em 0.4em;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.3s var(--ease-expo-out);
+}
+
+.detail__sound-state {
+  display: inline-block;
+  min-width: 2.4ch;
+  color: #ffffff;
+}
+
+.detail__sound:hover,
+.detail__sound.is-on {
+  color: #ffffff;
+}
+
+/* On, it says so with a soft pulse of its state, nothing louder */
+.detail__sound.is-on .detail__sound-state::after {
+  content: "";
+  display: inline-block;
+  width: 0.38em;
+  height: 0.38em;
+  margin-left: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.12em;
+  animation: detail-sound-pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes detail-sound-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.detail__sound:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.detail__sound:active {
+  transform: translateY(1px);
+}
+
+body.has-cursor .detail__sound {
+  cursor: none;
+}
+
+.detail__ambient-time {
+  min-width: 9ch;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.detail__player-frame--ambient .detail__hairline {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.detail__hairline-fill {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* Paused: the clock dims with the picture, the mark says how to go on */
+.detail__player-frame--ambient .detail__player-chrome.is-held .detail__ambient-time {
+  color: #ffffff;
+}
+
+/* Shade at the foot of the picture so its texts read over any frame */
+.detail--cinema .detail__media::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  z-index: 3;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.22) 45%, rgba(0, 0, 0, 0));
+  opacity: calc(1 - var(--recede, 0) * 2);
+  pointer-events: none;
+}
+
+/* ---- The title block, stacked: name, then its line in small caps ---- */
+.detail--cinema .detail__head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+body .detail--cinema .detail__meta {
+  align-self: flex-start;
+  padding-bottom: 0;
+  max-width: none;
+  text-align: left;
+}
+
+.detail--cinema .detail__title {
+  line-height: 0.92;
+  text-wrap: balance;
+  max-width: 14em;
+}
+
+/* ---- Client and credits, bottom left, on the film ---- */
+.detail__credits {
+  position: absolute;
+  left: var(--gutter);
+  bottom: var(--chrome-edge);
+  z-index: 4;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  gap: 0.3rem clamp(1.5rem, 3vw, 3rem);
+  margin: 0;
+  max-width: 44vw;
+  font-family: var(--font-body);
+  font-size: var(--meta-size);
+  font-weight: 600;
+  letter-spacing: var(--meta-track);
+  line-height: 1.25;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: calc(1 - var(--recede, 0) * 2);
+}
+
+.detail__credits[hidden],
+.detail:not(.detail--cinema) .detail__credits {
+  display: none;
+}
+
+.detail__credit {
+  display: flex;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+
+.detail__credit dt {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.detail__credit dd {
+  margin: 0;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Wide screens: the counter joins Close, top right; the foot of the screen
+   is left to credits, the cue and the sound */
+@media (min-width: 800px) {
+  .detail--cinema .detail__count {
+    top: calc(1.1rem + 22px);
+    bottom: auto;
+    right: calc(var(--gutter) + 44px + 1.1rem);
+    transform: translateY(-50%);
+    font-family: var(--font-body);
+    font-size: var(--meta-size);
+    font-weight: 600;
+    letter-spacing: var(--meta-track);
+    color: var(--meta-dim);
+  }
+}
+
+/* Phones: the film is shown whole between bars (or fills an upright
+   screen); the sound and clock keep to the picture's own corner. The credits
+   are further down the page, so the picture stays clear. */
+@media (max-width: 799px) {
+  .detail__player-frame--ambient .detail__ambient {
+    right: 0.85rem;
+    bottom: 0.75rem;
+  }
+
+  .detail__player-frame--ambient.is-cover .detail__ambient {
+    right: var(--gutter);
+    bottom: calc(var(--chrome-edge) + 5.6rem);
+  }
+
+  /* Under the picture, on the black, when the film is shown whole */
+  .detail__credits {
+    top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
+    bottom: auto;
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    gap: 0.35rem;
+    max-width: calc(100vw - var(--gutter) * 2);
+  }
+
+  .detail--cover .detail__credits {
+    display: none;
+  }
+
+  .detail__ambient-time {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail__sound.is-on .detail__sound-state::after {
+    animation: none;
+  }
+}

@@ -24,6 +24,8 @@ let activeTween = null;
 let playerCleanup = null;
 let iframeReady = false;
 let playerRevealQueued = false;
+/** The visitor turned the sound on: the next works open with it on too (this visit). */
+let soundWanted = false;
 
 /* The work on show, and the ones Prev / Next walk through */
 /** @type {ReturnType<typeof workFromProject> | null} */
@@ -172,6 +174,17 @@ function queuePlayerReveal(posterEl) {
 }
 
 /**
+ * The opening film fills the screen, cropped, when its shape is close to the
+ * screen's (a 16:9 film on a laptop, an upright reel on a phone). Further
+ * apart (a 16:9 film on an upright phone, a scope film) cropping would cut
+ * the picture itself: it is shown whole instead.
+ */
+const COVER_MAX_CROP = 1.3;
+function shouldCover(film, shape) {
+  return Math.max(film / shape, shape / film) <= COVER_MAX_CROP;
+}
+
+/**
  * Recreo player — the site's own chrome over the film.
  *
  * `source` says where the film comes from:
@@ -185,8 +198,21 @@ function queuePlayerReveal(posterEl) {
  * `extra` is for a work's further videos, further down its page: such a player
  * waits for the visitor to press play, and lives until the work is left.
  * `onAspect` is told the film's real shape once it is known.
+ *
+ * `ambient` is the film that opens a work: it plays by itself, muted and on a
+ * loop, with no player bar. What is left of the chrome is a SOUND ON / OFF
+ * toggle, the clock and a hairline of progress; a click on the picture pauses.
+ * Where the shapes are close it fills the screen, cropped (`aspectHint` until
+ * the film says its own size). `native` hands a streamed film back to its
+ * service's own bar (a phone that refused our sound button, see trySound).
  */
-function createVideoPlayer(container, source, title, posterEl, { extra = false, onAspect } = {}) {
+function createVideoPlayer(
+  container,
+  source,
+  title,
+  posterEl,
+  { extra = false, onAspect, ambient = false, native = false, aspectHint = 16 / 9, startAt = 0 } = {}
+) {
   if (!extra) {
     destroyPlayer();
     iframeReady = false;
@@ -197,8 +223,8 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   const src = source.src || "";
   const isCoarse = window.matchMedia("(pointer: coarse)").matches;
   const streamed = Boolean(source.vimeo || source.youtube);
-  const nativeControls = streamed && isCoarse;
-  const streamOpts = { title: title || "Recreo", nativeControls };
+  const nativeControls = streamed && (ambient ? native : isCoarse);
+  const streamOpts = { title: title || "Recreo", nativeControls, ambient };
   /* (Named for the first service it wrapped: it is whichever stand-in is in use) */
   const vimeoMedia = source.youtube
     ? createYouTubeMedia(source.youtube, streamOpts)
@@ -211,6 +237,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   frame.classList.toggle("detail__player-frame--vimeo", Boolean(source.vimeo) && !source.youtube);
   frame.classList.toggle("detail__player-frame--youtube", Boolean(source.youtube));
   frame.classList.toggle("detail__player-frame--native", nativeControls);
+  frame.classList.toggle("detail__player-frame--ambient", ambient);
   frame.setAttribute("role", "region");
   frame.setAttribute("aria-label", `Player: ${title || "Recreo"}`);
   frame.tabIndex = 0;
@@ -229,6 +256,12 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
     if (posterSrc) video.poster = posterSrc;
+    if (ambient) {
+      /* Browsers only start a film by itself when it is silent */
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+    }
     /* Without a cover, "#t" makes phones draw the first frame instead of black */
     video.src = extra && !posterSrc && !src.includes("#") ? `${src}#t=0.01` : src;
   }
@@ -287,7 +320,14 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
           </div>
         </div>
       </div>
-    </div>`;
+    </div>
+    <div class="detail__ambient">
+      <button type="button" class="detail__sound" aria-pressed="false">
+        <span class="detail__sound-label">Sound</span> <span class="detail__sound-state">Off</span>
+      </button>
+      <span class="detail__ambient-time" aria-hidden="true"><span class="detail__ambient-current">0:00</span> / <span class="detail__ambient-duration">0:00</span></span>
+    </div>
+    <div class="detail__hairline" aria-hidden="true"><div class="detail__hairline-fill"></div></div>`;
 
   frame.appendChild(mediaEl);
   frame.appendChild(scrim);
@@ -315,6 +355,15 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   const errorEl = status.querySelector(".detail__player-error");
   const loadingEl = status.querySelector(".detail__player-loading");
   const retryBtn = status.querySelector(".detail__player-retry");
+  const soundBtn = chrome.querySelector(".detail__sound");
+  const soundState = chrome.querySelector(".detail__sound-state");
+  const ambientCurrent = chrome.querySelector(".detail__ambient-current");
+  const ambientDuration = chrome.querySelector(".detail__ambient-duration");
+  const hairlineFill = chrome.querySelector(".detail__hairline-fill");
+  if (ambient) {
+    hitBtn.dataset.cursor = "Pause";
+    bindCursorTargets(frame);
+  }
 
   let scrubbing = false;
   let idleTimer = null;
@@ -330,6 +379,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   const setProgressRatio = (ratio) => {
     const clamped = gsap.utils.clamp(0, 1, ratio || 0);
     progressFill.style.transform = `scaleX(${clamped})`;
+    hairlineFill.style.transform = `scaleX(${clamped})`;
     progressInput.value = String(clamped);
   };
 
@@ -342,6 +392,8 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     setHidden(iconPause, !playing);
     chrome.classList.toggle("is-playing", playing);
     centerPlayBtn.dataset.cursor = playing ? "Pause" : "Play";
+    /* The opening film: the whole picture is the pause button */
+    if (ambient) hitBtn.dataset.cursor = playing ? "Pause" : "Play";
   };
 
   const setMuted = (muted) => {
@@ -349,6 +401,10 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     muteBtn.dataset.cursor = muted ? "Unmute" : "Mute";
     setHidden(iconVol, muted);
     setHidden(iconMuted, !muted);
+    soundBtn.setAttribute("aria-pressed", String(!muted));
+    soundBtn.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+    soundBtn.classList.toggle("is-on", !muted);
+    soundState.textContent = muted ? "Off" : "On";
   };
 
   const setFullscreenUi = (active) => {
@@ -392,12 +448,68 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   const togglePlay = () => {
     if (destroyed || frame.classList.contains("is-error")) return;
     if (video.paused) video.play().catch(() => {});
-    else video.pause();
+    else {
+      /* The visitor's own pause is not the browser refusing the sound */
+      dropSoundGuard();
+      video.pause();
+    }
+  };
+
+  /* Sound on a film that started muted. Some browsers (phones above all) stop
+     a film that gains sound without a tap of its own: then it goes back to
+     silent and keeps playing. `fromTap` = the visitor asked just now; a phone
+     that still refuses gets the streaming service's own bar, where a tap
+     inside the player is what it wants. */
+  let soundGuard = null;
+  function dropSoundGuard() {
+    if (!soundGuard) return;
+    window.clearTimeout(soundGuard.timer);
+    video.removeEventListener("pause", soundGuard.onPause);
+    soundGuard = null;
+  }
+  const trySound = (fromTap) => {
+    if (destroyed) return;
+    video.muted = false;
+    if (video.volume === 0) video.volume = 1;
+    if (video.paused) video.play().catch(() => {});
+    dropSoundGuard();
+    const onPause = () => {
+      window.clearTimeout(soundGuard?.timer);
+      soundGuard = null;
+      if (destroyed) return;
+      video.muted = true;
+      video.play().catch(() => {});
+      if (fromTap && vimeoMedia && isCoarse && !nativeControls) {
+        const at = video.currentTime || 0;
+        createVideoPlayer(container, source, title, posterEl, {
+          ambient: true,
+          native: true,
+          aspectHint,
+          onAspect,
+          startAt: at,
+        });
+        queuePlayerReveal(posterEl);
+      }
+    };
+    soundGuard = {
+      onPause,
+      timer: window.setTimeout(() => {
+        video.removeEventListener("pause", onPause);
+        soundGuard = null;
+      }, 900),
+    };
+    video.addEventListener("pause", onPause, { once: true });
   };
 
   const toggleMute = () => {
-    video.muted = !video.muted;
-    if (!video.muted && video.volume === 0) video.volume = 1;
+    if (!ambient) {
+      video.muted = !video.muted;
+      if (!video.muted && video.volume === 0) video.volume = 1;
+      return;
+    }
+    soundWanted = video.muted;
+    if (soundWanted) trySound(true);
+    else video.muted = true;
   };
 
   const toggleFullscreen = async () => {
@@ -434,6 +546,10 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   hitBtn.addEventListener("click", togglePlay);
 
   muteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleMute();
+  });
+  soundBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     toggleMute();
   });
@@ -515,7 +631,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
       return;
     }
     const wasQueued = playerRevealQueued;
-    createVideoPlayer(container, source, title, posterEl);
+    createVideoPlayer(container, source, title, posterEl, { ambient, native, aspectHint, onAspect });
     if (wasQueued) queuePlayerReveal(posterEl);
   });
 
@@ -525,10 +641,12 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     for (const other of players) if (other !== self) other.pause();
     setPlaying(true);
     setLoading(false);
+    chrome.classList.remove("is-held");
     showChrome();
   });
   video.addEventListener("pause", () => {
     setPlaying(false);
+    chrome.classList.add("is-held");
     chrome.classList.add("is-visible");
     chrome.classList.remove("is-idle");
     clearTimeout(idleTimer);
@@ -545,12 +663,14 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   video.addEventListener("canplay", onCanPlay);
   video.addEventListener("durationchange", () => {
     timeDuration.textContent = formatTime(duration());
+    ambientDuration.textContent = formatTime(duration());
   });
   video.addEventListener("timeupdate", () => {
     const total = duration();
     if (scrubbing || !total) return;
     setProgressRatio(video.currentTime / total);
     timeCurrent.textContent = formatTime(video.currentTime);
+    ambientCurrent.textContent = formatTime(video.currentTime);
   });
   video.addEventListener("progress", () => {
     let ratio;
@@ -565,6 +685,12 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
   });
   video.addEventListener("volumechange", () => setMuted(video.muted || video.volume === 0));
   video.addEventListener("ended", () => {
+    /* (A stream without a loop of its own goes round here) */
+    if (ambient && !destroyed) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+      return;
+    }
     setPlaying(false);
     showChrome();
   });
@@ -578,15 +704,39 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     const box = frame.getBoundingClientRect();
     let insetX = 0;
     let insetY = 0;
-    if (vw && vh && box.width && box.height) {
-      const film = vw / vh;
+    const film = vw && vh ? vw / vh : ambient ? aspectHint : 0;
+    if (film && box.width && box.height) {
       const shape = box.width / box.height;
-      if (film < shape) insetX = (box.width - box.height * film) / 2;
-      else insetY = (box.height - box.width / film) / 2;
+      const cover = ambient && shouldCover(film, shape);
+      frame.classList.toggle("is-cover", cover);
+      if (ambient && detailEl && box.width >= window.innerWidth * 0.9) {
+        detailEl.classList.toggle("detail--cover", cover);
+      }
+      if (cover) {
+        /* Fills the screen; what does not fit is cropped evenly */
+        if (vimeoMedia) {
+          const w = Math.max(box.width, box.height * film);
+          const h = Math.max(box.height, box.width / film);
+          Object.assign(mediaEl.style, {
+            width: `${w.toFixed(1)}px`,
+            height: `${h.toFixed(1)}px`,
+            left: `${((box.width - w) / 2).toFixed(1)}px`,
+            top: `${((box.height - h) / 2).toFixed(1)}px`,
+          });
+        }
+      } else {
+        if (vimeoMedia) mediaEl.style.width = mediaEl.style.height = mediaEl.style.left = mediaEl.style.top = "";
+        if (film < shape) insetX = (box.width - box.height * film) / 2;
+        else insetY = (box.height - box.width / film) / 2;
+      }
     }
     /* Under a pixel is rounding, not a bar */
     frame.style.setProperty("--picture-inset-x", `${insetX < 1 ? 0 : insetX.toFixed(1)}px`);
     frame.style.setProperty("--picture-inset-y", `${insetY < 1 ? 0 : insetY.toFixed(1)}px`);
+    /* The opening film's bars, for the texts placed around the picture */
+    if (ambient && detailEl && box.width >= window.innerWidth * 0.9) {
+      detailEl.style.setProperty("--film-inset-y", `${insetY < 1 ? 0 : insetY.toFixed(1)}px`);
+    }
   };
   const reportAspect = () => {
     if (!destroyed && video.videoWidth && video.videoHeight) {
@@ -603,16 +753,27 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
 
   gsap.set(mediaEl, { opacity: 0 });
   setProgressRatio(0);
-  setMuted(false);
+  setMuted(ambient);
+  fitChromeToPicture();
 
   /* Scrolled out of view while playing: it stops (nothing plays unseen) */
   const scrollRoot = container.closest(".detail__scroll");
+  /* (The opening film picks up again when it is back in view, if it stopped for that) */
+  let pausedUnseen = false;
   const viewWatch =
     scrollRoot && typeof IntersectionObserver === "function"
       ? new IntersectionObserver(
           ([entry]) => {
-            if (destroyed || entry.isIntersecting || document.fullscreenElement) return;
-            if (!video.paused) video.pause();
+            if (destroyed || document.fullscreenElement) return;
+            if (entry.isIntersecting) {
+              if (ambient && pausedUnseen && video.paused) video.play().catch(() => {});
+              pausedUnseen = false;
+              return;
+            }
+            if (!video.paused) {
+              pausedUnseen = true;
+              video.pause();
+            }
           },
           { root: scrollRoot }
         )
@@ -633,9 +794,19 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     }
     iframeReady = true;
     if (playerRevealQueued) revealPlayer(posterEl);
-    video.play().catch(() => {
-      /* autoplay with sound blocked — the visitor starts it with the play button */
-    });
+    if (startAt > 0) video.currentTime = startAt;
+    if (ambient) video.muted = true;
+    video
+      .play()
+      .then(() => {
+        /* Sound was turned on in an earlier work: try it here too */
+        if (ambient && soundWanted && !nativeControls) trySound(false);
+      })
+      .catch(() => {
+        /* Not allowed to start by itself (a phone in low-power mode, say):
+           the play mark shows and the visitor starts it */
+        chrome.classList.add("is-held");
+      });
     showChrome();
   };
 
@@ -653,6 +824,7 @@ function createVideoPlayer(container, source, title, posterEl, { extra = false, 
     players.delete(self);
     if (activePlayer === self) activePlayer = null;
     clearTimeout(idleTimer);
+    dropSoundGuard();
     frameResize?.disconnect();
     viewWatch?.disconnect();
     document.removeEventListener("fullscreenchange", onFsChange);
@@ -786,6 +958,28 @@ function factsHTML(work) {
     .join("");
 }
 
+/** What sits over the opening film, bottom left: client, then up to three credits. */
+const OVERLAY_FACTS = 4;
+function overlayFactsHTML(work) {
+  const pairs = [];
+  if (work.client) pairs.push(["Client", work.client]);
+  String(work.credits || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .forEach((line) => {
+      const cut = line.indexOf(":");
+      if (cut > 0) pairs.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()]);
+    });
+  return pairs
+    .slice(0, OVERLAY_FACTS)
+    .map(
+      ([label, value]) =>
+        `<div class="detail__credit"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`
+    )
+    .join("");
+}
+
 function parts(el = detailEl) {
   return {
     el,
@@ -804,6 +998,7 @@ function parts(el = detailEl) {
     closeBtn: el.querySelector(".detail__close"),
     navEl: el.querySelector(".detail__nav"),
     countEl: el.querySelector(".detail__count"),
+    creditsEl: el.querySelector(".detail__credits"),
     scrollEl: el.querySelector(".detail__scroll"),
     moreEl: el.querySelector(".detail__more"),
     cueEl: el.querySelector(".detail__cue"),
@@ -814,7 +1009,7 @@ function parts(el = detailEl) {
 function chromeOf(p) {
   return {
     above: [p.titleEl, p.metaEl],
-    below: [p.stillsEl, p.linkEl].filter(Boolean),
+    below: [p.stillsEl, p.linkEl, p.creditsEl].filter(Boolean),
   };
 }
 
@@ -834,19 +1029,29 @@ function renderWork(work) {
   /* Own file → the site's player on it. A YouTube or Vimeo film → the same
      player on their stream. None → the cover stays as the hero. */
   const playerTitle = work.name || work.meta || "Recreo";
+  /* The opening film plays by itself, silent, with the texts over it */
+  const opening = { ambient: CINEMA, aspectHint: work.aspect };
   if (work.video) {
-    createVideoPlayer(p.player, { src: work.video }, playerTitle, p.poster);
+    createVideoPlayer(p.player, { src: work.video }, playerTitle, p.poster, opening);
   } else if (work.youtube) {
-    createVideoPlayer(p.player, { youtube: work.youtube }, playerTitle, p.poster);
+    createVideoPlayer(p.player, { youtube: work.youtube }, playerTitle, p.poster, opening);
   } else if (work.vimeo) {
-    createVideoPlayer(p.player, { vimeo: work.vimeo }, playerTitle, p.poster);
+    createVideoPlayer(p.player, { vimeo: work.vimeo }, playerTitle, p.poster, opening);
   } else {
     destroyPlayer();
   }
   p.el.classList.toggle("detail--no-video", !work.video && !work.vimeo && !work.youtube);
 
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
-  p.metaEl.textContent = work.meta;
+  p.metaEl.textContent = [work.meta, work.year].filter(Boolean).join(" — ");
+  /* Client and the first credits, over the film (the full list is further down) */
+  p.creditsEl.innerHTML = overlayFactsHTML(work);
+  p.creditsEl.hidden = !p.creditsEl.innerHTML;
+  /* Shape known from the catalogue: cropped or whole, before the film says */
+  p.el.classList.toggle(
+    "detail--cover",
+    CINEMA && shouldCover(work.aspect, window.innerWidth / window.innerHeight)
+  );
 
   const external = work.igUrl || work.url;
   p.linkEl.hidden = !external;
@@ -1263,8 +1468,10 @@ function renderMore(work) {
  * The project (text, photos, next work) starts one screen down.
  */
 function cinemaMetrics(aspect) {
-  const gutter =
-    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 32;
+  /* --gutter is a clamp(), which parseFloat cannot read: the same sum here
+     (clamp(1.25rem, 4vw, 4rem)), so the title lines up with Prev and the credits */
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const gutter = gsap.utils.clamp(1.25 * rem, 4 * rem, window.innerWidth * 0.04);
   const isMobile = window.innerWidth < 800;
   const edge = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-edge")) * 16 || 20;
   const closeRoom = isMobile ? 64 : 96;
@@ -1584,6 +1791,7 @@ function buildDetail() {
     <div class="detail__media">
       <img class="detail__poster" alt="" />
       <div class="detail__player"></div>
+      <dl class="detail__credits" hidden></dl>
     </div>
     <section class="detail__more" aria-label="The project" hidden></section>
     </div>
