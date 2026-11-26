@@ -314,7 +314,7 @@ body:has(.nav.is-open) .sound-toggle {
 @media (max-width: 640px) {
   .sound-toggle {
     left: auto;
-    right: var(--chrome-edge);
+    right: var(--edge-x);
     translate: none;
     /* Above the two bottom lines, which run the full width on a phone */
     bottom: calc(var(--chrome-edge) + 3.1rem);

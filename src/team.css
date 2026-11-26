@@ -28,8 +28,8 @@
 .team__bar,
 .team__dock {
   position: absolute;
-  left: var(--chrome-edge);
-  right: var(--chrome-edge);
+  left: var(--edge-x);
+  right: var(--edge-x);
   z-index: 3;
   display: flex;
   justify-content: space-between;
@@ -133,7 +133,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--chrome-edge)) -3rem;
+  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--edge-x)) -3rem;
   background: linear-gradient(#000000 72%, rgba(0, 0, 0, 0));
   pointer-events: none;
   opacity: 0;
@@ -280,7 +280,7 @@
   height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(5rem, 13vh, 7.5rem) var(--chrome-edge);
+  padding: clamp(5rem, 13vh, 7.5rem) var(--edge-x);
 }
 
 /* ---- Services tab ----
@@ -300,7 +300,7 @@
   max-width: 100rem;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: clamp(1.5rem, 5vh, 3.5rem) var(--chrome-edge) clamp(4rem, 10vh, 6rem);
+  padding: clamp(1.5rem, 5vh, 3.5rem) var(--edge-x) clamp(4rem, 10vh, 6rem);
 }
 
 .studio-services__cta {
@@ -1039,7 +1039,7 @@ body.has-cursor .stamp__link {
     --asa-indent: 0px;
     --asa-size: clamp(1.25rem, 2.35vw, 2.85rem);
     max-width: none;
-    padding-inline: var(--chrome-edge);
+    padding-inline: var(--edge-x);
   }
 
   .asa-chapter {
@@ -1065,7 +1065,7 @@ body.has-cursor .stamp__link {
 
   .asa-pillar {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 0.75rem var(--chrome-edge);
+    gap: 0.75rem var(--grid-gap);
     margin-left: 0;
     padding-top: clamp(1rem, 2.4vh, 1.5rem);
     border-top: 1px solid rgba(255, 255, 255, 0.14);

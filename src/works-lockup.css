@@ -20,7 +20,7 @@
   position: relative;
   display: block;
   height: 100%;
-  padding: 0 var(--chrome-edge);
+  padding: 0 var(--edge-x);
   /* Dragging anywhere on the screen turns the wheel */
   touch-action: none;
   cursor: grab;

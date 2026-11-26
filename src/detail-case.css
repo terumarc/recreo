@@ -1504,7 +1504,7 @@ body .detail--cinema .detail__title {
 .case__plates {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: clamp(0.75rem, 1.6vw, 1.5rem);
+  column-gap: var(--grid-gap);
   row-gap: clamp(4rem, 14vh, 10rem);
   align-items: start;
 }

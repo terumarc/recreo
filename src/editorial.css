@@ -3,7 +3,9 @@
    uppercase, bracketed voice, the way a credit sheet does. Prefixed with `body`
    so it wins over each screen's own sheet whatever order they load in. */
 :root {
-  --meta-size: clamp(0.62rem, 0.72vw, 0.74rem);
+  /* One small size for the whole site, the project page's caption size */
+  --caption-size: clamp(0.7rem, 0.78vw, 1.05rem);
+  --meta-size: var(--caption-size);
   --meta-track: 0.015em;
   --meta-dim: rgba(255, 255, 255, 0.58);
 }
@@ -51,7 +53,7 @@ body .works__caption-meta {
 
 /* Contact: the direct lines join the same voice, a step larger than the label */
 body .contact-screen__direct {
-  font-size: clamp(0.72rem, 0.85vw, 0.85rem);
+  font-size: var(--caption-size);
   font-weight: 600;
   letter-spacing: var(--meta-track);
   text-transform: uppercase;
@@ -117,7 +119,7 @@ body .corners__services:focus-visible {
   }
 
   body .corners__services {
-    max-width: min(26ch, calc(100vw - 2 * var(--chrome-edge) - 5.5rem));
+    max-width: min(26ch, calc(100vw - 2 * var(--edge-x) - 5.5rem));
     text-wrap: balance;
   }
 
@@ -502,8 +504,8 @@ body .lost__close {
   body.contact-open .nav .nav__panel {
     position: fixed;
     top: auto;
-    left: var(--chrome-edge);
-    right: var(--chrome-edge);
+    left: var(--edge-x);
+    right: var(--edge-x);
     bottom: calc(var(--chrome-edge) + env(safe-area-inset-bottom, 0px));
     translate: none;
     align-items: flex-start;

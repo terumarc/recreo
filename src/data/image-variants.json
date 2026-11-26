@@ -1,0 +1,553 @@
+{
+ "/works/evra-quietly-active/01-office-grupo.jpg": {
+  "w": 2000,
+  "h": 1333,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/01-office-grupo-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-1280.webp",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-1920.webp",
+    1920
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/01-office-grupo-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-1280.avif",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/01-office-grupo-1920.avif",
+    1920
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADQAQCdASoQAAsAA4BaJQBOgCFeS34sAAD+9J0lZyyR4m9n2XBsur4ObLfIkqVGCNgROVhriErDLXrCKaJlZOe8LuU24La6ovfWnKq0qI3T5NUzeBNUMk1fAAA="
+ },
+ "/works/evra-quietly-active/02-tenis-retrato.jpg": {
+  "w": 1066,
+  "h": 1600,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-1066.webp",
+    1066
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/02-tenis-retrato-1066.avif",
+    1066
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRrIAAABXRUJQVlA4IKYAAACwAwCdASoQABgAPu1iqU2ppaOiMAgBMB2JaACsAYuksnrEHs3tcADxx2MzRja9ltGuQpY9B95ymi7e+x0lweUJHZFWTsktd1N5jefVFpotD3AisNtKKabt1sz45gXIYcmLcG0yNGjAI3POb/0CIjIEz4xuc9rONuuFEaKUD3UaesP9lGNiCG4gn9XZlq2U6TVeHcab6XEvqvo7Lw39N7ryYEAvAAAA"
+ },
+ "/works/evra-quietly-active/03-tenis-red.jpg": {
+  "w": 1600,
+  "h": 1066,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/03-tenis-red-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-1280.webp",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-1600.webp",
+    1600
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/03-tenis-red-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-1280.avif",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/03-tenis-red-1600.avif",
+    1600
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoQAAsAA4BaJaACdAD5hk2iYUAA/vXdSbLtf7nghwF3kjUx6mLeId0s7U7hPvxL0xRusNrgVU+DOcKkcf3Lf0MvRkjbyWGsNQAAAA=="
+ },
+ "/works/evra-quietly-active/04-lookbook-ella.jpg": {
+  "w": 1024,
+  "h": 1365,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-1024.webp",
+    1024
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/04-lookbook-ella-1024.avif",
+    1024
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAwCdASoQABUAPu1iqU2ppaQiMAgBMB2JagCdL1yBVleKca7EvM9gAP7jSeCpaYN4Z2oBvncAwuGrah5jxhiTQgOsa+QrG/ZMt3ongywwTPgRkAhuZXu8Vvhh1aU6DlvEf3DrLxl6WFAA"
+ },
+ "/works/evra-quietly-active/05-lookbook-gris.jpg": {
+  "w": 1024,
+  "h": 1365,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-1024.webp",
+    1024
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/05-lookbook-gris-1024.avif",
+    1024
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JagCdMoR3ABPTW5ZoMLhUAP6e5+bQ58yLTaZSXxnaZIpsRoTIKrACdR9oCw/fwSroA/uwv/trZ7qh1azPFZN2zzWRI1V2ZA9bk1gXFM+xLAAA"
+ },
+ "/works/evra-quietly-active/06-lookbook-blanco.jpg": {
+  "w": 1024,
+  "h": 1365,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-1024.webp",
+    1024
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/06-lookbook-blanco-1024.avif",
+    1024
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwBACdASoQABUAPu1iqU2ppaOiMAgBMB2JbACdMoRwAB663cywjqPfxoAA/nFh9q3nAhu+D06rIjJvjECqVO8LssPHaXCjLVpfzQvNK/UDkFqP1RFaQ8djwiqXTF88N9Zw0z24NjK9u/VIoWNCA+uU2eh/C1/OBdeg/KkAAAA="
+ },
+ "/works/evra-quietly-active/07-lookbook-bolsa.jpg": {
+  "w": 1066,
+  "h": 1600,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-1066.webp",
+    1066
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/07-lookbook-bolsa-1066.avif",
+    1066
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAAAQBACdASoQABgAPu1iqU2ppaOiMAgBMB2JagCdMoRwAB306KAcFjvEAAD+uwLx+jbAdwl1KJJINUmu40mgQh5GVT1aqUqQdWYA2QsroKbiLJ0xN1whGhGfUUqA3Ijk/hwJ9JNpQLFVW5SJdOxG3lE6EaA1+tdZuwwtJV2nkTo6synNpllBHtQKAS64AAAA"
+ },
+ "/works/evra-quietly-active/08-office-fotocopiadora.jpg": {
+  "w": 1066,
+  "h": 1600,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-1066.webp",
+    1066
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/08-office-fotocopiadora-1066.avif",
+    1066
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAAAQBACdASoQABgAPu1krU2ppaSiMAgBMB2JZADCgCHf9HeFgAFlAG6sAAD+8pjQmSQ7P7yOzzAB5+Hkq5hmYdjueso4L9jcixZcLdglW/cv6lNIwLb1wplDEnMqF1GgSZ1injQu36vcwIutUYKO6+hX5o9PAYWPJPxhT3Ep6D/RYfhd6N3Gs134Ce1eQAAA"
+ },
+ "/works/evra-quietly-active/09-tenis-raqueta.jpg": {
+  "w": 1066,
+  "h": 1600,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-1066.webp",
+    1066
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/09-tenis-raqueta-1066.avif",
+    1066
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRtAAAABXRUJQVlA4IMQAAADQBACdASoQABgAPu1iqU2ppaOiMAgBMB2JaACdMoBOAbOk+11VOcPAaV/JWOKXsAD+Gg4Gc4yCxExxuSJ5mCGvhreK3vvjd3PHGHjM5I0mbUvjh+2Gyxza+51E24D892VkgqXXxLkZMDBnN/vD/DtAOON11ecyageGcdMGCSPQbwTtJxnv31MzwH1BzvxStFoLEWFeboUuceoKnon9Z6yrXH8/eD15pTA9Tzv+hm0B1TA9SpSkd+CjOA05f74tTV0q5YgA"
+ },
+ "/works/evra-quietly-active/10-tenis-banco.jpg": {
+  "w": 1600,
+  "h": 1066,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/10-tenis-banco-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-1280.webp",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-1600.webp",
+    1600
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/10-tenis-banco-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-1280.avif",
+    1280
+   ],
+   [
+    "/works/evra-quietly-active/10-tenis-banco-1600.avif",
+    1600
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABQAgCdASoQAAsAA4BaJbACdH8AgqTFrm/E34AA/sHjXxmw87w4wDEUEugpdx++1b04fQGq8emNEfEmiTBj+VO8SyfbmhW57LH6rQ1Gr1EEHt2v0XA7BqG0g4lEWG4GW740ttODCbxvyqKxj8c3gAAA"
+ },
+ "/works/evra-quietly-active/11-studio-trio.jpg": {
+  "w": 1066,
+  "h": 1600,
+  "srcset": [
+   [
+    "/works/evra-quietly-active/11-studio-trio-640.webp",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/11-studio-trio-960.webp",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/11-studio-trio-1066.webp",
+    1066
+   ]
+  ],
+  "avif": [
+   [
+    "/works/evra-quietly-active/11-studio-trio-640.avif",
+    640
+   ],
+   [
+    "/works/evra-quietly-active/11-studio-trio-960.avif",
+    960
+   ],
+   [
+    "/works/evra-quietly-active/11-studio-trio-1066.avif",
+    1066
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRqwAAABXRUJQVlA4IKAAAACQBACdASoQABgAPu1iqU2ppaOiMAgBMB2JYgC7AYxYu6PC3/YTnX+VPWIqXgAA/m+XV28EmhnCzWOn4VXFcuLXgAX4XpBlgidU7tJ4OGUubYt3IE5pp43QykOxe6XZyBHi8EsqjGOJj5Uqg+O7HTbsFOgDzgBA29mIchMg1NT8fzmnsXgKFfyWunHSbP8hERpJpnP6cYvrceN9DCIj2QAA"
+ },
+ "/works/issey-miyake-black-salt/01.jpg": {
+  "w": 1485,
+  "h": 2000,
+  "srcset": [
+   [
+    "/works/issey-miyake-black-salt/01-640.webp",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-960.webp",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-1280.webp",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-1485.webp",
+    1485
+   ]
+  ],
+  "avif": [
+   [
+    "/works/issey-miyake-black-salt/01-640.avif",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-960.avif",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-1280.avif",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/01-1485.avif",
+    1485
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAACwAwCdASoQABYAPu1iqU2ppaOiMAgBMB2JaQAASDG6AGWns4BqAAD+6O4OeKBlaaJyXltt4+YNTx/G5B4RLNOyAVmT7aekcJIaVdZEAxheNGzKEt5KcP1kRKQAAAAA"
+ },
+ "/works/issey-miyake-black-salt/02.jpg": {
+  "w": 1485,
+  "h": 2000,
+  "srcset": [
+   [
+    "/works/issey-miyake-black-salt/02-640.webp",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-960.webp",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-1280.webp",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-1485.webp",
+    1485
+   ]
+  ],
+  "avif": [
+   [
+    "/works/issey-miyake-black-salt/02-640.avif",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-960.avif",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-1280.avif",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/02-1485.avif",
+    1485
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQBACdASoQABYAPu1iqU2ppaQiMAgBMB2JaQAAYdTnBNNmcMAwDBsBIAD+2l9L7ptaqhY7kgkCY78nsYrxnf3e/O6YZTno1zX4YVZEz2oxeBfyPvLzVRd/eyPLyopWHZgkruwWPM4d+/mLK7B+clfslvkw/68SiFAAAA=="
+ },
+ "/works/issey-miyake-black-salt/03.jpg": {
+  "w": 1485,
+  "h": 2000,
+  "srcset": [
+   [
+    "/works/issey-miyake-black-salt/03-640.webp",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-960.webp",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-1280.webp",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-1485.webp",
+    1485
+   ]
+  ],
+  "avif": [
+   [
+    "/works/issey-miyake-black-salt/03-640.avif",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-960.avif",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-1280.avif",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/03-1485.avif",
+    1485
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADwAwCdASoQABYAPu1iqU2ppaOiMAgBMB2JaQATwAG1lSCTFIfnESlIAP7aUs9Ibs6hbOFeH1/Bs8XQudCbFXh45zdj3B/TUOVgrrLoXXqpgf76M+BnaaSt1PiR4f9/qBY44adCp8kC7HkkqxfOo4AA"
+ },
+ "/works/issey-miyake-black-salt/04.jpg": {
+  "w": 1485,
+  "h": 2000,
+  "srcset": [
+   [
+    "/works/issey-miyake-black-salt/04-640.webp",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-960.webp",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-1280.webp",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-1485.webp",
+    1485
+   ]
+  ],
+  "avif": [
+   [
+    "/works/issey-miyake-black-salt/04-640.avif",
+    640
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-960.avif",
+    960
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-1280.avif",
+    1280
+   ],
+   [
+    "/works/issey-miyake-black-salt/04-1485.avif",
+    1485
+   ]
+  ],
+  "lqip": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACQAwCdASoQABYAPu1kq04ppaQiMAgBMB2JaQAAW8O6RzvwsXqAAP70JdY2Rv+Z7e4VLFJNjfbFmVnKBOndN+v8AU5e4N7xwAA="
+ }
+}

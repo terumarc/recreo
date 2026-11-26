@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { responsivePicture, sizedSrc } from "./lib/responsive-image.js";
 import { bindCursorTargets } from "./cursor.js";
 import * as tileTransition from "./tile-transition3d.js";
 import { getCatalog } from "./data/works-api.js";
@@ -1027,7 +1028,7 @@ function renderWork(work) {
   const p = parts();
   currentWork = work;
 
-  p.poster.src = work.poster || "";
+  p.poster.src = sizedSrc(work.poster || "", 1920);
   p.poster.alt = work.alt || "";
   p.player.innerHTML = "";
 
@@ -1399,7 +1400,7 @@ function renderMore(work) {
     next.innerHTML = `
       <span class="case__next-body">
         <span class="case__next-name" data-text="${escapeHtml(nextWork.name || "Reel")}">${escapeHtml(nextWork.name || "Reel")}</span>
-        ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(nextWork.poster)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
+        ${nextWork.poster ? `<span class="case__next-cover"><img src="${escapeHtml(sizedSrc(nextWork.poster, 640))}" alt="" loading="lazy" decoding="async" /></span>` : ""}
       </span>
       <span class="case__next-foot">
         <span class="case__label">Next project${nextWork.meta ? ` · ${escapeHtml(nextWork.meta)}` : ""}</span>
@@ -1466,8 +1467,8 @@ function renderMore(work) {
       img.addEventListener("load", () => setShape(img.naturalWidth / img.naturalHeight), {
         once: true,
       });
-      img.src = piece.image;
-      fig.appendChild(img);
+      /* Plates run two to a row on a desk, one on a phone */
+      fig.appendChild(responsivePicture(img, piece.image, "(min-width: 800px) 50vw, 100vw"));
     } else {
       fig.classList.add("detail__piece--video");
       const film = document.createElement("div");
@@ -1556,7 +1557,8 @@ function cinemaMetrics(aspect) {
     headReserve: 0,
     footReserve: 0,
     stageGap: 0,
-    moreWidth: Math.min(window.innerWidth * (isMobile ? 0.94 : 0.72), window.innerWidth - gutter * 2),
+    /* The project under the film spans the site grid, gutter to gutter */
+    moreWidth: window.innerWidth - gutter * 2,
     stage: { top: edge, left: gutter, width: Math.max(160, window.innerWidth - gutter - closeRoom - gutter) },
     media: {
       top: 0,

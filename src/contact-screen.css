@@ -28,8 +28,8 @@
 .contact-screen__bar,
 .contact-screen__dock {
   position: absolute;
-  left: var(--chrome-edge);
-  right: var(--chrome-edge);
+  left: var(--edge-x);
+  right: var(--edge-x);
   z-index: 3;
   display: flex;
   justify-content: space-between;
@@ -48,7 +48,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--chrome-edge)) -1.75rem;
+  inset: calc(-1 * var(--chrome-edge)) calc(-1 * var(--edge-x)) -1.75rem;
   background: linear-gradient(#000000 60%, rgba(0, 0, 0, 0));
   pointer-events: none;
 }
@@ -126,7 +126,7 @@
   place-items: center;
   min-height: 100%;
   box-sizing: border-box;
-  padding: clamp(5.5rem, 13vh, 7.5rem) var(--chrome-edge) clamp(5rem, 12vh, 6.5rem);
+  padding: clamp(5.5rem, 13vh, 7.5rem) var(--edge-x) clamp(5rem, 12vh, 6.5rem);
 }
 
 /* SAY [ postcard ] HELLO — words a size down from Team so the card can be wide */
@@ -136,8 +136,8 @@
 
 .contact-screen__dock {
   position: absolute;
-  left: var(--chrome-edge);
-  right: var(--chrome-edge);
+  left: var(--edge-x);
+  right: var(--edge-x);
   bottom: var(--chrome-edge);
   display: flex;
   align-items: flex-end;
@@ -159,6 +159,23 @@
 .contact-screen__direct-label {
   color: rgba(255, 255, 255, 0.7);
   font-weight: 400;
+}
+
+/* On the site grid: label on columns 1-2, mail from 3, phone from 6 */
+@media (min-width: 800px) {
+  .contact-screen__dock {
+    display: block;
+  }
+
+  .contact-screen__direct {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--grid-gap);
+  }
+
+  .contact-screen__direct > :nth-child(1) { grid-column: 1 / span 2; }
+  .contact-screen__direct > :nth-child(2) { grid-column: 3 / span 3; }
+  .contact-screen__direct > :nth-child(3) { grid-column: 6 / span 3; }
 }
 
 .contact-screen__direct a {
@@ -494,7 +511,7 @@ body.contact-open .patio {
     position: static;
     flex-direction: column;
     align-items: flex-start;
-    padding: 0 var(--chrome-edge) var(--chrome-edge);
+    padding: 0 var(--edge-x) var(--chrome-edge);
   }
 
   .contact-screen__direct {

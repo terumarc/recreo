@@ -35,14 +35,19 @@
   --accent: #3b6cff;
   --red: #ff2d2d;
   --edge: 1.25rem;
+  /* The site grid (same as the project page): side margin, 12 columns */
+  --edge-x: clamp(1.25rem, 4vw, 4rem);
+  --grid-gap: clamp(1rem, 1.4vw, 1.75rem);
+  --grid-col: calc((100vw - var(--edge-x) * 2 - var(--grid-gap) * 11) / 12);
   --font: "PP Neue Montreal", system-ui, sans-serif;
   --topbar: clamp(1.05rem, 1.75vw, 1.5rem);
   --screen-name: clamp(1.35rem, 2.3vw, 2rem);
-  --meta: clamp(0.72rem, 0.82vw, 0.84rem);
+  --meta: clamp(0.7rem, 0.78vw, 1.05rem);
   --body: clamp(1rem, 1.05vw, 1.125rem);
   --field: clamp(1.4rem, 2.5vw, 2.25rem);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --label-col: minmax(9rem, 22%);
+  /* labels take the first three columns of the grid */
+  --label-col: max(9rem, calc(var(--grid-col) * 3 + var(--grid-gap) * 2));
   color-scheme: dark;
 }
 
@@ -135,7 +140,7 @@ a {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: var(--edge);
+  padding: var(--edge) var(--edge-x);
   padding-top: max(var(--edge), env(safe-area-inset-top));
   padding-bottom: calc(var(--edge) * 1.6);
   pointer-events: none;
@@ -197,7 +202,7 @@ a {
   z-index: 25;
   display: flex;
   align-items: flex-end;
-  padding: var(--edge);
+  padding: var(--edge) var(--edge-x);
   padding-bottom: max(calc(var(--edge) * 2), env(safe-area-inset-bottom));
   background: var(--ink);
   opacity: 0;
@@ -244,7 +249,7 @@ a {
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 100svh;
-  padding: 6rem var(--edge) var(--edge);
+  padding: 6rem var(--edge-x) var(--edge);
 }
 
 .net-lockup {
@@ -339,9 +344,9 @@ a {
 .net-intro {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--edge);
+  column-gap: var(--grid-gap);
   row-gap: 2.5rem;
-  padding: clamp(5rem, 14vw, 11rem) var(--edge) clamp(4rem, 10vw, 8rem);
+  padding: clamp(5rem, 14vw, 11rem) var(--edge-x) clamp(4rem, 10vw, 8rem);
   border-top: 1px solid var(--rule);
 }
 
@@ -407,7 +412,7 @@ a {
 /* ---------- Call sheet ---------- */
 
 .net-sheet {
-  padding: 0 var(--edge) clamp(5rem, 12vw, 9rem);
+  padding: 0 var(--edge-x) clamp(5rem, 12vw, 9rem);
   outline: none;
 }
 
@@ -450,7 +455,7 @@ a {
 .net-row {
   display: grid;
   grid-template-columns: var(--label-col) minmax(0, 1fr);
-  column-gap: var(--edge);
+  column-gap: var(--grid-gap);
   align-items: baseline;
   margin: 0;
   padding: 1.15rem 0 1.05rem;
@@ -614,7 +619,7 @@ fieldset.net-row > legend {
 .net-more__toggle {
   display: grid;
   grid-template-columns: var(--label-col) minmax(0, 1fr);
-  column-gap: var(--edge);
+  column-gap: var(--grid-gap);
   align-items: baseline;
   padding: 1.25rem 0;
   list-style: none;
@@ -649,7 +654,7 @@ fieldset.net-row > legend {
 .net-consent {
   display: grid;
   grid-template-columns: var(--label-col) minmax(0, 1fr);
-  column-gap: var(--edge);
+  column-gap: var(--grid-gap);
   padding: 1.6rem 0 0;
 }
 
@@ -885,8 +890,8 @@ fieldset.net-row > legend {
 .net-privacy {
   display: grid;
   grid-template-columns: var(--label-col) minmax(0, 1fr);
-  column-gap: var(--edge);
-  padding: clamp(3rem, 8vw, 6rem) var(--edge);
+  column-gap: var(--grid-gap);
+  padding: clamp(3rem, 8vw, 6rem) var(--edge-x);
   border-top: 1px solid var(--rule);
   outline: none;
 }
@@ -945,7 +950,7 @@ fieldset.net-row > legend {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: var(--edge);
+  padding: var(--edge) var(--edge-x);
   padding-bottom: max(var(--edge), env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
 }

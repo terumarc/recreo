@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { imageVariants, srcsetFor } from "./lib/responsive-image.js";
 import { initDetail, openDetail, isDetailOpen } from "./detail.js";
 import { currentScreen } from "./go.js";
 import {
@@ -263,7 +264,14 @@ function crossOriginAttr(src) {
 
 /** Tiles are small: Vimeo covers are asked for at 640 px, not the 1280 px the detail uses. */
 function tileSrc(src) {
-  return /vimeocdn\.com/i.test(src) ? src.replace(/-d_1280(?=\?|$)/, "-d_640") : src;
+  if (/vimeocdn\.com/i.test(src)) return src.replace(/-d_1280(?=\?|$)/, "-d_640");
+  return src;
+}
+
+/** Local photos come in WebP copies: the tile takes the one its size needs */
+function srcsetAttr(src) {
+  const set = srcsetFor(src);
+  return set ? ` srcset="${escapeAttr(set)}" sizes="(min-width: 800px) 36vw, 70vw"` : "";
 }
 
 function tileMediaHTML(p) {
@@ -276,12 +284,14 @@ function tileMediaHTML(p) {
   const imgTags = imgs
     .map(
       (src, i) =>
-        `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" draggable="false" loading="${i === 0 ? "eager" : "lazy"}" decoding="async"${crossOriginAttr(src)} class="${i === 0 ? "is-active" : ""}" />`,
+        `<img src="${escapeAttr(src)}"${srcsetAttr(src)} alt="${escapeAttr(alt)}" draggable="false" loading="${i === 0 ? "eager" : "lazy"}" decoding="async"${crossOriginAttr(src)} class="${i === 0 ? "is-active" : ""}" />`,
     )
     .join("");
   /* A tiny cover (a few hundred bytes from Vimeo) sits blurred behind the real one,
      so the wall shows its colours at once instead of grey boxes */
-  const lqip = /vimeocdn\.com/i.test(imgs[0]) ? imgs[0].replace(/-d_\d+(?=\?|$)/, "-d_48") : "";
+  const lqip = /vimeocdn\.com/i.test(imgs[0])
+    ? imgs[0].replace(/-d_\d+(?=\?|$)/, "-d_48")
+    : imageVariants(p.images?.[0] || p.img)?.lqip || "";
   const lqipAttr = lqip && lqip !== imgs[0] ? ` style="--lqip: url('${escapeAttr(lqip)}')"` : "";
   return `<div class="${mediaClass}${lqipAttr ? " has-lqip" : ""}"${lqipAttr}>${imgTags}</div>`;
 }
