@@ -59,11 +59,13 @@ export function vimeoPageUrl(value) {
  * Address of the embedded player.
  * `controls: false` hides Vimeo's own bar (the site draws its own); that option
  * only works for videos of a paid Vimeo account.
+ * `ambient: true` is the film that opens a work: it starts by itself, without
+ * sound, and loops (browsers only let a film start on its own when muted).
  *
  * @param {unknown} value
- * @param {{ controls?: boolean }} [opts]
+ * @param {{ controls?: boolean, ambient?: boolean }} [opts]
  */
-export function vimeoEmbedUrl(value, { controls = false } = {}) {
+export function vimeoEmbedUrl(value, { controls = false, ambient = false } = {}) {
   const ref = parseVimeo(value);
   if (!ref) return "";
   const params = new URLSearchParams({
@@ -79,6 +81,11 @@ export function vimeoEmbedUrl(value, { controls = false } = {}) {
     transparent: "0",
     controls: controls ? "1" : "0",
   });
+  if (ambient) {
+    params.set("autoplay", "1");
+    params.set("muted", "1");
+    params.set("loop", "1");
+  }
   if (ref.hash) params.set("h", ref.hash);
   return `https://player.vimeo.com/video/${ref.id}?${params}`;
 }

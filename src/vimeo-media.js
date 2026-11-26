@@ -36,11 +36,13 @@ const PING_EVERY_MS = 400;
 
 /**
  * @param {string} ref  the work's `vimeo` field
- * @param {{ title?: string, nativeControls?: boolean }} [opts]
+ * With `ambient` it starts by itself, muted, and loops (the film that opens a work).
+ *
+ * @param {{ title?: string, nativeControls?: boolean, ambient?: boolean }} [opts]
  */
-export function createVimeoMedia(ref, { title = "", nativeControls = false } = {}) {
+export function createVimeoMedia(ref, { title = "", nativeControls = false, ambient = false } = {}) {
   const iframe = document.createElement("iframe");
-  iframe.src = vimeoEmbedUrl(ref, { controls: nativeControls });
+  iframe.src = vimeoEmbedUrl(ref, { controls: nativeControls, ambient });
   iframe.title = title || "Vimeo";
   iframe.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
   iframe.setAttribute("allowfullscreen", "");
@@ -52,7 +54,7 @@ export function createVimeoMedia(ref, { title = "", nativeControls = false } = {
     failed: false,
     destroyed: false,
     paused: true,
-    muted: false,
+    muted: ambient,
     volume: 1,
     time: 0,
     duration: 0,
