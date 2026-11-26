@@ -1163,7 +1163,7 @@ body.has-cursor .case__next {
   align-items: baseline;
   gap: 1.6em;
   font-family: var(--font-body);
-  font-size: var(--meta-size);
+  font-size: var(--overlay-size);
   font-weight: 600;
   letter-spacing: var(--meta-track);
   line-height: 1.25;
@@ -1284,15 +1284,23 @@ body.has-cursor .detail__sound {
   gap: 0.6rem;
 }
 
+/* Over the film the small texts step up a size: they have to read at a glance */
+.detail--cinema {
+  --overlay-size: clamp(0.8rem, 1vw, 1rem);
+}
+
 body .detail--cinema .detail__meta {
+  font-size: var(--overlay-size);
+  color: rgba(255, 255, 255, 0.8);
   align-self: flex-start;
   padding-bottom: 0;
   max-width: none;
   text-align: left;
 }
 
-.detail--cinema .detail__title {
-  line-height: 0.92;
+body .detail--cinema .detail__title {
+  font-size: clamp(2rem, 4.2vw, 4rem);
+  line-height: 0.9;
   text-wrap: balance;
   max-width: 14em;
 }
@@ -1306,11 +1314,11 @@ body .detail--cinema .detail__meta {
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(2, auto);
-  gap: 0.3rem clamp(1.5rem, 3vw, 3rem);
+  gap: 0.35rem clamp(2rem, 4vw, 4rem);
   margin: 0;
-  max-width: 44vw;
+  max-width: 52vw;
   font-family: var(--font-body);
-  font-size: var(--meta-size);
+  font-size: var(--overlay-size);
   font-weight: 600;
   letter-spacing: var(--meta-track);
   line-height: 1.25;
@@ -1350,10 +1358,10 @@ body .detail--cinema .detail__meta {
     right: calc(var(--gutter) + 44px + 1.1rem);
     transform: translateY(-50%);
     font-family: var(--font-body);
-    font-size: var(--meta-size);
+    font-size: var(--overlay-size);
     font-weight: 600;
     letter-spacing: var(--meta-track);
-    color: var(--meta-dim);
+    color: rgba(255, 255, 255, 0.8);
   }
 }
 
