@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { loadWorksDb, publicWorks } from "../lib/db.js";
 import { slugify } from "../../src/data/slug.js";
+import { translateWork } from "../../src/data/catalog-words.js";
+import { renderPage } from "../lib/render-page.js";
 
 /**
  * Link previews.
@@ -252,4 +254,71 @@ ${entries
     "Content-Type": "application/xml; charset=utf-8",
     "Cache-Control": "public, max-age=3600",
   });
+});
+
+/* ---------- The site's page with its <head> filled in (all visitors) ----------
+ *
+ *   GET /share/render/work/<slug>    a work's address (/work/<slug>)
+ *   GET /share/render/page/<name>    works · studio · services · contact
+ *
+ * vercel.json sends those addresses here; see server/lib/render-page.js. If
+ * anything goes wrong the plain page is still what people need: they are sent
+ * to the same address with ?spa=1, which vercel.json serves as the static page.
+ */
+
+function plainPage(c, path) {
+  return c.redirect(`${path}?spa=1`, 302);
+}
+
+function sendPage(c, html, status = 200) {
+  return c.html(html, status, {
+    /* Vercel's CDN keeps it (cleared on every deploy); browsers always ask again */
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "CDN-Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
+  });
+}
+
+async function siteWorks() {
+  const db = await loadWorksDb();
+  return publicWorks(db.works).map((w) => {
+    const copy = { ...w };
+    translateWork(copy);
+    return copy;
+  });
+}
+
+shareRoutes.get("/render/work/:slug", async (c) => {
+  const slug = c.req.param("slug").toLowerCase();
+  const path = `/work/${slug}`;
+  let works = [];
+  try {
+    works = await siteWorks();
+  } catch (err) {
+    console.warn("[render] works:", err?.message || err);
+  }
+  const work = works.find((w) => slugify(String(w.id)) === slug) ?? null;
+  try {
+    const html = await renderPage(c.req.raw, { work, works, missing: !work, path });
+    return sendPage(c, html, work ? 200 : 404);
+  } catch (err) {
+    console.error("[render]", err);
+    return plainPage(c, path);
+  }
+});
+
+shareRoutes.get("/render/page/:name", async (c) => {
+  const name = c.req.param("name");
+  let works = [];
+  try {
+    works = await siteWorks();
+  } catch (err) {
+    console.warn("[render] works:", err?.message || err);
+  }
+  try {
+    const html = await renderPage(c.req.raw, { page: name, works });
+    return sendPage(c, html);
+  } catch (err) {
+    console.error("[render]", err);
+    return plainPage(c, PAGES[name]?.path || "/");
+  }
 });
