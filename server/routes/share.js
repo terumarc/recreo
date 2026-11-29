@@ -20,6 +20,15 @@ const BRAND = "RECREO®";
 const SITE_TITLE = `${BRAND} — Video you can feel`;
 const SITE_DESCRIPTION =
   "Recreo is a creative video studio in Barcelona & Madrid. Direction, production and post-production for stories you feel before you understand them.";
+/**
+ * The one address search engines should know the site by. Preview copies
+ * (*.vercel.app) and the bare domain point here through rel=canonical and the
+ * sitemap, so they never compete with it in results.
+ */
+export const SITE_ORIGIN = (process.env.PUBLIC_ORIGIN || "https://www.recreostudios.com").replace(
+  /\/+$/,
+  ""
+);
 /** Shown when a page has no picture of its own (public/og.jpg). */
 const DEFAULT_IMAGE = "/og.jpg";
 
@@ -83,6 +92,10 @@ function oneLine(text, max = 200) {
 function publicOrigin(c) {
   const fixed = (process.env.PUBLIC_ORIGIN || "").replace(/\/+$/, "");
   if (fixed) return fixed;
+  /* Vercel previews: links still point at the real site */
+  if (/\.vercel\.app$/i.test(c.req.header("x-forwarded-host") || c.req.header("host") || "")) {
+    return SITE_ORIGIN;
+  }
   const host = (c.req.header("x-forwarded-host") || c.req.header("host") || "")
     .split(",")[0]
     .trim();
@@ -104,7 +117,7 @@ function page({ title, description, url, image, type = "website" }) {
   const u = escapeHtml(url);
   const i = escapeHtml(image);
   return `<!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -117,6 +130,7 @@ function page({ title, description, url, image, type = "website" }) {
     <meta property="og:description" content="${d}" />
     <meta property="og:url" content="${u}" />
     ${i ? `<meta property="og:image" content="${i}" />` : ""}
+    <meta property="og:locale" content="en_GB" />
     <meta name="twitter:card" content="${i ? "summary_large_image" : "summary"}" />
     <meta name="twitter:title" content="${t}" />
     <meta name="twitter:description" content="${d}" />
@@ -185,4 +199,57 @@ shareRoutes.get("/page/:name", (c) => {
       image: absolute(origin, DEFAULT_IMAGE),
     })
   );
+});
+
+/* ---------- Sitemap (served at /sitemap.xml, see vercel.json) ---------- */
+
+function xml(value) {
+  return escapeHtml(value).replaceAll("'", "&apos;");
+}
+
+shareRoutes.get("/sitemap.xml", async (c) => {
+  const origin = SITE_ORIGIN;
+  const db = await loadWorksDb();
+  /* A catalog never saved yet carries the 1970 placeholder: leave the date out */
+  const lastmod = (db.updatedAt || "").slice(0, 10);
+  const dated = lastmod > "2000";
+  const pages = ["/", "/works", "/studio", "/studio/services", "/contact", "/network"];
+
+  const entries = [
+    ...pages.map((path) => ({
+      loc: `${origin}${path}`,
+      priority: path === "/" ? "1.0" : "0.8",
+      image: null,
+    })),
+    ...publicWorks(db.works).map((w) => ({
+      loc: `${origin}/work/${slugify(String(w.id))}`,
+      priority: "0.6",
+      image: w.img || w.images?.[0]
+        ? { loc: absolute(origin, w.img || w.images[0]), title: titleCase(w.name) }
+        : null,
+    })),
+  ];
+
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${entries
+  .map(
+    (e) => `  <url>
+    <loc>${xml(e.loc)}</loc>${dated ? `\n    <lastmod>${lastmod}</lastmod>` : ""}
+    <priority>${e.priority}</priority>${
+      e.image
+        ? `\n    <image:image><image:loc>${xml(e.image.loc)}</image:loc>${
+            e.image.title ? `<image:title>${xml(e.image.title)}</image:title>` : ""
+          }</image:image>`
+        : ""
+    }
+  </url>`
+  )
+  .join("\n")}
+</urlset>
+`;
+  return c.body(body, 200, {
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+  });
 });

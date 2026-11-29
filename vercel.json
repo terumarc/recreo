@@ -4,6 +4,30 @@
   "outputDirectory": "dist",
   "routes": [
     {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": {
+        "x-robots-tag": "noindex"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(cms|admin|cms\\.html|panel\\.html)/?",
+      "headers": {
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "continue": true
+    },
+    {
+      "src": "/sitemap\\.xml",
+      "dest": "/api/index?__share=sitemap.xml"
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/index?__path=$1"
     },
