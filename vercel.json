@@ -4,6 +4,30 @@
   "outputDirectory": "dist",
   "routes": [
     {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": {
+        "x-robots-tag": "noindex"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(cms|admin|cms\\.html|panel\\.html)/?",
+      "headers": {
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "continue": true
+    },
+    {
+      "src": "/sitemap\\.xml",
+      "dest": "/api/index?__share=sitemap.xml"
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/index?__path=$1"
     },
@@ -64,6 +88,46 @@
       "dest": "/api/index?__share=page/services"
     },
     {
+      "src": "/work/([^/]+)/?",
+      "missing": [
+        {
+          "type": "query",
+          "key": "spa"
+        }
+      ],
+      "dest": "/api/index?__share=render/work/$1"
+    },
+    {
+      "src": "/(works|studio|contact)/?",
+      "missing": [
+        {
+          "type": "query",
+          "key": "spa"
+        }
+      ],
+      "dest": "/api/index?__share=render/page/$1"
+    },
+    {
+      "src": "/team/?",
+      "missing": [
+        {
+          "type": "query",
+          "key": "spa"
+        }
+      ],
+      "dest": "/api/index?__share=render/page/studio"
+    },
+    {
+      "src": "/(studio/services|services)/?",
+      "missing": [
+        {
+          "type": "query",
+          "key": "spa"
+        }
+      ],
+      "dest": "/api/index?__share=render/page/services"
+    },
+    {
       "src": "/assets/(.+)",
       "headers": {
         "cache-control": "public, max-age=31536000, immutable"
@@ -89,5 +153,10 @@
       "dest": "/index.html",
       "status": 404
     }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "dist/index.html"
+    }
+  }
 }

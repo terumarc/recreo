@@ -1,6 +1,7 @@
 import "./lost.css";
 import gsap from "gsap";
 import { bindCursorTargets } from "./cursor.js";
+import { PAGE_META, setPageMeta } from "./seo.js";
 
 /**
  * 404 — shown over the home when the address matches nothing (router.js).
@@ -12,7 +13,13 @@ let lostEl = null;
 export function showLost() {
   lostEl = document.querySelector("#lost");
   if (!lostEl) return;
-  document.title = "Wrong turn — RECREO®";
+  /* The server already answers 404 here; noindex covers soft-404 cases too */
+  setPageMeta({
+    title: "Wrong turn — RECREO®",
+    description: "This page isn't part of the playground.",
+    path: window.location.pathname,
+    noindex: true,
+  });
   lostEl.hidden = false;
   lostEl.setAttribute("aria-hidden", "false");
   document.body.classList.add("lost-open");
@@ -38,7 +45,7 @@ export function showLost() {
 function hideLost() {
   if (!lostEl) return;
   window.history.replaceState({ screen: "home" }, "", "/");
-  document.title = "RECREO® — Video you can feel";
+  setPageMeta(PAGE_META.home);
   const done = () => {
     lostEl.hidden = true;
     lostEl.setAttribute("aria-hidden", "true");

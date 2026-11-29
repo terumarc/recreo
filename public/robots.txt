@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cms
+Disallow: /admin
+Disallow: /cms.html
+Disallow: /panel.html
+
+Sitemap: https://www.recreostudios.com/sitemap.xml
