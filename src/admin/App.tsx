@@ -12,10 +12,11 @@ import { EstudioPage, QuoteEditorPage, QuotesPage } from "@/pages/Quotes";
 import { TextsPage } from "@/pages/Texts";
 import { MessagesPage } from "@/pages/Messages";
 import { NetworkPage } from "@/pages/Network";
+import { CaptacionPage } from "@/pages/Captacion";
 
 /* The private panel (/admin): one shared password, then Trabajos (the works
-   CMS at /cms), Textos, Mensajes, Red, CRM and Presupuestos. Hash routes keep the place on
-   reload: #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
+   CMS at /cms), Textos, Mensajes, Red, Captación, CRM and Presupuestos. Hash routes keep the place on
+   reload: #captacion[/cola[/id]] · #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
    #presupuestos/<id> · #estudio · #textos · #mensajes · #red */
 
 function useHash() {
@@ -95,7 +96,7 @@ function Gate({ error, onSubmit }: { error: string; onSubmit: (pw: string) => Pr
   const [busy, setBusy] = React.useState(false);
   return (
     <main className="grid min-h-screen place-items-center p-4">
-      <Card className="w-full max-w-sm rounded-lg">
+      <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-4xl font-bold tracking-display">
             Recreo® <span className="text-muted-foreground">Panel</span>
@@ -132,6 +133,7 @@ const NAV = [
   { href: "#textos", label: "Textos", key: "textos" },
   { href: "#mensajes", label: "Mensajes", key: "mensajes" },
   { href: "#red", label: "Red", key: "red" },
+  { href: "#captacion", label: "Captación", key: "captacion" },
   { href: "#crm", label: "CRM", key: "crm" },
   { href: "#presupuestos", label: "Presupuestos", key: "presupuestos" },
 ];
@@ -149,22 +151,23 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   else if (section === "presupuestos" && a) page = <QuoteEditorPage key={a} id={a} />;
   else if (section === "presupuestos") page = <QuotesPage />;
   else if (section === "estudio") page = <EstudioPage />;
+  else if (section === "captacion") page = <CaptacionPage />;
   else page = <CrmPage openId={section === "crm" ? a : undefined} />;
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b bg-background/85 px-4 backdrop-blur md:gap-6 md:px-8">
-        <a href="#crm" className="hidden font-bold tracking-tight sm:inline">
+      <header className="sticky top-0 z-20 flex h-16 items-center gap-4 bg-background/80 px-4 backdrop-blur md:gap-6 md:px-8">
+        <a href="#captacion" className="hidden text-lg font-bold tracking-tight sm:inline">
           Recreo®
         </a>
-        <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto">
+        <nav aria-label="Secciones" className="flex gap-0.5 overflow-x-auto rounded-full border bg-white/[0.035] p-1">
           {NAV.map((n) => (
             <Button
               key={n.key}
               asChild
               variant="ghost"
               size="sm"
-              className={cn("text-muted-foreground", active === n.key && "bg-accent text-foreground")}
+              className={cn("text-muted-foreground", active === n.key && "bg-foreground text-background hover:bg-foreground hover:text-background")}
             >
               <a href={n.href} aria-current={active === n.key ? "page" : undefined}>
                 {n.label}

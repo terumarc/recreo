@@ -79,7 +79,13 @@ export type Contacto = {
   ciudad: string | null;
   sector: string | null;
   por_que_encaja: string | null;
+  asunto: string | null;
   mensaje: string | null;
+  recordatorio: string | null;
+  analisis: string | null;
+  proyecto: string | null;
+  aprobado_en: string | null;
+  enviado_en: string | null;
   web: string | null;
   notas: string | null;
   origen: string;
@@ -145,6 +151,37 @@ export function addDays(iso: string, days: number) {
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + Number(days || 0));
   return d.toISOString().slice(0, 10);
+}
+
+/** Monday to Friday only: the follow-up after a first email lands on a working day */
+export function addBusinessDays(iso: string, days: number) {
+  const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
+  let left = Number(days || 0);
+  while (left > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const wd = d.getUTCDay();
+    if (wd !== 0 && wd !== 6) left -= 1;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/** Older messages carry their subject as a first "Asunto: …" line */
+export function splitSubject(c: Pick<Contacto, "asunto" | "mensaje">) {
+  const msg = c.mensaje || "";
+  const m = msg.match(/^\s*(?:Asunto|Subject):\s*(.+)\n+/i);
+  if (m) return { asunto: c.asunto || m[1].trim(), cuerpo: msg.slice(m[0].length) };
+  return { asunto: c.asunto || "", cuerpo: msg };
+}
+
+/** A new Gmail message from Recreo's account, already filled in */
+export const GMAIL_ACCOUNT = "hello.recreo@gmail.com";
+export function gmailCompose(to: string, subject: string, body: string) {
+  const p = new URLSearchParams({ authuser: GMAIL_ACCOUNT, view: "cm", fs: "1", to, su: subject, body });
+  return `https://mail.google.com/mail/?${p.toString()}`;
+}
+
+export function wordCount(s?: string | null) {
+  return (s || "").trim().split(/\s+/).filter(Boolean).length;
 }
 
 /** Totals of a quote — the same on screen and on paper */
