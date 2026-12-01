@@ -328,8 +328,8 @@ function Board({ estados, rows, onMove }: { estados: string[]; rows: Contacto[];
   const [over, setOver] = React.useState<string | null>(null);
 
   return (
-    <ScrollArea className="-mx-4 md:-mx-8">
-      <div className="grid auto-cols-[17rem] grid-flow-col gap-3 px-4 pb-4 md:px-8">
+    <ScrollArea className="-mx-[var(--gutter)]">
+      <div className="grid auto-cols-[17rem] grid-flow-col gap-3 px-[var(--gutter)] pb-4">
         {estados.map((e) => {
           const items = rows.filter((c) => c.estado === e);
           return (

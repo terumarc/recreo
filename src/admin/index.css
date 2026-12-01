@@ -49,6 +49,8 @@
     --input: 0 0% 18%;
     --ring: 225 100% 62%;
     --radius: 1.5rem;
+    /* side margin of the whole panel: full screen, grows with the window like the site's */
+    --gutter: clamp(1rem, 3vw, 3.5rem);
   }
 }
 
