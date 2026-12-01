@@ -329,47 +329,47 @@ function CatalogTable({ tabla, cat, meta, onChange }: { tabla: Tabla; cat: Catal
       ) : !filtered.length ? (
         <Empty title="Nada coincide con la búsqueda" />
       ) : (
-        <div className="grid gap-6">
-          {groups.map(([g, list]) => (
-            <section key={g || "todo"}>
-              {g ? (
-                <h2 className="mb-2 flex items-baseline gap-2 text-sm text-muted-foreground">
-                  {groupLabel(g)} <span className="tabular-nums opacity-60">{list.length}</span>
-                </h2>
-              ) : null}
-              <Card className="overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
+        <Card className="overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {def.columns.map((c, i) => (
+                  <TableHead key={i} className={c.className}>
+                    {c.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.map(([g, list]) => (
+                <React.Fragment key={g || "todo"}>
+                  {g ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={def.columns.length} className="pb-2 pt-5 text-xs text-muted-foreground">
+                        {groupLabel(g)} <span className="ml-1 tabular-nums opacity-60">{list.length}</span>
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                  {list.map((r) => (
+                    <TableRow
+                      key={r.id}
+                      tabIndex={0}
+                      className={cn("cursor-pointer", r.activo === false && "opacity-50")}
+                      onClick={() => setEditing(r)}
+                      onKeyDown={(e) => e.key === "Enter" && setEditing(r)}
+                    >
                       {def.columns.map((c, i) => (
-                        <TableHead key={i} className={c.className}>
-                          {c.label}
-                        </TableHead>
+                        <TableCell key={i} className={c.className}>
+                          {c.render(r, ctx)}
+                        </TableCell>
                       ))}
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {list.map((r) => (
-                      <TableRow
-                        key={r.id}
-                        tabIndex={0}
-                        className={cn("cursor-pointer", r.activo === false && "opacity-50")}
-                        onClick={() => setEditing(r)}
-                        onKeyDown={(e) => e.key === "Enter" && setEditing(r)}
-                      >
-                        {def.columns.map((c, i) => (
-                          <TableCell key={i} className={c.className}>
-                            {c.render(r, ctx)}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Card>
-            </section>
-          ))}
-        </div>
+                  ))}
+                </React.Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
