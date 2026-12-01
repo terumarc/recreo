@@ -13,7 +13,14 @@ import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
  *   contactos     the outreach CRM (Supabase: recreo.contactos), also behind
  *                 the Captación desk: subject, message, follow-up, the brand
  *                 analysis and when each email was approved and sent
- *   presupuestos  quotes (recreo.presupuestos)
+ *   presupuestos  audiovisual quotes (recreo.presupuestos): lines grouped
+ *                 in chapters, quantity × shooting days × rate + overtime,
+ *                 contingency, production fee and versions (2026-004-v2…)
+ *   catalogo      what quotes are built from: crew and talent with their
+ *                 rates (recreo.profesionales), gear (recreo.material),
+ *                 locations, other items (recreo.partidas) and suppliers /
+ *                 rental houses (recreo.proveedores). Personal data stays in
+ *                 Supabase and only travels to the panel.
  *   estudio       studio details printed on every quote (recreo.ajustes)
  *   textos        general copy of the public site (data/site.json)
  *   mensajes      what people sent from the Contact postcard (contacts.json),
@@ -37,6 +44,49 @@ export const TIPOS_CONTACTO = ["Marca", "Agencia"];
 export const CANALES = ["Email", "LinkedIn", "Instagram", "WhatsApp", "Teléfono", "Otro"];
 export const ESTADOS_RED = ["Nuevo", "Revisado", "Contactado", "Ha trabajado con nosotros", "Descartado"];
 export const ESTADOS_PRESUPUESTO = ["Borrador", "Enviado", "Aceptado", "Rechazado"];
+
+/* The chapters of an audiovisual quote, as Spanish advertising budgets use
+   them. Codes are stored on each line; the labels are what the PDF prints. */
+export const CAPITULOS = [
+  { id: "01", nombre: "Preproducción" },
+  { id: "02", nombre: "Equipo técnico" },
+  { id: "03", nombre: "Casting y talento" },
+  { id: "04", nombre: "Material técnico" },
+  { id: "05", nombre: "Localizaciones y permisos" },
+  { id: "06", nombre: "Arte, vestuario y maquillaje" },
+  { id: "07", nombre: "Transporte, dietas y alojamiento" },
+  { id: "08", nombre: "Postproducción" },
+  { id: "09", nombre: "Música y derechos" },
+  { id: "10", nombre: "Seguros y varios" },
+];
+const CAPITULO_IDS = CAPITULOS.map((c) => c.id);
+export const DEPARTAMENTOS = [
+  "Producción",
+  "Dirección",
+  "Fotografía",
+  "Eléctricos y maquinistas",
+  "Sonido",
+  "Arte",
+  "Vestuario",
+  "Maquillaje y peluquería",
+  "Postproducción",
+  "Talento",
+];
+export const CATEGORIAS_MATERIAL = [
+  "Cámara",
+  "Ópticas",
+  "Iluminación",
+  "Grip",
+  "Sonido",
+  "Monitorización",
+  "Energía",
+  "Accesorios",
+  "Vehículos",
+  "Otro",
+];
+export const TIPOS_PROVEEDOR = ["Rental", "Localizaciones", "Casting", "Postproducción", "Transporte", "Catering", "Otro"];
+export const FACTURACION = ["Autónomo", "Sociedad", "Nómina", "Otro"];
+export const TIPOS_LINEA = ["libre", "profesional", "material", "localizacion", "partida"];
 
 class BadRequest extends Error {
   constructor(message) {
@@ -133,14 +183,25 @@ function contactoFromBody(body, { creating }) {
 function lineasFromBody(value) {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) throw new BadRequest("Conceptos: formato no válido");
-  if (value.length > 100) throw new BadRequest("Máximo 100 conceptos");
+  if (value.length > 400) throw new BadRequest("Máximo 400 líneas");
   return value.map((l, i) => {
     const n = i + 1;
+    const capitulo = l?.capitulo ? String(l.capitulo) : "";
+    if (capitulo && !CAPITULO_IDS.includes(capitulo)) throw new BadRequest(`Línea ${n}: capítulo no válido`);
+    const tipo = l?.tipo && TIPOS_LINEA.includes(l.tipo) ? l.tipo : "libre";
+    const ref_id = l?.ref_id && isUuid(l.ref_id) ? l.ref_id : null;
     return {
+      capitulo,
+      tipo,
+      ref_id,
       concepto: str(l?.concepto, { max: 300, field: `Concepto ${n}` }) || "",
       descripcion: str(l?.descripcion, { max: 3000, field: `Descripción ${n}` }) || "",
+      unidad: str(l?.unidad, { max: 30, field: `Unidad ${n}` }) || "",
       cantidad: num(l?.cantidad ?? 1, { min: 0, max: 1e6, field: `Cantidad ${n}` }),
-      precio: num(l?.precio ?? 0, { min: -1e8, max: 1e8, field: `Precio ${n}` }),
+      dias: num(l?.dias ?? 1, { min: 0, max: 1000, field: `Jornadas ${n}` }),
+      precio: num(l?.precio ?? 0, { min: -1e8, max: 1e8, field: `Tarifa ${n}` }),
+      horas_extra: num(l?.horas_extra ?? 0, { min: 0, max: 10000, field: `Horas extra ${n}` }),
+      precio_hora_extra: num(l?.precio_hora_extra ?? 0, { min: 0, max: 1e6, field: `Precio hora extra ${n}` }),
     };
   });
 }
@@ -168,6 +229,15 @@ function presupuestoFromBody(body) {
     estado: oneOf(body.estado, ESTADOS_PRESUPUESTO, "Estado"),
     lineas: lineasFromBody(body.lineas),
     descuento: num(body.descuento, { min: 0, max: 100, field: "Descuento" }),
+    fee: num(body.fee, { min: 0, max: 100, field: "Fee de producción" }),
+    imprevistos: num(body.imprevistos, { min: 0, max: 100, field: "Imprevistos" }),
+    jornadas:
+      body.jornadas === undefined
+        ? undefined
+        : body.jornadas === null || body.jornadas === ""
+          ? null
+          : num(body.jornadas, { min: 0, max: 365, int: true, field: "Jornadas de rodaje" }),
+    detalle_pdf: oneOf(body.detalle_pdf, ["lineas", "capitulos"], "Detalle del PDF"),
     iva: num(body.iva, { min: 0, max: 100, field: "IVA" }),
     irpf: num(body.irpf, { min: 0, max: 100, field: "IRPF" }),
     notas: str(body.notas, { max: 8000, field: "Notas" }),
@@ -175,7 +245,116 @@ function presupuestoFromBody(body) {
   });
   if (out.fecha === null) delete out.fecha;
   if (out.estado === null) out.estado = "Borrador";
+  if (out.detalle_pdf === null) out.detalle_pdf = "lineas";
   return out;
+}
+
+/* ---------- catalogue (crew, gear, locations, items, suppliers) ---------- */
+
+const money = (field) => (v) => num(v === "" || v === null ? 0 : v, { min: 0, max: 1e7, field });
+const text = (field, max = 300) => (v) => str(v, { max, field });
+const choice = (field, list) => (v) => oneOf(v, list, field);
+const bool = (v) => (v === undefined ? undefined : v === true || v === "true" || v === 1 || v === "1" || v === "sí" || v === "Sí");
+const uuidRef = (field) => (v) => {
+  if (v === undefined) return undefined;
+  if (v === null || v === "") return null;
+  if (!isUuid(v)) throw new BadRequest(`${field}: no válido`);
+  return v;
+};
+
+export const CATALOGO = {
+  profesionales: {
+    order: "departamento.asc.nullslast,nombre.asc",
+    fields: {
+      nombre: text("Nombre", 200),
+      puesto: text("Puesto", 200),
+      departamento: text("Departamento", 120),
+      email: text("Email", 320),
+      telefono: text("Teléfono", 60),
+      ciudad: text("Ciudad", 120),
+      tarifa_jornada: money("Tarifa por jornada"),
+      horas_jornada: (v) => (v === undefined ? undefined : num(v === "" || v === null ? 10 : v, { min: 1, max: 24, field: "Horas de la jornada" })),
+      tarifa_hora_extra: money("Hora extra"),
+      facturacion: choice("Facturación", FACTURACION),
+      activo: bool,
+      notas: text("Notas", 4000),
+    },
+  },
+  material: {
+    order: "categoria.asc,nombre.asc",
+    fields: {
+      nombre: text("Nombre", 300),
+      categoria: (v) => (v === undefined ? undefined : str(v, { max: 60, field: "Categoría" }) || "Otro"),
+      proveedor_id: uuidRef("Proveedor"),
+      referencia: text("Referencia", 120),
+      tarifa_jornada: money("Tarifa por jornada"),
+      fuente: text("Fuente", 500),
+      fecha_tarifa: (v) => date(v, "Fecha de la tarifa"),
+      activo: bool,
+      notas: text("Notas", 4000),
+    },
+  },
+  localizaciones: {
+    order: "nombre.asc",
+    fields: {
+      nombre: text("Nombre", 300),
+      tipo: text("Tipo", 120),
+      ciudad: text("Ciudad", 120),
+      direccion: text("Dirección", 500),
+      proveedor_id: uuidRef("Proveedor"),
+      tarifa_jornada: money("Tarifa por jornada"),
+      activo: bool,
+      notas: text("Notas", 4000),
+    },
+  },
+  partidas: {
+    order: "capitulo.asc,nombre.asc",
+    fields: {
+      nombre: text("Nombre", 300),
+      capitulo: (v) => {
+        if (v === undefined) return undefined;
+        const s = String(v || "").slice(0, 2);
+        if (!CAPITULO_IDS.includes(s)) throw new BadRequest("Capítulo no válido");
+        return s;
+      },
+      unidad: (v) => (v === undefined ? undefined : str(v, { max: 30, field: "Unidad" }) || "ud"),
+      tarifa: money("Tarifa"),
+      activo: bool,
+      notas: text("Notas", 4000),
+    },
+  },
+  proveedores: {
+    order: "nombre.asc",
+    fields: {
+      nombre: text("Nombre", 200),
+      tipo: (v) => (v === undefined ? undefined : oneOf(v, TIPOS_PROVEEDOR, "Tipo") || "Rental"),
+      web: text("Web", 500),
+      email: text("Email", 320),
+      telefono: text("Teléfono", 60),
+      ciudad: text("Ciudad", 120),
+      publica_tarifas: choice("Publica tarifas", ["Sí", "No", "Sin comprobar"]),
+      notas: text("Notas", 4000),
+    },
+  },
+};
+
+function catalogoFromBody(tabla, body, { creating }) {
+  const def = CATALOGO[tabla];
+  const out = {};
+  for (const [k, fn] of Object.entries(def.fields)) {
+    const v = fn(body?.[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  if ((creating || "nombre" in out) && !out.nombre) throw new BadRequest("El nombre es obligatorio");
+  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) throw new BadRequest("Email: dirección no válida");
+  if (out.web && !/^https?:\/\//i.test(out.web)) out.web = `https://${out.web}`;
+  return out;
+}
+
+function tablaParam(c) {
+  const t = c.req.param("tabla");
+  if (!Object.hasOwn(CATALOGO, t)) throw new BadRequest("Tabla no válida");
+  return t;
 }
 
 const ESTUDIO_FIELDS = ["nombre", "titular", "nif", "direccion", "email", "telefono", "web", "iban", "condiciones"];
@@ -212,7 +391,19 @@ panelRoutes.onError((err, c) => {
 });
 
 panelRoutes.get("/estado", (c) =>
-  c.json({ ok: true, db: dbConfigured(), estados: ESTADOS_CONTACTO, tipos: TIPOS_CONTACTO, canales: CANALES, estadosPresupuesto: ESTADOS_PRESUPUESTO })
+  c.json({
+    ok: true,
+    db: dbConfigured(),
+    estados: ESTADOS_CONTACTO,
+    tipos: TIPOS_CONTACTO,
+    canales: CANALES,
+    estadosPresupuesto: ESTADOS_PRESUPUESTO,
+    capitulos: CAPITULOS,
+    departamentos: DEPARTAMENTOS,
+    categoriasMaterial: CATEGORIAS_MATERIAL,
+    tiposProveedor: TIPOS_PROVEEDOR,
+    facturacion: FACTURACION,
+  })
 );
 
 /* Messages from the Contact postcard */
@@ -285,7 +476,7 @@ panelRoutes.delete("/contactos/:id", async (c) => {
 
 /* Quotes */
 const PRESUPUESTO_LIST =
-  "id,numero,titulo,estado,fecha,validez_dias,cliente_nombre,cliente_empresa,contacto_id,lineas,descuento,iva,irpf,actualizado_en";
+  "id,numero,titulo,estado,fecha,validez_dias,cliente_nombre,cliente_empresa,contacto_id,lineas,descuento,fee,imprevistos,iva,irpf,version,version_de,actualizado_en";
 
 panelRoutes.get("/presupuestos", async (c) => {
   const rows = await db(`presupuestos?select=${PRESUPUESTO_LIST}&order=fecha.desc,numero.desc&limit=2000`);
@@ -334,10 +525,95 @@ panelRoutes.patch("/presupuestos/:id", async (c) => {
   return c.json({ ok: true, presupuesto: rows[0] });
 });
 
+/* A new version: a copy numbered after the first one (2026-004-v2, -v3…),
+   so the client's earlier versions stay as they were sent */
+panelRoutes.post("/presupuestos/:id/version", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Presupuesto no válido");
+  const [q] = (await db(`presupuestos?select=*&id=eq.${id}`)) || [];
+  if (!q) return c.json({ ok: false, error: "No existe ese presupuesto" }, 404);
+  const rootId = q.version_de || q.id;
+  const [root] = (await db(`presupuestos?select=id,numero&id=eq.${rootId}`)) || [q];
+  const family = await db(`presupuestos?select=version&or=(id.eq.${rootId},version_de.eq.${rootId})&order=version.desc&limit=1`);
+  const version = (Number(family?.[0]?.version) || 1) + 1;
+  const baseNumero = String(root.numero || q.numero).replace(/-v\d+$/, "");
+  const body = { ...q };
+  for (const k of ["id", "creado_en", "actualizado_en"]) delete body[k];
+  const [row] = await db("presupuestos", {
+    method: "POST",
+    body: { ...body, numero: `${baseNumero}-v${version}`, version, version_de: rootId, estado: "Borrador" },
+    prefer: "return=representation",
+  });
+  return c.json({ ok: true, presupuesto: row }, 201);
+});
+
 panelRoutes.delete("/presupuestos/:id", async (c) => {
   const id = c.req.param("id");
   if (!isUuid(id)) throw new BadRequest("Presupuesto no válido");
   await db(`presupuestos?id=eq.${id}`, { method: "DELETE" });
+  return c.json({ ok: true });
+});
+
+/* Catalogue: everything in one go (a studio's lists are small) */
+panelRoutes.get("/catalogo", async (c) => {
+  const entries = await Promise.all(
+    Object.entries(CATALOGO).map(async ([t, def]) => [t, await db(`${t}?select=*&order=${def.order}&limit=5000`)])
+  );
+  return c.json({ ok: true, ...Object.fromEntries(entries) });
+});
+
+panelRoutes.post("/catalogo/:tabla", async (c) => {
+  const tabla = tablaParam(c);
+  const body = catalogoFromBody(tabla, await c.req.json(), { creating: true });
+  const [row] = await db(tabla, { method: "POST", body, prefer: "return=representation" });
+  return c.json({ ok: true, fila: row }, 201);
+});
+
+/* Bulk import from a pasted table or a CSV (already mapped to fields in the panel) */
+panelRoutes.post("/catalogo/:tabla/importar", async (c) => {
+  const tabla = tablaParam(c);
+  const { filas } = await c.req.json();
+  if (!Array.isArray(filas) || !filas.length) throw new BadRequest("No hay filas que importar");
+  if (filas.length > 2000) throw new BadRequest("Máximo 2000 filas por importación");
+  const rows = filas.map((f, i) => {
+    try {
+      return catalogoFromBody(tabla, f, { creating: true });
+    } catch (err) {
+      throw new BadRequest(`Fila ${i + 1}: ${err.message}`);
+    }
+  });
+  /* PostgREST bulk insert needs the same keys on every row */
+  const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const body = rows.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] ?? null])));
+  for (const r of body) {
+    for (const k of ["tarifa_jornada", "tarifa", "tarifa_hora_extra"]) if (k in r && r[k] === null) r[k] = 0;
+    if ("horas_jornada" in r && r.horas_jornada === null) r.horas_jornada = 10;
+    if ("activo" in r && r.activo === null) r.activo = true;
+    if ("categoria" in r && r.categoria === null) r.categoria = "Otro";
+    if ("unidad" in r && r.unidad === null) r.unidad = "ud";
+    if ("tipo" in r && r.tipo === null && tabla === "proveedores") r.tipo = "Rental";
+    if ("capitulo" in r && r.capitulo === null) r.capitulo = "10";
+  }
+  const inserted = await db(tabla, { method: "POST", body, prefer: "return=representation" });
+  return c.json({ ok: true, filas: inserted, n: inserted?.length || 0 }, 201);
+});
+
+panelRoutes.patch("/catalogo/:tabla/:id", async (c) => {
+  const tabla = tablaParam(c);
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Registro no válido");
+  const body = catalogoFromBody(tabla, await c.req.json(), { creating: false });
+  if (!Object.keys(body).length) throw new BadRequest("Nada que guardar");
+  const rows = await db(`${tabla}?id=eq.${id}`, { method: "PATCH", body, prefer: "return=representation" });
+  if (!rows?.length) return c.json({ ok: false, error: "No existe ese registro" }, 404);
+  return c.json({ ok: true, fila: rows[0] });
+});
+
+panelRoutes.delete("/catalogo/:tabla/:id", async (c) => {
+  const tabla = tablaParam(c);
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Registro no válido");
+  await db(`${tabla}?id=eq.${id}`, { method: "DELETE" });
   return c.json({ ok: true });
 });
 
