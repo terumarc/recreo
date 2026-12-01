@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Copy,
   AtSign,
   Mail,
@@ -13,6 +14,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label as UiLabel } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -132,26 +138,25 @@ export function CaptacionPage() {
         meta="Revisa, ajusta y envía cada email. Nada sale sin que tú lo envíes desde Gmail."
       />
 
-      <nav aria-label="Colas" className="-mx-1 mb-8 flex gap-2 overflow-x-auto px-1 pb-1">
-        {QUEUES.map((q) => {
-          const n = rows.filter((c) => inQueue(c, q.key)).length;
-          const active = q.key === queue;
-          return (
-            <a
-              key={q.key}
-              href={`#captacion/${q.key}`}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors",
-                active ? "border-foreground bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {q.label}
-              <span className={cn("tabular-nums", active ? "text-background/60" : "text-muted-foreground/70")}>{n}</span>
-            </a>
-          );
-        })}
-      </nav>
+      <div className="-mx-1 mb-8 overflow-x-auto px-1 pb-1">
+        <ToggleGroup
+          type="single"
+          value={queue}
+          onValueChange={(v) => v && go(v as Queue)}
+          aria-label="Colas"
+          className="inline-flex justify-start rounded-full border p-1"
+        >
+          {QUEUES.map((q) => {
+            const n = rows.filter((c) => inQueue(c, q.key)).length;
+            return (
+              <ToggleGroupItem key={q.key} value={q.key} className="group h-9 shrink-0 gap-2 px-4">
+                {q.label}
+                <span className="tabular-nums opacity-60">{n}</span>
+              </ToggleGroupItem>
+            );
+          })}
+        </ToggleGroup>
+      </div>
 
       {!list.length ? (
         <Empty
@@ -162,28 +167,37 @@ export function CaptacionPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <aside className="lg:col-span-3">
             <p className="mb-3 text-sm text-muted-foreground">{info.hint}</p>
-            <ol className="grid max-h-56 gap-1 overflow-y-auto rounded-3xl border p-1.5 lg:max-h-[70vh]">
+            <Card className="overflow-hidden">
+            <ScrollArea className="h-56 lg:h-[70vh]">
+            <ol className="grid gap-1 p-1.5">
               {list.map((c, i) => (
                 <li key={c.id}>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    className={cn(
+                      "grid h-auto w-full grid-cols-[1.75rem_1fr] items-baseline justify-items-start gap-x-1 gap-y-0 rounded-2xl px-3 py-2.5 text-left font-normal",
+                      c.id === current?.id && "bg-accent"
+                    )}
+                  >
                   <a
                     href={`#captacion/${queue}/${c.id}`}
                     aria-current={c.id === current?.id ? "true" : undefined}
-                    className={cn(
-                      "grid grid-cols-[1.75rem_1fr] items-baseline gap-x-1 rounded-2xl px-3 py-2.5 transition-colors",
-                      c.id === current?.id ? "bg-accent" : "hover:bg-accent/60"
-                    )}
                   >
                     <span className="text-xs tabular-nums text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="truncate font-medium">{c.empresa}</span>
+                    <span className="w-full truncate font-medium">{c.empresa}</span>
                     <span />
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="w-full truncate text-xs text-muted-foreground">
                       {[c.tipo, c.ciudad].filter(Boolean).join(" · ")}
                       {!c.email ? " · sin email" : ""}
                     </span>
                   </a>
+                  </Button>
                 </li>
               ))}
             </ol>
+            </ScrollArea>
+            </Card>
           </aside>
 
           {current ? (
@@ -204,8 +218,13 @@ export function CaptacionPage() {
   );
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground">{children}</p>;
+/** The small grey caption over each block, on shadcn's Label */
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
+  return (
+    <UiLabel htmlFor={htmlFor} className="mb-2 block text-[0.6875rem] font-normal uppercase tracking-[0.08em] text-muted-foreground">
+      {children}
+    </UiLabel>
+  );
 }
 
 function Linkify({ text }: { text: string }) {
@@ -343,9 +362,9 @@ function Desk({
               {facts.length ? (
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {facts.map((f) => (
-                    <span key={f} className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
+                    <Badge key={f} variant="outline" className="px-3 py-1 font-normal text-muted-foreground">
                       {f}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               ) : null}
@@ -410,19 +429,20 @@ function Desk({
 
         <Card className="grid gap-4 p-6 md:p-8">
           <div className="flex items-baseline justify-between gap-4">
-            <Label>{reminder ? "Recordatorio" : "Email"}</Label>
+            <Label htmlFor="desk-body">{reminder ? "Recordatorio" : "Email"}</Label>
             <p className={cn("text-xs tabular-nums", words > limit ? "text-destructive" : "text-muted-foreground")}>
               {words} / {limit} palabras
             </p>
           </div>
           {reminder ? (
-            <p className="rounded-full border px-4 py-2 text-sm text-muted-foreground">
+            <Badge variant="outline" className="h-11 justify-start gap-1 px-4 text-sm font-normal text-muted-foreground">
               <span className="text-foreground">Re: {asunto || "(sin asunto)"}</span> · va dentro del hilo del primer email
-            </p>
+            </Badge>
           ) : (
             <Input value={asunto} onChange={(e) => setAsunto(e.target.value)} placeholder="Asunto" aria-label="Asunto" className="h-11 font-medium" />
           )}
           <Textarea
+            id="desk-body"
             value={cuerpo}
             onChange={(e) => setCuerpo(e.target.value)}
             aria-label={reminder ? "Texto del recordatorio" : "Texto del email"}
@@ -430,10 +450,17 @@ function Desk({
             className="min-h-[22rem] text-[0.9375rem]"
           />
           {reminder && c.mensaje ? (
-            <details className="rounded-2xl border px-4 py-3 text-sm text-muted-foreground">
-              <summary className="cursor-pointer select-none">Primer email{c.enviado_en ? `, enviado el ${fmtDate(c.enviado_en)}` : ""}</summary>
-              <p className="mt-3 whitespace-pre-line">{splitSubject(c).cuerpo}</p>
-            </details>
+            <Collapsible className="rounded-2xl border text-sm text-muted-foreground">
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" className="group w-full justify-between rounded-2xl px-4 font-normal text-muted-foreground">
+                  Primer email{c.enviado_en ? `, enviado el ${fmtDate(c.enviado_en)}` : ""}
+                  <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <p className="whitespace-pre-line px-4 pb-4">{splitSubject(c).cuerpo}</p>
+              </CollapsibleContent>
+            </Collapsible>
           ) : null}
         </Card>
       </section>
@@ -505,9 +532,9 @@ function Desk({
             </Button>
           </div>
 
-          <a href={`#crm/${c.id}`} className="mt-2 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-            Ver ficha completa en el CRM
-          </a>
+          <Button asChild variant="link" className="mt-1 text-muted-foreground hover:text-foreground">
+            <a href={`#crm/${c.id}`}>Ver ficha completa en el CRM</a>
+          </Button>
           {queue === "listos" ? (
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               «Abrir en Gmail» abre un email nuevo ya escrito desde {"hello.recreo@gmail.com"}. Envíalo allí y vuelve para marcarlo como enviado.

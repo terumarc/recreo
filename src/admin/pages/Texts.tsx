@@ -138,7 +138,7 @@ export function TextsPage() {
               const label = (
                 <>
                   {it.label}
-                  {changed ? <Badge variant="secondary" className="ml-2 rounded-sm px-1.5 py-0 text-[10px] font-normal">cambiado</Badge> : null}
+                  {changed ? <Badge variant="secondary" className="ml-2 px-2 py-0 text-[10px] font-normal">cambiado</Badge> : null}
                 </>
               ) as any;
               const id = `t-${it.key.replace(/\./g, "-")}`;

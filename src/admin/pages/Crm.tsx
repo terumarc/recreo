@@ -1,7 +1,10 @@
 import * as React from "react";
 import { ArrowLeft, Copy, FileText, LayoutGrid, Mail, Plus, Rows3, Search, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -169,27 +172,20 @@ export function CrmPage({ openId }: { openId?: string }) {
         meta="Marcas, agencias y productoras a las que escribe Recreo"
         actions={
           <>
-            <div role="group" aria-label="Vista" className="flex rounded-full border p-1">
-              {(
-                [
-                  ["tabla", "Tabla", Rows3],
-                  ["tablero", "Tablero", LayoutGrid],
-                ] as const
-              ).map(([v, label, Icon]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setView(v)}
-                  aria-pressed={view === v}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors",
-                    view === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <Icon className="size-4" /> {label}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              type="single"
+              value={view}
+              onValueChange={(v) => v && setView(v as View)}
+              aria-label="Vista"
+              className="rounded-full border p-1"
+            >
+              <ToggleGroupItem value="tabla" className="h-8 px-3.5">
+                <Rows3 /> Tabla
+              </ToggleGroupItem>
+              <ToggleGroupItem value="tablero" className="h-8 px-3.5">
+                <LayoutGrid /> Tablero
+              </ToggleGroupItem>
+            </ToggleGroup>
             <Button asChild>
               <a href="#crm/nuevo">
                 <Plus className="size-4" /> Nuevo contacto
@@ -332,13 +328,14 @@ function Board({ estados, rows, onMove }: { estados: string[]; rows: Contacto[];
   const [over, setOver] = React.useState<string | null>(null);
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
-      <div className="grid auto-cols-[17rem] grid-flow-col gap-3">
+    <ScrollArea className="-mx-4 md:-mx-8">
+      <div className="grid auto-cols-[17rem] grid-flow-col gap-3 px-4 pb-4 md:px-8">
         {estados.map((e) => {
           const items = rows.filter((c) => c.estado === e);
           return (
-            <section
+            <Card
               key={e}
+              role="region"
               aria-label={e}
               onDragOver={(ev) => {
                 ev.preventDefault();
@@ -357,17 +354,27 @@ function Board({ estados, rows, onMove }: { estados: string[]; rows: Contacto[];
                 if (c) onMove(c, e);
               }}
               className={cn(
-                "flex min-h-[24rem] flex-col rounded-3xl border bg-white/[0.02] p-2 transition-colors",
+                "flex min-h-[24rem] flex-col bg-white/[0.02] p-2 transition-colors",
                 over === e && "border-foreground/60 bg-white/[0.05]"
               )}
             >
-              <header className="flex items-baseline justify-between px-3 pb-3 pt-2">
-                <h2 className="text-sm font-medium">{e}</h2>
-                <span className="text-xs tabular-nums text-muted-foreground">{items.length}</span>
-              </header>
+              <CardHeader className="flex-row items-baseline justify-between space-y-0 px-3 pb-3 pt-2">
+                <CardTitle className="text-sm font-medium tracking-normal">{e}</CardTitle>
+                <Badge variant="outline" className="font-normal tabular-nums text-muted-foreground">
+                  {items.length}
+                </Badge>
+              </CardHeader>
               <ol className="grid content-start gap-2">
                 {items.map((c) => (
                   <li key={c.id}>
+                    <Card
+                      asChild
+                      className={cn(
+                        "block cursor-grab rounded-2xl p-4 transition-[opacity,border-color] hover:border-foreground/40 active:cursor-grabbing",
+                        dragId === c.id && "opacity-40",
+                        isDue(c) && "border-foreground/50"
+                      )}
+                    >
                     <a
                       href={`#crm/${c.id}`}
                       draggable
@@ -380,11 +387,6 @@ function Board({ estados, rows, onMove }: { estados: string[]; rows: Contacto[];
                         setDragId(null);
                         setOver(null);
                       }}
-                      className={cn(
-                        "block cursor-grab rounded-2xl border bg-card p-4 transition-[opacity,border-color] hover:border-foreground/40 active:cursor-grabbing",
-                        dragId === c.id && "opacity-40",
-                        isDue(c) && "border-foreground/50"
-                      )}
                     >
                       <p className="font-medium leading-tight">{c.empresa}</p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -397,15 +399,17 @@ function Board({ estados, rows, onMove }: { estados: string[]; rows: Contacto[];
                         </p>
                       ) : null}
                     </a>
+                    </Card>
                   </li>
                 ))}
               </ol>
               {!items.length ? <p className="px-3 py-6 text-center text-xs text-muted-foreground/70">Suelta aquí</p> : null}
-            </section>
+            </Card>
           );
         })}
       </div>
-    </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }
 
@@ -483,9 +487,11 @@ function ContactPage({
 
   return (
     <form onSubmit={submit}>
-      <a href="#crm" className="mb-6 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> CRM
-      </a>
+      <Button asChild variant="outline" size="sm" className="mb-6 text-muted-foreground hover:text-foreground">
+        <a href="#crm">
+          <ArrowLeft /> CRM
+        </a>
+      </Button>
 
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
@@ -497,9 +503,9 @@ function ContactPage({
             <div className="mt-4 flex flex-wrap items-center gap-1.5">
               {!isNew ? <StatusBadge estado={v.estado || "Por contactar"} /> : null}
               {facts.map((f) => (
-                <span key={f} className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
+                <Badge key={f} variant="outline" className="px-3 py-1 font-normal text-muted-foreground">
                   {f}
-                </span>
+                </Badge>
               ))}
             </div>
           ) : null}
@@ -608,7 +614,7 @@ function ContactPage({
         </div>
       </div>
 
-      <div className="sticky bottom-4 z-10 mt-8 flex flex-wrap items-center gap-2 rounded-full border bg-background/85 p-2 backdrop-blur">
+      <Card className="sticky bottom-4 z-10 mt-8 flex flex-wrap items-center gap-2 rounded-full bg-background/85 p-2 backdrop-blur">
         <Button type="submit" disabled={busy || (!isNew && !dirty)}>
           {isNew ? "Crear contacto" : "Guardar cambios"}
         </Button>
@@ -625,7 +631,7 @@ function ContactPage({
           </>
         ) : null}
         {dirty ? <span className="px-2 text-xs text-muted-foreground">Cambios sin guardar</span> : null}
-      </div>
+      </Card>
     </form>
   );
 }
