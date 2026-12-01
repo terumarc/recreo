@@ -156,7 +156,8 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "dist/index.html"
+      "includeFiles": "dist/index.html",
+      "maxDuration": 60
     }
   }
 }

@@ -15,11 +15,12 @@ import { NetworkPage } from "@/pages/Network";
 import { CaptacionPage } from "@/pages/Captacion";
 import { WorksPage } from "@/pages/Works";
 import { TarifasPage } from "@/pages/Tarifas";
+import { GastosPage } from "@/pages/Gastos";
 
 /* The private panel (/admin): one shared password, then Trabajos (the works
    on the site — /cms now opens here), Textos, Mensajes, Red, Captación, CRM and Presupuestos. Hash routes keep the place on
    reload: #trabajos[/id|/nuevo] · #captacion[/cola[/id]] · #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
-   #presupuestos/<id> · #estudio · #tarifas[/tabla] · #textos · #mensajes · #red */
+   #presupuestos/<id> · #estudio · #tarifas[/tabla] · #gastos · #textos · #mensajes · #red */
 
 function useHash() {
   const [hash, setHash] = React.useState(() => location.hash.replace(/^#/, "") || "crm");
@@ -139,6 +140,7 @@ const NAV = [
   { href: "#crm", label: "CRM", key: "crm" },
   { href: "#presupuestos", label: "Presupuestos", key: "presupuestos" },
   { href: "#tarifas", label: "Tarifas", key: "tarifas" },
+  { href: "#gastos", label: "Gastos", key: "gastos" },
 ];
 
 function Shell({ onLogout }: { onLogout: () => void }) {
@@ -155,6 +157,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   else if (section === "presupuestos" && a) page = <QuoteEditorPage key={a} id={a} />;
   else if (section === "presupuestos") page = <QuotesPage />;
   else if (section === "estudio") page = <EstudioPage />;
+  else if (section === "gastos") page = <GastosPage />;
   else if (section === "tarifas") page = <TarifasPage key={a || "profesionales"} tab={a} />;
   else if (section === "captacion") page = <CaptacionPage />;
   else page = <CrmPage openId={section === "crm" ? a : undefined} />;
