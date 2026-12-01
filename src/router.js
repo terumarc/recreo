@@ -11,6 +11,7 @@ import {
 import { getCatalog } from "./data/works-api.js";
 import { slugify } from "./data/slug.js";
 import { showLost } from "./lost.js";
+import { PAGE_META, setPageMeta, setWorkMeta, clearWorkSchema, renderWorkIndex, setHeadings } from "./seo.js";
 
 /**
  * Addresses — every screen and every work has its own URL, so a work can be
@@ -29,8 +30,6 @@ import { showLost } from "./lost.js";
  * through their own functions.
  */
 
-const BASE_TITLE = document.title;
-const BRAND = "RECREO®";
 
 /** While the screens are being moved to match the address, the address is left alone. */
 let quiet = false;
@@ -75,7 +74,8 @@ function titleCase(name) {
 
 const screenNow = currentScreen;
 
-const TITLES = { works: "Works", team: "Studio", contact: "Contact" };
+/** Which page of PAGE_META (seo.js) each screen is */
+const PAGES = { home: "home", works: "works", team: "studio", contact: "contact" };
 
 function pathNow() {
   const work = currentWorkId();
@@ -100,19 +100,34 @@ function parse(pathname) {
   return null;
 }
 
+/** Title, description, canonical and share tags for what is on screen (seo.js). */
 function setTitle() {
   const workId = currentWorkId();
   const work = workId ? workById(workId) : null;
-  if (work?.name) {
-    document.title = `${titleCase(work.name)} — ${BRAND}`;
-    return;
-  }
   const screen = screenNow();
-  if (screen === "team" && studioTab() === "services") {
-    document.title = `Services — ${BRAND}`;
+  if (work?.name) {
+    setWorkMeta(work, workSlug(work.id), titleCase);
+    setHeadings({ screen, workName: titleCase(work.name) });
     return;
   }
-  document.title = TITLES[screen] ? `${TITLES[screen]} — ${BRAND}` : BASE_TITLE;
+  clearWorkSchema();
+  setHeadings({ screen, workName: null });
+  const key = screen === "team" && studioTab() === "services" ? "services" : PAGES[screen] || "home";
+  setPageMeta(PAGE_META[key]);
+}
+
+/** The head for an address, before the screens have caught up (first load). */
+function metaForRoute(route) {
+  if (route.work) {
+    const work = workBySlug(route.work);
+    if (work?.name) {
+      setWorkMeta(work, workSlug(work.id), titleCase);
+      setHeadings({ screen: "home", workName: titleCase(work.name) });
+    }
+    return;
+  }
+  const key = route.screen === "team" ? (route.tab === "services" ? "services" : "studio") : PAGES[route.screen];
+  if (key) setPageMeta(PAGE_META[key]);
 }
 
 /** Bring the address in line with what is on screen. */
@@ -173,6 +188,10 @@ function apply(route) {
 /* ---------- Wiring ---------- */
 
 export function initRouter() {
+  renderWorkIndex(getCatalog().filter(isWorkOpenable), { slugOf: workSlug, titleCase });
+  const first = parse(window.location.pathname);
+  if (first) metaForRoute(first);
+
   [
     "recreo:works-open",
     "recreo:works-close",

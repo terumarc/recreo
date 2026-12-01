@@ -4,17 +4,64 @@
     <meta charset="UTF-8" />
     <link rel="icon" id="favicon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RECREO® | Video Production Studio in Barcelona &amp; Madrid</title>
     <meta name="description" content="Recreo is a creative video studio in Barcelona &amp; Madrid. Direction, production and post-production for stories you feel before you understand them." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+    <!-- router.js keeps canonical, og:url, title and description in step with each address -->
+    <link rel="canonical" href="https://www.recreostudios.com/" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="apple-touch-icon" href="/favicon-static.png" />
     <!-- Link preview (the card shown when the address is pasted in a chat or a post).
          Each work gets its own card from the API: see server/routes/share.js. -->
     <meta property="og:site_name" content="RECREO®" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="https://www.recreostudios.com/" />
     <meta property="og:title" content="RECREO® — Video you can feel" />
     <meta property="og:description" content="Recreo is a creative video studio in Barcelona &amp; Madrid. Direction, production and post-production for stories you feel before you understand them." />
-    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image" content="https://www.recreostudios.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="RECREO®, creative video studio" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>RECREO® — Video you can feel</title>
+    <meta name="twitter:title" content="RECREO® — Video you can feel" />
+    <meta name="twitter:description" content="Recreo is a creative video studio in Barcelona &amp; Madrid. Direction, production and post-production for stories you feel before you understand them." />
+    <meta name="twitter:image" content="https://www.recreostudios.com/og.jpg" />
+    <!-- What search engines show beside the name: who Recreo is and where -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://www.recreostudios.com/#website",
+            "url": "https://www.recreostudios.com/",
+            "name": "RECREO®",
+            "alternateName": ["Recreo", "Recreo Studios"],
+            "inLanguage": "en",
+            "publisher": { "@id": "https://www.recreostudios.com/#studio" }
+          },
+          {
+            "@type": ["Organization", "ProfessionalService"],
+            "@id": "https://www.recreostudios.com/#studio",
+            "name": "RECREO®",
+            "alternateName": ["Recreo", "Recreo Studios"],
+            "url": "https://www.recreostudios.com/",
+            "logo": "https://www.recreostudios.com/recreo-logo-metal.png",
+            "image": "https://www.recreostudios.com/og.jpg",
+            "slogan": "Video you can feel",
+            "description": "Creative video studio in Barcelona and Madrid. Direction, production and post-production: video production, full campaigns, brand identity and AI content.",
+            "address": [
+              { "@type": "PostalAddress", "addressLocality": "Barcelona", "addressCountry": "ES" },
+              { "@type": "PostalAddress", "addressLocality": "Madrid", "addressCountry": "ES" }
+            ],
+            "areaServed": ["ES", "Europe"],
+            "knowsAbout": ["Video production", "Advertising campaigns", "Brand films", "Fashion films", "Post-production", "Brand identity", "AI content"]
+          }
+        ]
+      }
+    </script>
     <link rel="preload" href="/loader-mark.webp" as="image" type="image/webp" />
     <link rel="preload" href="/fonts/NeueMontreal-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Critical FOUC guard: paint black + full-screen loader before module CSS -->
@@ -105,6 +152,7 @@
 
     <!-- ===== Corner chrome ===== -->
     <header class="corners" aria-label="Recreo">
+      <h1 id="home-title" class="lockup-sr">RECREO®, creative video studio in Barcelona &amp; Madrid</h1>
       <div class="corners__top">
         <nav id="site-nav" class="nav" aria-label="Site navigation">
           <button
