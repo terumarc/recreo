@@ -36,7 +36,7 @@ export function StatusBadge({ estado }: { estado: string }) {
     <Badge
       variant={tone === "hot" ? "default" : "outline"}
       className={cn(
-        "whitespace-nowrap rounded-sm font-normal",
+        "whitespace-nowrap rounded-full font-normal",
         tone === "ok" && "border-success text-success",
         tone === "off" && "text-muted-foreground"
       )}
@@ -122,7 +122,7 @@ export function Section({ title, children, id }: { title: string; children: Reac
 
 export function Empty({ title, hint, children }: { title: string; hint?: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed p-10 text-center">
+    <div className="rounded-3xl border border-dashed p-10 text-center">
       <p className="font-medium">{title}</p>
       {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
       {children ? <div className="mt-4">{children}</div> : null}

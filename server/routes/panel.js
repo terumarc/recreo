@@ -10,7 +10,9 @@ import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
 /**
  * The private panel's own routes (/api/panel/*), behind the same password
  * as the works CMS:
- *   contactos     the outreach CRM (Supabase: recreo.contactos)
+ *   contactos     the outreach CRM (Supabase: recreo.contactos), also behind
+ *                 the Captación desk: subject, message, follow-up, the brand
+ *                 analysis and when each email was approved and sent
  *   presupuestos  quotes (recreo.presupuestos)
  *   estudio       studio details printed on every quote (recreo.ajustes)
  *   textos        general copy of the public site (data/site.json)
@@ -73,6 +75,16 @@ function date(value, field) {
   return s;
 }
 
+/** A moment in time (ISO 8601), or `true` for "now" */
+function moment(value, field) {
+  if (value === undefined) return undefined;
+  if (value === null || value === "" || value === false) return null;
+  if (value === true) return new Date().toISOString();
+  const t = Date.parse(String(value));
+  if (Number.isNaN(t)) throw new BadRequest(`${field}: fecha no válida`);
+  return new Date(t).toISOString();
+}
+
 function num(value, { min = 0, max = 1e9, field, int = false } = {}) {
   if (value === undefined) return undefined;
   const n = Number(value);
@@ -99,7 +111,13 @@ function contactoFromBody(body, { creating }) {
     ciudad: str(body.ciudad, { max: 120, field: "Ciudad" }),
     sector: str(body.sector, { max: 200, field: "Sector" }),
     por_que_encaja: str(body.por_que_encaja, { max: 4000, field: "Por qué encaja" }),
+    asunto: str(body.asunto, { max: 300, field: "Asunto" }),
     mensaje: str(body.mensaje, { max: 8000, field: "Mensaje" }),
+    recordatorio: str(body.recordatorio, { max: 4000, field: "Recordatorio" }),
+    analisis: str(body.analisis, { max: 4000, field: "Cómo es la marca" }),
+    proyecto: str(body.proyecto, { max: 500, field: "Proyecto" }),
+    aprobado_en: moment(body.aprobado_en, "Aprobado"),
+    enviado_en: moment(body.enviado_en, "Enviado"),
     web: str(body.web, { max: 500, field: "Web" }),
     notas: str(body.notas, { max: 8000, field: "Notas" }),
   });

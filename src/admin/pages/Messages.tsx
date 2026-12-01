@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Mail, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Empty, PageHeader } from "@/components/common";
 import { LoadingPage } from "@/pages/Crm";
@@ -56,7 +57,8 @@ export function MessagesPage() {
       ) : (
         <ul className="grid gap-4">
           {mensajes.map((m) => (
-            <li key={m.id} className="rounded-lg border p-4 md:p-6">
+            <Card asChild key={m.id} className="p-5 md:p-7">
+            <li>
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="text-lg font-bold">
                   {m.name} <span className="font-normal text-muted-foreground">{m.email}</span>
@@ -72,6 +74,7 @@ export function MessagesPage() {
                 </a>
               </Button>
             </li>
+            </Card>
           ))}
         </ul>
       )}

@@ -21,14 +21,16 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn/ui theme, in Recreo's colours: pure black and white, the brand red
-   for danger and its lime for won / saved. Small radius, hairline borders. */
+/* shadcn/ui theme, in Recreo's colours: pure black and white, grey for labels,
+   the brand red for danger, its lime for won / saved and its blue only for
+   focus. Everything rounded (pills like the site's nav), hairline borders,
+   no shadows or glows. */
 @layer base {
   :root,
   .dark {
     --background: 0 0% 0%;
     --foreground: 0 0% 100%;
-    --card: 0 0% 4%;
+    --card: 0 0% 3.5%;
     --card-foreground: 0 0% 100%;
     --popover: 0 0% 5%;
     --popover-foreground: 0 0% 100%;
@@ -43,10 +45,10 @@
     --destructive: 0 100% 59%;
     --destructive-foreground: 0 0% 100%;
     --success: 84 39% 54%;
-    --border: 0 0% 16%;
+    --border: 0 0% 13%;
     --input: 0 0% 18%;
     --ring: 225 100% 62%;
-    --radius: 0.375rem;
+    --radius: 1.5rem;
   }
 }
 

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AtSign, Download, ExternalLink, Mail, Phone, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -210,17 +211,18 @@ export function NetworkPage() {
           </Button>
         </Empty>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <Card asChild className="divide-y overflow-hidden">
+        <ul>
           {rows.map((p) => {
             const expanded = open === p.id;
             return (
               <li key={p.id} className={cn("p-4 md:p-5", p.estado === "Descartado" && "opacity-60")}>
                 <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(expanded ? null : p.id)} aria-expanded={expanded}>
+                  <Button type="button" variant="ghost" className="-m-2 h-auto min-w-0 flex-1 flex-col items-start justify-start gap-0 whitespace-normal rounded-2xl p-2 text-left font-normal" onClick={() => setOpen(expanded ? null : p.id)} aria-expanded={expanded}>
                     <p className="text-lg font-bold leading-tight">
                       {p.name}
                       {p.estado === "Nuevo" ? (
-                        <Badge className="ml-2 rounded-sm align-middle font-normal">Nuevo</Badge>
+                        <Badge className="ml-2 align-middle font-normal">Nuevo</Badge>
                       ) : null}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -228,7 +230,7 @@ export function NetworkPage() {
                       {p.also.length ? ` · ${p.also.join(" · ")}` : ""} — {p.city}
                       {p.experience ? ` · ${p.experience}` : ""}
                     </p>
-                  </button>
+                  </Button>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="outline" size="sm">
                       <a href={p.reel} target="_blank" rel="noopener noreferrer">
@@ -301,6 +303,7 @@ export function NetworkPage() {
             );
           })}
         </ul>
+        </Card>
       )}
     </>
   );

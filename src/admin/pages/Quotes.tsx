@@ -82,7 +82,7 @@ export function QuotesPage() {
           ["Enviados, pendientes de respuesta", sum("Enviado")],
           ["Aceptados", sum("Aceptado")],
         ].map(([label, n]) => (
-          <Card key={label as string} className="rounded-lg">
+          <Card key={label as string}>
             <CardContent className="grid gap-1 p-4">
               <p className="text-3xl font-bold tabular-nums tracking-display">{money(n)}</p>
               <p className="text-xs text-muted-foreground">{label}</p>
@@ -99,7 +99,7 @@ export function QuotesPage() {
           </Button>
         </Empty>
       ) : (
-        <Card className="overflow-hidden rounded-lg">
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -466,7 +466,7 @@ export function QuoteEditorPage({ id, contactoId }: { id?: string; contactoId?: 
               <Input {...num("irpf")} min={0} max={100} step="any" />
             </Field>
           </FormGrid>
-          <Card className="rounded-lg">
+          <Card>
             <CardContent className="grid gap-2 p-5 tabular-nums">
               <Row label="Subtotal" value={money(t.subtotal)} />
               {t.descuento ? <Row label={`Descuento ${q.descuento} %`} value={`− ${money(t.descuento)}`} /> : null}
