@@ -115,7 +115,7 @@ export function TextsPage() {
         </a>
         .{updatedAt ? ` Último cambio: ${new Date(updatedAt).toLocaleString("es-ES")}.` : ""}
       </p>
-      <nav aria-label="Ir a" className="sticky top-14 z-10 -mx-4 mb-2 flex gap-1 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur md:-mx-8 md:px-8">
+      <nav aria-label="Ir a" className="sticky top-16 z-10 -mx-[var(--gutter)] mb-2 flex gap-1 overflow-x-auto bg-background/90 px-[var(--gutter)] py-2 backdrop-blur">
         {groups.map((g) => (
           <Button
             key={g.id}

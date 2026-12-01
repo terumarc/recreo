@@ -77,7 +77,7 @@ export function QuotesPage() {
           </>
         }
       />
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Enviados, pendientes de respuesta", sum("Enviado")],
           ["Aceptados", sum("Aceptado")],
@@ -556,7 +556,7 @@ export function EstudioPage() {
 
   return (
     <form
-      className="max-w-4xl"
+      className="w-full"
       onSubmit={async (e) => {
         e.preventDefault();
         try {
