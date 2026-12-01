@@ -20,9 +20,12 @@ export function setToken(token: string) {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** the API's JSON answer, e.g. { fields: ["embed"] } on a validation error */
+  data: any;
+  constructor(status: number, message: string, data: any = null) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -57,7 +60,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
         : res.status === 429
           ? "Demasiados intentos. Espera unos minutos."
           : data?.error || `Error ${res.status}`;
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, data);
   }
   return data as T;
 }

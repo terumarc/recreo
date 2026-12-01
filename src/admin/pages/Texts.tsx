@@ -110,7 +110,7 @@ export function TextsPage() {
       />
       <p className="-mt-3 mb-5 max-w-prose text-sm text-muted-foreground">
         Los textos generales de la web. Los trabajos (vídeos, fotos y textos de cada proyecto) se editan en{" "}
-        <a href="/cms" className="text-foreground underline underline-offset-4">
+        <a href="#trabajos" className="text-foreground underline underline-offset-4">
           Trabajos
         </a>
         .{updatedAt ? ` Último cambio: ${new Date(updatedAt).toLocaleString("es-ES")}.` : ""}
