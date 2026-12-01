@@ -1309,6 +1309,15 @@ body .detail--cinema .detail__meta {
   text-align: left;
 }
 
+/* The line under the title, in brackets: [CAMPAIGN — 2026] */
+body .detail--cinema .detail__meta:not(:empty)::before {
+  content: "[";
+}
+
+body .detail--cinema .detail__meta:not(:empty)::after {
+  content: "]";
+}
+
 body .detail--cinema .detail__title {
   font-size: clamp(2rem, 4.2vw, 4rem);
   line-height: 0.9;
@@ -1316,64 +1325,7 @@ body .detail--cinema .detail__title {
   max-width: 14em;
 }
 
-/* ---- The project's facts, over the film ----
-   The other half of the caption: from the right edge of the "Project" cue to
-   the right margin, on the caption's bottom line, set at the caption's size.
-   Label and value sit on one line each, in two or three columns as room
-   allows. (Phones keep them in the page under the film.) */
-.detail__credits {
-  position: absolute;
-  left: calc(var(--gutter) + (var(--ov-col) + var(--ov-gap)) * 7);
-  /* up to the sound, which keeps columns 11-12 (or what its words need) */
-  right: calc(
-    var(--gutter) + var(--ov-gap) +
-      max(var(--ov-col) * 2 + var(--ov-gap), var(--overlay-size) * 13.5)
-  );
-  bottom: calc(var(--chrome-edge) + var(--caption-base, 0px));
-  z-index: 4;
-  display: grid;
-  /* label on column 8, value on 9-10: the block is three columns wide */
-  grid-template-columns: calc((100% - var(--ov-gap) * 2) / 3) minmax(0, 1fr);
-  align-content: end;
-  gap: 0 var(--ov-gap);
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--caption-size, var(--overlay-size));
-  font-weight: 600;
-  letter-spacing: var(--meta-track);
-  line-height: 1.35;
-  text-transform: uppercase;
-  pointer-events: none;
-  opacity: calc(1 - var(--recede, 0) * 2);
-}
-
-.detail__credits[hidden],
-.detail:not(.detail--cinema) .detail__credits {
-  display: none;
-}
-
-.detail__credit {
-  display: contents;
-}
-
-.detail__credit dt,
-.detail__credit dd {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.detail__credit dt {
-  color: var(--overlay-dim, rgba(255, 255, 255, 0.62));
-}
-
-.detail__credit dd {
-  margin: 0;
-  color: #ffffff;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* (The project's facts over the film are part of the caption: see below) */
 
 /* Wide screens: the counter joins Close, top right; the foot of the screen
    is left to credits, the cue and the sound */
@@ -1405,11 +1357,6 @@ body .detail--cinema .detail__title {
     bottom: calc(var(--chrome-edge) + 5.6rem);
   }
 
-  /* The facts stay in the page under the film on phones */
-  .detail__credits {
-    display: none;
-  }
-
   .detail__ambient-time {
     min-width: 0;
   }
@@ -1421,61 +1368,246 @@ body .detail--cinema .detail__title {
   }
 }
 
-/* ---- The work's caption: one long block along the foot of the film ----
-   Set left from the title's edge, a size under the rest of the overlay, and
-   it never runs past the left edge of the "Project" cue below it (the cue is
-   centred and about 4.1 of its own font size wide). It sits one row above
-   the cue and the sound, on the overlay rhythm. */
-.detail__caption {
+/* ---- The caption over the film ----
+   Built like a set of index cards: three bracketed labels on the foot row of
+   the film — [About] on column 1, [Services] on 8, [Credits] on 9 — on the
+   same baseline as SOUND ON / OFF (same size, weight and line). One text is
+   open at a time, standing over its label: About on columns 1-5 (it never
+   runs past the "Project" cue), Services and Credits on 8-10. It comes in
+   line by line from under a mask and goes out the same way (detail.js:
+   captionPanels, openCaptionPanel). Only transform and opacity move. */
+.detail__info {
   position: absolute;
   left: var(--gutter);
-  width: calc(var(--ov-col) * 5 + var(--ov-gap) * 4);
-  bottom: calc(var(--chrome-edge) + var(--caption-base, 0px));
+  right: var(--gutter);
+  bottom: var(--chrome-edge);
   z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--ov-gap);
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--caption-size);
-  font-weight: 600;
-  letter-spacing: var(--meta-track);
-  line-height: 1.35;
-  text-transform: uppercase;
-  text-align: left;
-  text-wrap: pretty;
-  color: var(--overlay-ink);
+  color: var(--overlay-ink, #ffffff);
   pointer-events: none;
   opacity: calc(1 - var(--recede, 0) * 2);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-  overflow: hidden;
 }
 
-.detail__caption p {
-  margin: 0;
-}
-
-.detail__caption[hidden],
-.detail:not(.detail--cinema) .detail__caption {
+.detail__info[hidden],
+.detail:not(.detail--cinema) .detail__info {
   display: none;
 }
 
+/* -- The labels: one row, one baseline with the sound -- */
+.cap__tabs {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.cap__tab {
+  grid-row: 1;
+  justify-self: start;
+  margin: -0.5em -0.35em;
+  padding: 0.5em 0.35em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--overlay-size);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Closed: the label grey; open: white (two inks only) */
+  opacity: 0.62;
+  transition: opacity 0.35s var(--ease-out);
+}
+
+.cap__tab::before {
+  content: "[";
+}
+
+.cap__tab::after {
+  content: "]";
+}
+
+.cap__tab[aria-selected="true"],
+.cap__tab:hover,
+.cap__tab:focus-visible {
+  opacity: 1;
+}
+
+.cap__tab:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -0.2em;
+}
+
+.cap__tab[data-cap-tab="about"] {
+  grid-column: 1;
+}
+
+.cap__tab[data-cap-tab="services"] {
+  grid-column: 8;
+}
+
+.cap__tab[data-cap-tab="credits"] {
+  grid-column: 9;
+}
+
+.cap__tabs:not(:has([data-cap-tab="services"])) .cap__tab[data-cap-tab="credits"] {
+  grid-column: 8;
+}
+
+/* -- The texts: stacked in one cell, the open one over its label -- */
+.cap__panel {
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+  padding-bottom: calc(var(--overlay-size) * 1.1);
+  visibility: hidden;
+  transition: visibility 0s linear 0.4s;
+}
+
+.cap__panel.is-open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.cap__panel[data-cap="about"] {
+  grid-column: 1 / span 5;
+}
+
+.cap__panel[data-cap="services"],
+.cap__panel[data-cap="credits"] {
+  grid-column: 8 / span 3;
+}
+
+/* About: a sentence, in the case it was written in */
+.cap__text {
+  margin: 0;
+  font-size: var(--overlay-size);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+/* Services and Credits: one line each, label grey and value white */
+.cap__rows {
+  margin: 0;
+  font-size: var(--caption-size);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: var(--meta-track);
+  text-transform: uppercase;
+}
+
+.cap__rows .cap__in {
+  display: grid;
+  /* label on the first of the three columns, value on the other two */
+  grid-template-columns: calc((100% - var(--ov-gap) * 2) / 3) minmax(0, 1fr);
+  column-gap: var(--ov-gap);
+}
+
+.cap__rows dt,
+.cap__rows dd {
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cap__rows dt {
+  color: var(--overlay-dim, rgba(255, 255, 255, 0.62));
+}
+
+.cap__rows dd:only-child {
+  grid-column: 1 / -1;
+}
+
+/* -- Line by line: each line in its own mask -- */
+.cap__line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders inside the mask */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.cap__in {
+  display: block;
+  transform: translate3d(0, 112%, 0);
+  transition: transform 0.4s cubic-bezier(0.55, 0, 0.75, 0.2);
+}
+
+.cap__panel.is-open .cap__in {
+  transform: none;
+  transition: transform 0.75s var(--ease-out) calc(var(--base, 0s) + var(--d, 0s));
+}
+
+/* Phones: one block under the film (or at its foot when it fills an upright
+   screen) — the labels first, on columns 1, 5 and 9, and the open text under
+   them across the whole width */
 @media (max-width: 799px) {
-  /* Under the picture, on the black, when the film is shown whole */
-  .detail__caption {
+  .detail__info {
     top: calc(100% - var(--film-inset-y, 0px) + 1.1rem);
     bottom: auto;
-    right: var(--gutter);
-    -webkit-line-clamp: 7;
-    line-clamp: 7;
+    align-content: start;
   }
 
-  /* Filling an upright screen: at the foot, above Project and the dock */
-  .detail--cover .detail__caption {
+  .detail--cover .detail__info {
     top: auto;
     bottom: calc(var(--chrome-edge) + 7.4rem);
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
+    align-content: end;
+  }
+
+  .cap__tabs {
+    grid-row: 1;
+  }
+
+  .cap__tab[data-cap-tab="services"],
+  .cap__tabs:not(:has([data-cap-tab="services"])) .cap__tab[data-cap-tab="credits"] {
+    grid-column: 5;
+  }
+
+  .cap__tab[data-cap-tab="credits"] {
+    grid-column: 9;
+  }
+
+  .cap__panel,
+  .cap__panel[data-cap] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    align-self: start;
+    padding-top: calc(var(--overlay-size) * 0.9);
+    padding-bottom: 0;
+  }
+
+  .cap__rows .cap__in {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  /* Between the film and the "Project" cue there is room for five lines:
+     the rest of the credits are in the page under the film */
+  .cap__rows .cap__line:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap__in,
+  .cap__panel.is-open .cap__in {
+    transform: none;
+    transition: none;
+  }
+
+  .cap__panel {
+    transition: none;
   }
 }
 

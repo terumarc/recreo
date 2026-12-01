@@ -878,6 +878,7 @@ function workFromProject(p) {
     client: p.client || "",
     year: p.year || "",
     credits: p.credits || "",
+    services: p.services || "",
     video: p.video || "",
     /* Streamed from Vimeo when the work has no file of its own */
     youtube: p.video ? "" : youtubeId(p.youtube),
@@ -908,6 +909,7 @@ function workFromTile(tileEl) {
         client: "",
         year: "",
         credits: "",
+        services: "",
         video: tileEl.dataset.video ?? "",
         youtube: tileEl.dataset.video ? "" : youtubeId(tileEl.dataset.youtube),
         vimeo:
@@ -939,11 +941,16 @@ function escapeHtml(str) {
     .replaceAll('"', "&quot;");
 }
 
-/** Client, year and credits ("Role: Name" per line) as label / value pairs. */
+/** Client, year, services and credits ("Role: Name" per line) as label / value pairs. */
 function factsHTML(work) {
   const pairs = [];
   if (work.client) pairs.push(["Client", work.client]);
   if (work.year) pairs.push(["Year", work.year]);
+  const services = String(work.services || "")
+    .split(/\r?\n|·/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (services.length) pairs.push(["Services", services.join(" · ")]);
   String(work.credits || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -961,28 +968,178 @@ function factsHTML(work) {
     .join("");
 }
 
-/** The project's facts over the opening film, bottom right: client, year,
- *  then the credits (wide screens; phones keep them in the page below). */
-const OVERLAY_FACTS = 8;
-function overlayFactsHTML(work) {
-  const pairs = [];
-  if (work.client) pairs.push(["Client", work.client]);
-  if (work.year) pairs.push(["Year", work.year]);
+/* ---- The caption over the opening film ----
+   Three short texts, each behind a bracketed label on the foot row of the
+   film: [About] (what the work is), [Services] (what Recreo did) and
+   [Credits] (client, year and the team). One is open at a time; About opens
+   first. The open text stands over its own label and comes in line by line
+   from under a mask; the one it replaces drops out the same way. */
+const CAPTION_LINES = 5;
+const CAPTION_ROWS = 9;
+/** Did the caption over the film have to leave words out? */
+let captionClipped = false;
+
+/** Only the texts the work has, in reading order. */
+function captionPanels(work) {
+  const panels = [];
+  const about = String(work.caption || "").replace(/\s+/g, " ").trim();
+  if (about) panels.push({ key: "about", label: "About", text: about });
+
+  const services = String(work.services || "")
+    .split(/\r?\n|·/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (services.length) panels.push({ key: "services", label: "Services", rows: services.map((v) => ["", v]) });
+
+  const credits = [];
+  if (work.client) credits.push(["Client", work.client]);
+  if (work.year) credits.push(["Year", String(work.year)]);
   String(work.credits || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
     .forEach((line) => {
       const cut = line.indexOf(":");
-      if (cut > 0) pairs.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()]);
+      if (cut > 0) credits.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()]);
+      else credits.push(["", line]);
     });
-  return pairs
-    .slice(0, OVERLAY_FACTS)
+  if (credits.length) panels.push({ key: "credits", label: "Credits", rows: credits.slice(0, CAPTION_ROWS) });
+  return panels;
+}
+
+function captionHTML(panels) {
+  if (!panels.length) return "";
+  const body = panels
+    .map((panel) => {
+      const inner = panel.text
+        ? `<p class="cap__text" data-text="${escapeHtml(panel.text)}">${escapeHtml(panel.text)}</p>`
+        : `<dl class="cap__rows">${panel.rows
+            .map(
+              ([label, value], i) =>
+                `<div class="cap__line"><div class="cap__in" style="--d:${(i * 0.045).toFixed(3)}s">${
+                  label ? `<dt>${escapeHtml(label)}</dt>` : ""
+                }<dd>${escapeHtml(value)}</dd></div></div>`
+            )
+            .join("")}</dl>`;
+      return `<div class="cap__panel" data-cap="${panel.key}" id="cap-${panel.key}" role="tabpanel" aria-labelledby="cap-tab-${panel.key}">${inner}</div>`;
+    })
+    .join("");
+  const tabs = panels
     .map(
-      ([label, value]) =>
-        `<div class="detail__credit"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`
+      (panel) =>
+        `<button class="cap__tab" type="button" role="tab" data-cap-tab="${panel.key}" id="cap-tab-${panel.key}" aria-controls="cap-${panel.key}" aria-selected="false" tabindex="-1">${panel.label}</button>`
     )
     .join("");
+  return `${body}<div class="cap__tabs" role="tablist" aria-label="About the work">${tabs}</div>`;
+}
+
+/**
+ * Break a caption into its rendered lines, each in a mask of its own, so it
+ * can come in line by line. Kept to CAPTION_LINES lines: past that, the last
+ * one ends in an ellipsis (the whole text is in the page under the film).
+ */
+function splitCaptionLines(textEl) {
+  const text = textEl.dataset.text || "";
+  if (!textEl.offsetWidth) return false;
+  const words = text.split(" ");
+  textEl.innerHTML = words.map((w) => `<span class="cap__w">${escapeHtml(w)}</span>`).join(" ");
+  const lines = [];
+  let top = null;
+  textEl.querySelectorAll(".cap__w").forEach((span, i) => {
+    if (top === null || Math.abs(span.offsetTop - top) > 2) {
+      top = span.offsetTop;
+      lines.push([]);
+    }
+    lines[lines.length - 1].push(words[i]);
+  });
+  const max = CAPTION_LINES;
+  const kept = lines.slice(0, max);
+  captionClipped = lines.length > max;
+  if (captionClipped) {
+    const last = kept[kept.length - 1];
+    if (last.length > 1) last.pop();
+    last[last.length - 1] = `${last[last.length - 1].replace(/[.,;:]+$/, "")}…`;
+  }
+  textEl.innerHTML = kept
+    .map(
+      (line, i) =>
+        `<span class="cap__line"><span class="cap__in" style="--d:${(i * 0.045).toFixed(3)}s">${escapeHtml(
+          line.join(" ")
+        )}</span></span>`
+    )
+    .join("");
+  return true;
+}
+
+function layoutCaption(infoEl) {
+  infoEl?.querySelectorAll(".cap__text").forEach(splitCaptionLines);
+}
+
+/** Open one of the caption's texts (and close the one that was open). */
+function openCaptionPanel(infoEl, key, { first = false } = {}) {
+  if (!infoEl) return;
+  const was = infoEl.querySelector(".cap__panel.is-open");
+  if (was?.dataset.cap === key) return;
+  infoEl.querySelectorAll(".cap__panel").forEach((panel) => {
+    const on = panel.dataset.cap === key;
+    /* Coming in after another went out: a beat later, so they never cross */
+    panel.style.setProperty("--base", on ? (first ? "0.1s" : was ? "0.18s" : "0s") : "0s");
+    panel.classList.toggle("is-open", on);
+    panel.setAttribute("aria-hidden", on ? "false" : "true");
+  });
+  infoEl.querySelectorAll(".cap__tab").forEach((tab) => {
+    const on = tab.dataset.capTab === key;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.tabIndex = on ? 0 : -1;
+  });
+}
+
+let captionObserver = null;
+let captionWidth = 0;
+let captionWait = 0;
+
+function fillCaption(infoEl, work) {
+  captionClipped = false;
+  cancelAnimationFrame(captionWait);
+  const panels = CINEMA ? captionPanels(work) : [];
+  infoEl.innerHTML = captionHTML(panels);
+  infoEl.hidden = !panels.length;
+  captionWidth = 0;
+  if (!panels.length) return;
+  bindCursorTargets(infoEl);
+
+  /* Lines are measured again whenever the caption changes width (a resized
+     window, a phone turned round) */
+  if (!captionObserver && "ResizeObserver" in window) {
+    captionObserver = new ResizeObserver(() => {
+      const width = Math.round(infoEl.offsetWidth);
+      if (!captionWidth || !width || Math.abs(width - captionWidth) < 2) return;
+      captionWidth = width;
+      layoutCaption(infoEl);
+    });
+    captionObserver.observe(infoEl);
+  }
+
+  /* The film is still flying in from its tile: the texts wait until the
+     picture has landed and holds its width, then are cut into lines and the
+     first one comes in */
+  let last = -1;
+  let still = 0;
+  let frames = 0;
+  const settle = () => {
+    const width = Math.round(infoEl.offsetWidth);
+    still = width > 0 && width === last ? still + 1 : 0;
+    last = width;
+    frames += 1;
+    if (still < 6 && frames < 150) {
+      captionWait = requestAnimationFrame(settle);
+      return;
+    }
+    captionWidth = width;
+    layoutCaption(infoEl);
+    openCaptionPanel(infoEl, panels[0].key, { first: true });
+  };
+  captionWait = requestAnimationFrame(settle);
 }
 
 function parts(el = detailEl) {
@@ -1003,8 +1160,7 @@ function parts(el = detailEl) {
     closeBtn: el.querySelector(".detail__close"),
     navEl: el.querySelector(".detail__nav"),
     countEl: el.querySelector(".detail__count"),
-    creditsEl: el.querySelector(".detail__credits"),
-    captionEl: el.querySelector(".detail__caption"),
+    infoEl: el.querySelector(".detail__info"),
     scrollEl: el.querySelector(".detail__scroll"),
     moreEl: el.querySelector(".detail__more"),
     cueEl: el.querySelector(".detail__cue"),
@@ -1015,7 +1171,7 @@ function parts(el = detailEl) {
 function chromeOf(p) {
   return {
     above: [p.titleEl, p.metaEl],
-    below: [p.stillsEl, p.linkEl, p.creditsEl, p.captionEl].filter(Boolean),
+    below: [p.stillsEl, p.linkEl, p.infoEl].filter(Boolean),
   };
 }
 
@@ -1050,13 +1206,8 @@ function renderWork(work) {
 
   p.titleEl.textContent = work.name || (work.igUrl && work.video ? "Reel" : "");
   p.metaEl.textContent = [work.meta, work.year].filter(Boolean).join(" — ");
-  /* Client and the first credits, over the film (the full list is further down) */
-  /* The work's caption goes over the film, bottom left, like titles on a
-     print; without one, the client and first credits take its place */
-  p.captionEl.innerHTML = CINEMA ? captionLineHTML(work.caption) : "";
-  p.captionEl.hidden = !p.captionEl.innerHTML;
-  p.creditsEl.innerHTML = CINEMA ? overlayFactsHTML(work) : "";
-  p.creditsEl.hidden = !p.creditsEl.innerHTML;
+  /* The caption over the film: About, Services, Credits (see captionPanels) */
+  fillCaption(p.infoEl, work);
   /* Shape known from the catalogue: cropped or whole, before the film says */
   p.el.classList.toggle(
     "detail--cover",
@@ -1265,17 +1416,11 @@ function paragraphsHTML(text) {
     .join("");
 }
 
-/** The caption over the film reads as one block: its paragraphs run on. */
-function captionLineHTML(text) {
-  const line = String(text || "").replace(/\s+/g, " ").trim();
-  return line ? `<p>${escapeHtml(line)}</p>` : "";
-}
-
 /** Does the work have a page under its film (explanation, credits, photos)? */
 function hasStory(work) {
   return Boolean(
     work &&
-      (work.caption || work.client || work.year || work.credits || work.pieces?.length)
+      (work.caption || work.client || work.year || work.services || work.credits || work.pieces?.length)
   );
 }
 
@@ -1355,8 +1500,9 @@ function renderMore(work) {
   cueEl.querySelector(".detail__cue-count").textContent = "";
   cueEl.setAttribute("aria-label", "See the project");
 
-  /* (Proyecto) — the caption is already over the film, so here the credits */
-  const text = CINEMA ? "" : paragraphsHTML(work.caption);
+  /* (Proyecto) — the caption is already over the film, so here the credits;
+     the whole text too when the film's caption had to cut it short */
+  const text = CINEMA && !captionClipped ? "" : paragraphsHTML(work.caption);
   const facts = factsHTML(work);
   if (text || facts) {
     const about = document.createElement("section");
@@ -1868,8 +2014,7 @@ function buildDetail() {
     <div class="detail__media">
       <img class="detail__poster" alt="" />
       <div class="detail__player"></div>
-      <div class="detail__caption" hidden></div>
-      <dl class="detail__credits" hidden></dl>
+      <div class="detail__info" hidden></div>
     </div>
     <section class="detail__more" aria-label="The project" hidden></section>
     </div>
@@ -1912,12 +2057,29 @@ function buildDetail() {
       playFrom(Number(still.dataset.time));
       return;
     }
+    const capTab = e.target.closest("[data-cap-tab]");
+    if (capTab) {
+      openCaptionPanel(capTab.closest(".detail__info"), capTab.dataset.capTab);
+      return;
+    }
     if (e.target.closest("[data-detail-prev]")) step(-1);
     else if (e.target.closest("[data-detail-next]")) step(1);
     else if (e.target.closest("[data-detail-more]")) scrollToMore();
     else if (e.target.closest("[data-detail-close]")) closeDetail();
     /* The page scrolls over the backdrop: a click on its empty parts is a click outside */
     else if (e.target.matches(".detail__scroll")) closeDetail();
+  });
+
+  /* The caption's labels work as tabs: arrows move between them */
+  detailEl.addEventListener("keydown", (e) => {
+    const tab = e.target instanceof Element ? e.target.closest("[data-cap-tab]") : null;
+    if (!tab || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const tabs = [...tab.parentElement.querySelectorAll("[data-cap-tab]")];
+    const next = tabs[(tabs.indexOf(tab) + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    openCaptionPanel(tab.closest(".detail__info"), next.dataset.capTab);
+    next.focus();
   });
 
   /* Once the visitor is on their way down, the "more" cue has done its job */

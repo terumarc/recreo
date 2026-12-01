@@ -78,6 +78,7 @@ export type Work = {
   caption?: string;
   description?: string;
   credits?: string;
+  services?: string;
   img?: string;
   video?: string;
   vimeo?: string;
@@ -401,7 +402,7 @@ type EditorCtx = {
 };
 
 type Form = Record<
-  "name" | "id" | "channel" | "source" | "meta" | "year" | "client" | "sort" | "aspect" | "url" | "caption" | "credits" | "img" | "video" | "embed" | "images",
+  "name" | "id" | "channel" | "source" | "meta" | "year" | "client" | "sort" | "aspect" | "url" | "caption" | "credits" | "services" | "img" | "video" | "embed" | "images",
   string
 >;
 
@@ -419,6 +420,7 @@ function toForm(work: Work): Form {
     url: work.url || "",
     caption: work.caption || work.description || "",
     credits: work.credits || "",
+    services: work.services || "",
     img: work.img || "",
     video: work.video || "",
     embed: embedPageUrl(work) || "",
@@ -504,6 +506,7 @@ function WorkEditor({ work, isNew = false, ctx, bars }: { work: Work; isNew?: bo
       url: form.url.trim() || undefined,
       caption: form.caption.trim() || undefined,
       credits: form.credits.trim() || undefined,
+      services: form.services.trim() || undefined,
       img: form.img.trim() || undefined,
       video: form.video.trim() || undefined,
       /* Always sent, even empty: an empty box means "streams from nowhere" */
@@ -1055,6 +1058,15 @@ function WorkEditor({ work, isNew = false, ctx, bars }: { work: Work; isNew?: bo
               value={form.credits}
               placeholder="Dirección: Nombre Apellido"
               onChange={(e) => set("credits", e.target.value)}
+            />
+          </Field>
+          <Field label="Servicios — uno por línea (opcional)" htmlFor="w-services">
+            <Textarea
+              id="w-services"
+              rows={4}
+              value={form.services}
+              placeholder={"Dirección\nProducción\nPostproducción"}
+              onChange={(e) => set("services", e.target.value)}
             />
           </Field>
           <Field label="Enlace al proyecto en otro sitio (opcional)" htmlFor="w-url" wide>
