@@ -95,7 +95,23 @@ export type Contacto = {
   creado_en: string;
 };
 
-export type Linea = { concepto: string; descripcion: string; cantidad: number; precio: number };
+export type TipoLinea = "libre" | "profesional" | "material" | "localizacion" | "partida";
+
+/** A quote line: quantity × shooting days × rate, plus overtime. Lines saved
+    before chapters existed have no capitulo / dias and count as one day. */
+export type Linea = {
+  concepto: string;
+  descripcion: string;
+  cantidad: number;
+  precio: number;
+  capitulo?: string;
+  tipo?: TipoLinea;
+  ref_id?: string | null;
+  unidad?: string;
+  dias?: number;
+  horas_extra?: number;
+  precio_hora_extra?: number;
+};
 
 export type Presupuesto = {
   id?: string;
@@ -112,11 +128,95 @@ export type Presupuesto = {
   estado: string;
   lineas: Linea[];
   descuento: number;
+  fee?: number;
+  imprevistos?: number;
   iva: number;
   irpf: number;
+  version?: number;
+  version_de?: string | null;
+  jornadas?: number | null;
+  detalle_pdf?: "lineas" | "capitulos";
   notas: string | null;
   condiciones: string | null;
+  actualizado_en?: string;
 };
+
+export type Capitulo = { id: string; nombre: string };
+
+export type Proveedor = {
+  id: string;
+  nombre: string;
+  tipo: string;
+  web: string | null;
+  email: string | null;
+  telefono: string | null;
+  ciudad: string | null;
+  publica_tarifas: string | null;
+  notas: string | null;
+};
+export type Profesional = {
+  id: string;
+  nombre: string;
+  puesto: string | null;
+  departamento: string | null;
+  email: string | null;
+  telefono: string | null;
+  ciudad: string | null;
+  tarifa_jornada: number;
+  horas_jornada: number;
+  tarifa_hora_extra: number;
+  facturacion: string | null;
+  activo: boolean;
+  notas: string | null;
+};
+export type Material = {
+  id: string;
+  nombre: string;
+  categoria: string;
+  proveedor_id: string | null;
+  referencia: string | null;
+  tarifa_jornada: number;
+  fuente: string | null;
+  fecha_tarifa: string | null;
+  activo: boolean;
+  notas: string | null;
+};
+export type Localizacion = {
+  id: string;
+  nombre: string;
+  tipo: string | null;
+  ciudad: string | null;
+  direccion: string | null;
+  proveedor_id: string | null;
+  tarifa_jornada: number;
+  activo: boolean;
+  notas: string | null;
+};
+export type Partida = {
+  id: string;
+  nombre: string;
+  capitulo: string;
+  unidad: string;
+  tarifa: number;
+  activo: boolean;
+  notas: string | null;
+};
+export type Catalogo = {
+  profesionales: Profesional[];
+  material: Material[];
+  localizaciones: Localizacion[];
+  partidas: Partida[];
+  proveedores: Proveedor[];
+};
+
+let catalogoCache: Catalogo | null = null;
+export async function loadCatalogo(force = false): Promise<Catalogo> {
+  if (!catalogoCache || force) catalogoCache = await api<Catalogo>("/api/panel/catalogo");
+  return catalogoCache;
+}
+export function dropCatalogoCache() {
+  catalogoCache = null;
+}
 
 export type Estudio = Record<string, string>;
 
@@ -126,6 +226,11 @@ export type Meta = {
   tipos: string[];
   canales: string[];
   estadosPresupuesto: string[];
+  capitulos: Capitulo[];
+  departamentos: string[];
+  categoriasMaterial: string[];
+  tiposProveedor: string[];
+  facturacion: string[];
 };
 
 let metaCache: Meta | null = null;
@@ -187,16 +292,63 @@ export function wordCount(s?: string | null) {
   return (s || "").trim().split(/\s+/).filter(Boolean).length;
 }
 
-/** Totals of a quote — the same on screen and on paper */
+const n0 = (v: unknown, d = 0) => (v === undefined || v === null || (v as any) === "" ? d : Number(v) || 0);
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** One line's amount: quantity × days × rate + quantity × overtime hours × overtime rate */
+export function lineTotal(l: Partial<Linea>) {
+  const cant = n0(l.cantidad);
+  return r2(cant * n0(l.dias, 1) * n0(l.precio) + cant * n0(l.horas_extra) * n0(l.precio_hora_extra));
+}
+
+/** Totals of a quote — the same on screen and on paper.
+    costes → + imprevistos % → + fee de producción % (sobre costes e imprevistos)
+    → − descuento % → base imponible → + IVA − IRPF */
 export function quoteTotals(q: Partial<Presupuesto>) {
   const lineas = Array.isArray(q?.lineas) ? q.lineas : [];
-  const subtotal = lineas.reduce((s, l) => s + (Number(l.cantidad) || 0) * (Number(l.precio) || 0), 0);
-  const descuento = subtotal * ((Number(q?.descuento) || 0) / 100);
-  const base = subtotal - descuento;
-  const iva = base * ((Number(q?.iva) || 0) / 100);
-  const irpf = base * ((Number(q?.irpf) || 0) / 100);
-  const r = (n: number) => Math.round(n * 100) / 100;
-  return { subtotal: r(subtotal), descuento: r(descuento), base: r(base), iva: r(iva), irpf: r(irpf), total: r(base + iva - irpf) };
+  const porCapitulo: Record<string, number> = {};
+  let subtotal = 0;
+  for (const l of lineas) {
+    const t = lineTotal(l);
+    subtotal += t;
+    const k = l.capitulo || "";
+    porCapitulo[k] = r2((porCapitulo[k] || 0) + t);
+  }
+  /* every step rounded to the cent, so what the PDF prints adds up */
+  subtotal = r2(subtotal);
+  const imprevistos = r2(subtotal * (n0(q?.imprevistos) / 100));
+  const fee = r2((subtotal + imprevistos) * (n0(q?.fee) / 100));
+  const bruto = r2(subtotal + imprevistos + fee);
+  const descuento = r2(bruto * (n0(q?.descuento) / 100));
+  const base = r2(bruto - descuento);
+  const iva = r2(base * (n0(q?.iva) / 100));
+  const irpf = r2(base * (n0(q?.irpf) / 100));
+  return {
+    porCapitulo,
+    subtotal: r2(subtotal),
+    imprevistos: r2(imprevistos),
+    fee: r2(fee),
+    bruto: r2(bruto),
+    descuento: r2(descuento),
+    base: r2(base),
+    iva: r2(iva),
+    irpf: r2(irpf),
+    total: r2(base + iva - irpf),
+  };
+}
+
+/** "1.234,5" or "1,234.50" or "1234,50 €" → 1234.5 */
+export function parseNumber(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  let s = String(raw).replace(/[€\s]|EUR|\/?(d[ií]a|jornada|day)s?/gi, "").trim();
+  if (!s) return null;
+  const lastComma = s.lastIndexOf(",");
+  const lastDot = s.lastIndexOf(".");
+  if (lastComma === -1 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); // 1.250 = mil doscientos cincuenta
+  else if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(/,/g, "");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
 }
 
 export const ESTADO_TONE: Record<string, "hot" | "ok" | "off" | undefined> = {
