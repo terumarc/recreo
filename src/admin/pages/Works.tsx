@@ -248,7 +248,7 @@ export function WorksPage({ openId }: { openId?: string }) {
         />
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-8 2xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] 2xl:gap-12">
         {/* ---- the collection ---- */}
         <aside
           aria-label="Lista de trabajos"
@@ -924,7 +924,7 @@ function WorkEditor({ work, isNew = false, ctx, bars }: { work: Work; isNew?: bo
       }}
     >
       {/* ---- head: stays on screen while the form scrolls ---- */}
-      <div ref={headRef} className="sticky top-16 z-10 -mx-4 bg-background/90 px-4 pb-3 pt-2 backdrop-blur md:-mx-8 md:px-8 lg:mx-0 lg:px-0">
+      <div ref={headRef} className="sticky top-16 z-10 -mx-[var(--gutter)] bg-background/90 px-[var(--gutter)] pb-3 pt-2 backdrop-blur lg:mx-0 lg:px-0">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <p className="mb-1 hidden text-sm text-muted-foreground md:block">{isNew ? "Nuevo trabajo" : `/work/${slugify(String(work.id))}`}</p>
