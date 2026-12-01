@@ -13,11 +13,12 @@ import { TextsPage } from "@/pages/Texts";
 import { MessagesPage } from "@/pages/Messages";
 import { NetworkPage } from "@/pages/Network";
 import { CaptacionPage } from "@/pages/Captacion";
+import { WorksPage } from "@/pages/Works";
 import { TarifasPage } from "@/pages/Tarifas";
 
 /* The private panel (/admin): one shared password, then Trabajos (the works
-   CMS at /cms), Textos, Mensajes, Red, Captación, CRM and Presupuestos. Hash routes keep the place on
-   reload: #captacion[/cola[/id]] · #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
+   on the site — /cms now opens here), Textos, Mensajes, Red, Captación, CRM and Presupuestos. Hash routes keep the place on
+   reload: #trabajos[/id|/nuevo] · #captacion[/cola[/id]] · #crm[/id] · #presupuestos · #presupuestos/nuevo[/contacto] ·
    #presupuestos/<id> · #estudio · #tarifas[/tabla] · #textos · #mensajes · #red */
 
 function useHash() {
@@ -130,7 +131,7 @@ function Gate({ error, onSubmit }: { error: string; onSubmit: (pw: string) => Pr
 }
 
 const NAV = [
-  { href: "/cms", label: "Trabajos", key: "cms" },
+  { href: "#trabajos", label: "Trabajos", key: "trabajos" },
   { href: "#textos", label: "Textos", key: "textos" },
   { href: "#mensajes", label: "Mensajes", key: "mensajes" },
   { href: "#red", label: "Red", key: "red" },
@@ -146,7 +147,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const active = section === "estudio" ? "presupuestos" : section;
 
   let page: React.ReactNode;
-  if (section === "textos") page = <TextsPage />;
+  if (section === "trabajos") page = <WorksPage openId={a ? decodeURIComponent(a) : undefined} />;
+  else if (section === "textos") page = <TextsPage />;
   else if (section === "mensajes") page = <MessagesPage />;
   else if (section === "red") page = <NetworkPage />;
   else if (section === "presupuestos" && a === "nuevo") page = <QuoteEditorPage key={`nuevo-${b || ""}`} contactoId={b} />;

@@ -1,10 +1,10 @@
 # Editing Recreo content
 
-Private panel: [`/admin`](http://localhost:5173/admin) — same password as the CMS. **Textos** (general copy of the site: `src/data/site-texts.js` lists every piece, `index.html` marks it with `data-text…`, `src/site-texts-apply.js` applies the saved values), **CRM** and **Presupuestos** (quotes with PDF). Built with React + Tailwind + shadcn/ui in `src/admin/` (Tailwind only applies there). API: `server/routes/panel.js`.
+Private panel: [`/admin`](http://localhost:5173/admin) — one password for everything. **Trabajos** (the works CMS, `#trabajos`), **Textos** (general copy of the site: `src/data/site-texts.js` lists every piece, `index.html` marks it with `data-text…`, `src/site-texts-apply.js` applies the saved values), **CRM** and **Presupuestos** (quotes with PDF). Built with React + Tailwind + shadcn/ui in `src/admin/` (Tailwind only applies there). API: `server/routes/panel.js`.
 
 Two ways to manage works:
 
-1. **Visual CMS (Framer-like)** → open [`/cms`](http://localhost:5173/cms) while `npm run dev` is running. It opens without a password.
+1. **Visual CMS** → open [`/admin#trabajos`](http://localhost:5173/admin#trabajos) while `npm run dev` is running (the old `/cms` address redirects there).
 2. **Cursor / files** → edit the tables below directly (seed source + site fallback if API is down).
 
 ## Visual CMS
@@ -12,8 +12,8 @@ Two ways to manage works:
 | What | Where |
 |---|---|
 | Unlock | Nothing to type: the CMS is open. To put a password back, set `ADMIN_OPEN=false` and an `ADMIN_TOKEN` on the API host (and in `.env` locally) |
-| Collection + editor | `cms.html` + `src/cms/` |
-| Layout | Works on the left; on the right the work in the editor, in the order of its page on the site: **Title**, **Film**, **Text**, **Materials**, **Settings**. Name, live / draft switch and **Save** stay on screen. The look is the site's own (`src/cms/cms.css`) |
+| Collection + editor | `src/admin/pages/Works.tsx` (+ `src/admin/lib/upload.ts` for uploads). `cms.html` only redirects `/cms` to `/admin#trabajos` |
+| Layout | Works on the left; on the right the work in the editor, in the order of its page on the site: **Título**, **Película**, **Texto**, **Materiales**, **Ajustes**. Name, live / draft switch and **Guardar** stay on screen. On phones the list and the editor are two screens. shadcn/ui, in the panel's look (`src/admin/index.css`) |
 | Persisted data | `server/data/works.json` |
 | Uploaded media | `server/uploads/` → served at `/uploads/…` |
 
@@ -71,9 +71,9 @@ Covers of the original 15 film works live in `public/works/<id>/poster.jpg` (cop
 | **Home corner copy** | `index.html` — `.corners__*` |
 | **Brand colors** | `src/brand-colors.js` |
 | **Styles** | `src/style.css` |
-| **CMS UI** | `cms.html`, `src/cms/main.js`, `src/cms/cms.css` |
+| **CMS UI** | `src/admin/pages/Works.tsx`, `src/admin/lib/upload.ts` |
 
-Re-seed CMS from static files: CMS “Re-seed” button, or `npm run seed:force`.
+Re-seed CMS from static files: “Restablecer catálogo…” under the list of works, or `npm run seed:force`.
 
 ## Contact forms
 
