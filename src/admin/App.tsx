@@ -156,7 +156,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-4 bg-background/80 px-4 backdrop-blur md:gap-6 md:px-8">
+      <header className="sticky top-0 z-20 flex h-16 items-center gap-4 bg-background/80 px-[var(--gutter)] backdrop-blur md:gap-6">
         <a href="#captacion" className="hidden text-lg font-bold tracking-tight sm:inline">
           Recreo®
         </a>
@@ -187,7 +187,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 md:px-8 md:pt-12">{page}</main>
+      <main className="w-full px-[var(--gutter)] pb-24 pt-8 md:pt-12">{page}</main>
     </div>
   );
 }
