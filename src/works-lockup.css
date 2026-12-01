@@ -224,6 +224,15 @@ body.has-cursor .works-card__hit {
   color: rgba(255, 255, 255, 0.72);
 }
 
+/* The work's line in brackets, as over the film: [CAMPAIGN] */
+.works__caption-meta:not(:empty)::before {
+  content: "[";
+}
+
+.works__caption-meta:not(:empty)::after {
+  content: "]";
+}
+
 /* ---- Small screens: the wheel takes the whole view, the words sit over it ---- */
 @media (max-width: 799px) {
   .lockup.works-lockup {

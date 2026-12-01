@@ -161,6 +161,12 @@ export function parseWorkBody(input, { requireId = false } = {}) {
       raw.credits != null && String(raw.credits).trim()
         ? String(raw.credits).slice(0, 4000)
         : undefined,
+    /* Optional, one service per line ("Direction", "Postproduction"…): the
+       [Services] text of the caption over the film */
+    services:
+      raw.services != null && String(raw.services).trim()
+        ? String(raw.services).slice(0, 1000)
+        : undefined,
     sort,
     published: raw.published === false || raw.published === "false" ? false : true,
   };
