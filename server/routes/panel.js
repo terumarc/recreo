@@ -6,6 +6,8 @@ import { SITE_FILE, RESEND_API_KEY, CONTACT_TO, NETWORK_DIR } from "../config.js
 import { loadContactsDb } from "../lib/db.js";
 import { readRecords, writeRecord, deleteRecord } from "../lib/store.js";
 import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
+import { MAX_ARCHIVO, TIPOS_ARCHIVO, borrarArchivo, guardarArchivo, leerArchivo } from "../lib/archivos-gastos.js";
+import { IA_ACTIVA, leerFactura } from "../lib/ia-facturas.js";
 
 /**
  * The private panel's own routes (/api/panel/*), behind the same password
@@ -21,6 +23,11 @@ import { SITE_TEXTS, SITE_TEXT_MAX } from "../../src/data/site-texts.js";
  *                 locations, other items (recreo.partidas) and suppliers /
  *                 rental houses (recreo.proveedores). Personal data stays in
  *                 Supabase and only travels to the panel.
+ *   gastos        invoices and receipts (recreo.gastos): upload the file, Claude
+ *                 reads supplier, date, base, VAT, IRPF and total (when
+ *                 ANTHROPIC_API_KEY is set), a person checks it; linked to a
+ *                 quote and chapter (actual vs estimate) or general, and
+ *                 exported for the accountant
  *   estudio       studio details printed on every quote (recreo.ajustes)
  *   textos        general copy of the public site (data/site.json)
  *   mensajes      what people sent from the Contact postcard (contacts.json),
@@ -87,6 +94,23 @@ export const CATEGORIAS_MATERIAL = [
 export const TIPOS_PROVEEDOR = ["Rental", "Localizaciones", "Casting", "Postproducción", "Transporte", "Catering", "Otro"];
 export const FACTURACION = ["Autónomo", "Sociedad", "Nómina", "Otro"];
 export const TIPOS_LINEA = ["libre", "profesional", "material", "localizacion", "partida"];
+/* Accounting categories of the expenses, with the usual account of the Spanish
+   chart of accounts (PGC) as a hint for the accountant */
+export const CATEGORIAS_GASTO = [
+  { id: "Alquiler de material", cuenta: "621" },
+  { id: "Localizaciones", cuenta: "621" },
+  { id: "Servicios profesionales", cuenta: "623" },
+  { id: "Transporte y mensajería", cuenta: "624" },
+  { id: "Seguros", cuenta: "625" },
+  { id: "Publicidad", cuenta: "627" },
+  { id: "Suministros", cuenta: "628" },
+  { id: "Dietas y comidas", cuenta: "629" },
+  { id: "Viajes y alojamiento", cuenta: "629" },
+  { id: "Software y suscripciones", cuenta: "629" },
+  { id: "Material y compras", cuenta: "602" },
+  { id: "Otros", cuenta: "629" },
+];
+const CATEGORIA_IDS = CATEGORIAS_GASTO.map((c) => c.id);
 
 class BadRequest extends Error {
   constructor(message) {
@@ -238,6 +262,12 @@ function presupuestoFromBody(body) {
           ? null
           : num(body.jornadas, { min: 0, max: 365, int: true, field: "Jornadas de rodaje" }),
     detalle_pdf: oneOf(body.detalle_pdf, ["lineas", "capitulos"], "Detalle del PDF"),
+    presupuesto_cliente:
+      body.presupuesto_cliente === undefined
+        ? undefined
+        : body.presupuesto_cliente === null || body.presupuesto_cliente === ""
+          ? null
+          : num(body.presupuesto_cliente, { min: 0, max: 1e9, field: "Presupuesto del cliente" }),
     iva: num(body.iva, { min: 0, max: 100, field: "IVA" }),
     irpf: num(body.irpf, { min: 0, max: 100, field: "IRPF" }),
     notas: str(body.notas, { max: 8000, field: "Notas" }),
@@ -403,6 +433,8 @@ panelRoutes.get("/estado", (c) =>
     categoriasMaterial: CATEGORIAS_MATERIAL,
     tiposProveedor: TIPOS_PROVEEDOR,
     facturacion: FACTURACION,
+    categoriasGasto: CATEGORIAS_GASTO,
+    ia: IA_ACTIVA(),
   })
 );
 
@@ -476,7 +508,7 @@ panelRoutes.delete("/contactos/:id", async (c) => {
 
 /* Quotes */
 const PRESUPUESTO_LIST =
-  "id,numero,titulo,estado,fecha,validez_dias,cliente_nombre,cliente_empresa,contacto_id,lineas,descuento,fee,imprevistos,iva,irpf,version,version_de,actualizado_en";
+  "id,numero,titulo,estado,fecha,validez_dias,cliente_nombre,cliente_empresa,contacto_id,lineas,descuento,fee,imprevistos,iva,irpf,version,version_de,presupuesto_cliente,actualizado_en";
 
 panelRoutes.get("/presupuestos", async (c) => {
   const rows = await db(`presupuestos?select=${PRESUPUESTO_LIST}&order=fecha.desc,numero.desc&limit=2000`);
@@ -614,6 +646,197 @@ panelRoutes.delete("/catalogo/:tabla/:id", async (c) => {
   const id = c.req.param("id");
   if (!isUuid(id)) throw new BadRequest("Registro no válido");
   await db(`${tabla}?id=eq.${id}`, { method: "DELETE" });
+  return c.json({ ok: true });
+});
+
+/* ---------- Gastos: invoices and receipts ---------- */
+
+const signedMoney = (field) => (v) =>
+  v === undefined ? undefined : v === null || v === "" ? null : num(v, { min: -1e8, max: 1e8, field });
+const pct = (field) => (v) => (v === undefined ? undefined : v === null || v === "" ? null : num(v, { min: 0, max: 100, field }));
+
+function gastoFromBody(body) {
+  const capitulo = body.capitulo === undefined ? undefined : body.capitulo ? String(body.capitulo) : null;
+  if (capitulo && !CAPITULO_IDS.includes(capitulo)) throw new BadRequest("Capítulo no válido");
+  return clean({
+    fecha: date(body.fecha, "Fecha"),
+    proveedor: str(body.proveedor, { max: 300, field: "Proveedor" }),
+    proveedor_nif: str(body.proveedor_nif, { max: 40, field: "NIF del proveedor" }),
+    numero_factura: str(body.numero_factura, { max: 120, field: "Nº de factura" }),
+    concepto: str(body.concepto, { max: 1000, field: "Concepto" }),
+    tipo_doc: body.tipo_doc === undefined ? undefined : oneOf(body.tipo_doc, ["Factura", "Ticket", "Otro"], "Tipo") || "Factura",
+    categoria: oneOf(body.categoria, CATEGORIA_IDS, "Categoría"),
+    base: signedMoney("Base imponible")(body.base),
+    iva_pct: pct("IVA %")(body.iva_pct),
+    iva: signedMoney("IVA")(body.iva),
+    irpf_pct: pct("IRPF %")(body.irpf_pct),
+    irpf: signedMoney("IRPF")(body.irpf),
+    total: signedMoney("Total")(body.total),
+    moneda: body.moneda === undefined ? undefined : (str(body.moneda, { max: 3, field: "Moneda" }) || "EUR").toUpperCase(),
+    estado_pago: body.estado_pago === undefined ? undefined : oneOf(body.estado_pago, ["Pendiente", "Pagado"], "Pago") || "Pendiente",
+    fecha_pago: date(body.fecha_pago, "Fecha de pago"),
+    presupuesto_id:
+      body.presupuesto_id === undefined
+        ? undefined
+        : body.presupuesto_id === null || body.presupuesto_id === ""
+          ? null
+          : isUuid(body.presupuesto_id)
+            ? body.presupuesto_id
+            : (() => {
+                throw new BadRequest("Presupuesto no válido");
+              })(),
+    capitulo,
+    revisado: body.revisado === undefined ? undefined : Boolean(body.revisado),
+    notas: str(body.notas, { max: 4000, field: "Notas" }),
+    enviado_gestoria_en: moment(body.enviado_gestoria_en, "Enviado a gestoría"),
+  });
+}
+
+/* What Claude read, turned into columns (nothing it did not see) */
+function gastoFromIa(ia) {
+  const n = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+  const d = typeof ia.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ia.fecha) ? ia.fecha : null;
+  return {
+    tipo_doc: ["Factura", "Ticket", "Otro"].includes(ia.tipo_doc) ? ia.tipo_doc : "Factura",
+    proveedor: ia.proveedor ? String(ia.proveedor).slice(0, 300) : null,
+    proveedor_nif: ia.proveedor_nif ? String(ia.proveedor_nif).slice(0, 40) : null,
+    numero_factura: ia.numero_factura ? String(ia.numero_factura).slice(0, 120) : null,
+    fecha: d,
+    concepto: ia.concepto ? String(ia.concepto).slice(0, 1000) : null,
+    base: n(ia.base),
+    iva_pct: n(ia.iva_pct),
+    iva: n(ia.iva),
+    irpf_pct: n(ia.irpf_pct),
+    irpf: n(ia.irpf),
+    total: n(ia.total),
+    moneda: typeof ia.moneda === "string" && /^[A-Za-z]{3}$/.test(ia.moneda) ? ia.moneda.toUpperCase() : "EUR",
+    categoria: CATEGORIA_IDS.includes(ia.categoria) ? ia.categoria : null,
+  };
+}
+
+async function leerConIa(buffer, contentType) {
+  if (!IA_ACTIVA()) return { ia: null, iaError: null };
+  try {
+    const ia = await leerFactura(buffer, contentType, { categorias: CATEGORIA_IDS, capitulos: CAPITULOS });
+    return { ia, iaError: null };
+  } catch (err) {
+    console.error("[gastos] IA", err?.status || "", err?.message);
+    return { ia: null, iaError: "La IA no ha podido leer el documento; rellénalo a mano." };
+  }
+}
+
+panelRoutes.get("/gastos", async (c) => {
+  const q = new URLSearchParams({ select: "*", order: "fecha.desc.nullsfirst,creado_en.desc", limit: "5000" });
+  const desde = date(c.req.query("desde") || undefined, "Desde");
+  const hasta = date(c.req.query("hasta") || undefined, "Hasta");
+  const presupuesto = c.req.query("presupuesto_id");
+  let path = `gastos?${q.toString()}`;
+  if (desde) path += `&fecha=gte.${desde}`;
+  if (hasta) path += `&fecha=lte.${hasta}`;
+  if (presupuesto) {
+    if (!isUuid(presupuesto)) throw new BadRequest("Presupuesto no válido");
+    path += `&presupuesto_id=eq.${presupuesto}`;
+  }
+  return c.json({ ok: true, gastos: await db(path), ia: IA_ACTIVA() });
+});
+
+/* Upload a file (base64 in JSON — small enough for a serverless function:
+   the panel shrinks photos first), read it with Claude and create the expense */
+panelRoutes.post("/gastos/subir", async (c) => {
+  const body = await c.req.json();
+  const tipo = String(body?.tipo || "");
+  if (!TIPOS_ARCHIVO[tipo]) throw new BadRequest("Solo PDF, JPG, PNG o WebP");
+  const raw = String(body?.data || "").replace(/^data:[^,]*,/, "");
+  const buffer = Buffer.from(raw, "base64");
+  if (!buffer.length) throw new BadRequest("El archivo está vacío");
+  if (buffer.length > MAX_ARCHIVO) throw new BadRequest("El archivo pasa de 3 MB: comprímelo o haz una foto más pequeña");
+  const extra = gastoFromBody({ presupuesto_id: body.presupuesto_id, capitulo: body.capitulo });
+  const archivo_path = await guardarArchivo(buffer, tipo);
+  const { ia, iaError } = await leerConIa(buffer, tipo);
+  const fromIa = ia ? gastoFromIa(ia) : {};
+  if (!extra.capitulo && ia?.capitulo && extra.presupuesto_id && CAPITULO_IDS.includes(ia.capitulo)) extra.capitulo = ia.capitulo;
+  const [row] = await db("gastos", {
+    method: "POST",
+    body: {
+      ...fromIa,
+      ...extra,
+      archivo_path,
+      archivo_nombre: str(body.nombre, { max: 300, field: "Nombre del archivo" }),
+      archivo_tipo: tipo,
+      ia: ia || null,
+      revisado: false,
+    },
+    prefer: "return=representation",
+  });
+  return c.json({ ok: true, gasto: row, iaError, ia: IA_ACTIVA() }, 201);
+});
+
+panelRoutes.post("/gastos", async (c) => {
+  const body = gastoFromBody(await c.req.json());
+  const [row] = await db("gastos", { method: "POST", body, prefer: "return=representation" });
+  return c.json({ ok: true, gasto: row }, 201);
+});
+
+panelRoutes.post("/gastos/marcar-enviados", async (c) => {
+  const { ids, enviado = true } = await c.req.json();
+  if (!Array.isArray(ids) || !ids.length || ids.length > 2000 || !ids.every(isUuid)) throw new BadRequest("Gastos no válidos");
+  const rows = await db(`gastos?id=in.(${ids.join(",")})`, {
+    method: "PATCH",
+    body: { enviado_gestoria_en: enviado ? new Date().toISOString() : null },
+    prefer: "return=representation",
+  });
+  return c.json({ ok: true, gastos: rows });
+});
+
+panelRoutes.post("/gastos/:id/leer", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Gasto no válido");
+  if (!IA_ACTIVA()) throw new BadRequest("La lectura con IA no está activada: falta ANTHROPIC_API_KEY en el servidor");
+  const [g] = (await db(`gastos?select=*&id=eq.${id}`)) || [];
+  if (!g) return c.json({ ok: false, error: "No existe ese gasto" }, 404);
+  const buffer = g.archivo_path ? await leerArchivo(g.archivo_path) : null;
+  if (!buffer) throw new BadRequest("Este gasto no tiene archivo");
+  const { ia, iaError } = await leerConIa(buffer, g.archivo_tipo);
+  if (!ia) throw new BadRequest(iaError || "No se ha podido leer");
+  const rows = await db(`gastos?id=eq.${id}`, {
+    method: "PATCH",
+    body: { ...gastoFromIa(ia), ia, revisado: false },
+    prefer: "return=representation",
+  });
+  return c.json({ ok: true, gasto: rows[0] });
+});
+
+panelRoutes.get("/gastos/:id/archivo", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Gasto no válido");
+  const [g] = (await db(`gastos?select=archivo_path,archivo_tipo,archivo_nombre&id=eq.${id}`)) || [];
+  const buffer = g?.archivo_path ? await leerArchivo(g.archivo_path) : null;
+  if (!buffer) return c.json({ ok: false, error: "No hay archivo" }, 404);
+  return new Response(buffer, {
+    headers: {
+      "Content-Type": g.archivo_tipo || "application/octet-stream",
+      "Cache-Control": "private, no-store",
+      "Content-Disposition": `inline; filename="${encodeURIComponent(g.archivo_nombre || "factura")}"`,
+    },
+  });
+});
+
+panelRoutes.patch("/gastos/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Gasto no válido");
+  const body = gastoFromBody(await c.req.json());
+  if (!Object.keys(body).length) throw new BadRequest("Nada que guardar");
+  const rows = await db(`gastos?id=eq.${id}`, { method: "PATCH", body, prefer: "return=representation" });
+  if (!rows?.length) return c.json({ ok: false, error: "No existe ese gasto" }, 404);
+  return c.json({ ok: true, gasto: rows[0] });
+});
+
+panelRoutes.delete("/gastos/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isUuid(id)) throw new BadRequest("Gasto no válido");
+  const [g] = (await db(`gastos?select=archivo_path&id=eq.${id}`)) || [];
+  await db(`gastos?id=eq.${id}`, { method: "DELETE" });
+  if (g?.archivo_path) await borrarArchivo(g.archivo_path);
   return c.json({ ok: true });
 });
 

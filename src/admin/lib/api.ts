@@ -136,12 +136,60 @@ export type Presupuesto = {
   version_de?: string | null;
   jornadas?: number | null;
   detalle_pdf?: "lineas" | "capitulos";
+  presupuesto_cliente?: number | null;
   notas: string | null;
   condiciones: string | null;
   actualizado_en?: string;
 };
 
 export type Capitulo = { id: string; nombre: string };
+
+/** An invoice or receipt (Gastos). Amounts as read from the document. */
+export type Gasto = {
+  id: string;
+  fecha: string | null;
+  proveedor: string | null;
+  proveedor_nif: string | null;
+  numero_factura: string | null;
+  concepto: string | null;
+  tipo_doc: "Factura" | "Ticket" | "Otro";
+  categoria: string | null;
+  base: number | null;
+  iva_pct: number | null;
+  iva: number | null;
+  irpf_pct: number | null;
+  irpf: number | null;
+  total: number | null;
+  moneda: string;
+  estado_pago: "Pendiente" | "Pagado";
+  fecha_pago: string | null;
+  presupuesto_id: string | null;
+  capitulo: string | null;
+  archivo_path: string | null;
+  archivo_nombre: string | null;
+  archivo_tipo: string | null;
+  revisado: boolean;
+  ia: Record<string, any> | null;
+  notas: string | null;
+  enviado_gestoria_en: string | null;
+  creado_en: string;
+};
+
+/** What an expense costs without VAT (what counts against the estimate) */
+export function gastoSinIva(g: Partial<Gasto>) {
+  if (g.base !== null && g.base !== undefined && g.base !== ("" as any)) return Number(g.base) || 0;
+  const total = Number(g.total) || 0;
+  const iva = Number(g.iva) || 0;
+  const irpf = Number(g.irpf) || 0;
+  return Math.round((total - iva + irpf) * 100) / 100;
+}
+
+/** The file of an expense, fetched with the panel's password, as a local URL */
+export async function gastoArchivo(id: string): Promise<Blob> {
+  const res = await fetch(`/api/panel/gastos/${id}/archivo`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new ApiError(res.status, res.status === 404 ? "No hay archivo" : `Error ${res.status}`);
+  return res.blob();
+}
 
 export type Proveedor = {
   id: string;
@@ -231,6 +279,8 @@ export type Meta = {
   categoriasMaterial: string[];
   tiposProveedor: string[];
   facturacion: string[];
+  categoriasGasto: { id: string; cuenta: string }[];
+  ia: boolean;
 };
 
 let metaCache: Meta | null = null;

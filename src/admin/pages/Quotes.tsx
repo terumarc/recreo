@@ -27,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ChoiceSelect, Empty, Field, FormGrid, PageHeader, Section, StatusBadge, useLeaveGuard } from "@/components/common";
 import { DbMissing, LoadingPage } from "@/pages/Crm";
 import { cn } from "@/lib/utils";
+import { GastosProyecto } from "@/pages/Gastos";
 import {
   api,
   addDays,
@@ -42,6 +43,7 @@ import {
   type Contacto,
   type Estudio,
   type Linea,
+  type Meta,
   type Presupuesto,
 } from "@/lib/api";
 
@@ -225,6 +227,8 @@ export function QuoteEditorPage({ id, contactoId }: { id?: string; contactoId?: 
   const [estudio, setEstudio] = React.useState<Estudio>({});
   const [estados, setEstados] = React.useState<string[]>([]);
   const [picker, setPicker] = React.useState<string | null>(null);
+  const [meta, setMeta] = React.useState<Meta | null>(null);
+  const [vista, setVista] = React.useState<"presupuesto" | "gastos">(() => (location.hash.endsWith("/gastos") ? "gastos" : "presupuesto"));
   const [error, setError] = React.useState("");
   const [noDb, setNoDb] = React.useState(false);
   const [dirty, setDirty] = React.useState(false);
@@ -239,6 +243,7 @@ export function QuoteEditorPage({ id, contactoId }: { id?: string; contactoId?: 
         if (!m.db) return setNoDb(true);
         setEstados(m.estadosPresupuesto);
         setCapitulos(m.capitulos);
+        setMeta(m);
         const [{ contactos: cs }, est, cat, { presupuestos: all }] = await Promise.all([
           api<{ contactos: Contacto[] }>("/api/panel/contactos"),
           loadEstudio(),
@@ -511,7 +516,20 @@ export function QuoteEditorPage({ id, contactoId }: { id?: string; contactoId?: 
         </div>
       ) : null}
 
-      <div className="grid items-start gap-x-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <Tabs value={vista} onValueChange={(v) => setVista(v as any)} className="mb-2">
+        <TabsList>
+          <TabsTrigger value="presupuesto">Presupuesto</TabsTrigger>
+          <TabsTrigger value="gastos">Gastos reales</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {vista === "gastos" && meta ? (
+        <div className="border-t pt-6">
+          <GastosProyecto q={q} capitulos={capitulos} meta={meta} />
+        </div>
+      ) : null}
+
+      <div className={cn("grid items-start gap-x-10 xl:grid-cols-[minmax(0,1fr)_24rem]", vista === "gastos" && "hidden")}>
         <div className="min-w-0">
           <Section title="Proyecto">
             <FormGrid className="lg:grid-cols-4">
@@ -659,6 +677,12 @@ export function QuoteEditorPage({ id, contactoId }: { id?: string; contactoId?: 
                 <span className="text-3xl font-bold tabular-nums tracking-display">{money(t.total)}</span>
               </div>
               <Separator />
+              <ClientBudget
+                value={q.presupuesto_cliente ?? null}
+                base={t.base}
+                onChange={(v) => update({ presupuesto_cliente: v })}
+              />
+              <Separator />
               <div className="grid gap-2">
                 <p className="text-xs text-muted-foreground">En el PDF</p>
                 <ToggleGroup
@@ -709,6 +733,45 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
     <div className="flex justify-between gap-6">
       <span className={cn("min-w-0 truncate", strong ? "font-medium" : "text-muted-foreground")}>{label}</span>
       <span className={cn("tabular-nums", strong && "font-medium")}>{value}</span>
+    </div>
+  );
+}
+
+/* What the client said they can spend, against this quote's base (as the
+   reference tool does: margin left, or how far over) */
+function ClientBudget({ value, base, onChange }: { value: number | null; base: number; onChange: (v: number | null) => void }) {
+  const diff = value ? value - base : 0;
+  const used = value ? Math.min(100, (base / value) * 100) : 0;
+  return (
+    <div className="grid gap-2 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="q-presupuesto_cliente" className="text-muted-foreground">
+          Presupuesto del cliente
+        </label>
+        <Input
+          id="q-presupuesto_cliente"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="any"
+          placeholder="—"
+          value={value === null || value === undefined ? "" : String(value)}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+          className="h-8 w-[8.5rem] text-right tabular-nums"
+        />
+      </div>
+      {value ? (
+        <>
+          <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div className={cn("h-full rounded-full", diff < 0 ? "bg-destructive" : "bg-success")} style={{ width: `${used}%` }} />
+          </div>
+          <p className={cn("text-xs", diff < 0 ? "text-destructive" : "text-muted-foreground")}>
+            {diff < 0 ? `Te pasas ${money(-diff)} de lo que quiere gastar` : `Quedan ${money(diff)} hasta su presupuesto`} (base sin IVA)
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-muted-foreground/80">Lo que el cliente dice que puede gastar, para ver el margen</p>
+      )}
     </div>
   );
 }
