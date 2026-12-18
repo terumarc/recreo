@@ -42,6 +42,11 @@ const SEED_ADDITIONS = [
     id: "2026-11-19-photos-evra-issey-miyake",
     fill: { pieces: ["evra-quietly-active", "issey-miyake-black-salt"] },
   },
+  {
+    /* Dec 2026: the "Mentira" music video (Samuel SLZR ft. Israel B), streamed from YouTube */
+    id: "2026-12-18-add-samuel-slzr-mentira",
+    add: ["samuel-slzr-mentira"],
+  },
 ];
 
 export async function applySeedAdditions() {
