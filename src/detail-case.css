@@ -1530,6 +1530,27 @@ body .detail--cinema .detail__title {
   grid-column: 1 / -1;
 }
 
+/* A long list of credits: wider, in three columns, each line whole (a long
+   value wraps under itself instead of being cut) */
+.cap__panel.cap__panel--cols {
+  grid-column: 5 / -1;
+}
+
+.cap__panel--cols .cap__rows {
+  columns: 3;
+  column-gap: var(--ov-gap);
+}
+
+.cap__panel--cols .cap__line {
+  break-inside: avoid;
+}
+
+.cap__panel--cols .cap__rows dt,
+.cap__panel--cols .cap__rows dd {
+  white-space: normal;
+  overflow: visible;
+}
+
 /* -- Line by line: each line in its own mask -- */
 .cap__line {
   display: block;
@@ -1596,6 +1617,10 @@ body .detail--cinema .detail__title {
      the rest of the credits are in the page under the film */
   .cap__rows .cap__line:nth-child(n + 6) {
     display: none;
+  }
+
+  .cap__panel--cols .cap__rows {
+    columns: auto;
   }
 }
 
