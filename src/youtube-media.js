@@ -154,6 +154,8 @@ export function createYouTubeMedia(ref, { title = "", nativeControls = false } =
     if (state.destroyed) return;
     const code = event?.data;
     if (code === PLAYING) {
+      /* the captions come with the first frames: switched off again here */
+      hideCaptions();
       const wasPaused = state.paused;
       state.paused = false;
       settlePlay(true);
@@ -175,6 +177,7 @@ export function createYouTubeMedia(ref, { title = "", nativeControls = false } =
   }
 
   function hideCaptions() {
+    call("setOption", ["captions", "track", {}]);
     call("unloadModule", ["captions"]);
     call("unloadModule", ["cc"]);
   }

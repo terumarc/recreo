@@ -1545,6 +1545,7 @@ body .detail--cinema .detail__title {
   break-inside: avoid;
 }
 
+.cap__panel--cols .cap__rows dt,
 .cap__panel--cols .cap__rows dd {
   white-space: normal;
   overflow: visible;
