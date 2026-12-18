@@ -174,6 +174,11 @@ export function createYouTubeMedia(ref, { title = "", nativeControls = false } =
     }
   }
 
+  function hideCaptions() {
+    call("unloadModule", ["captions"]);
+    call("unloadModule", ["cc"]);
+  }
+
   function onReady() {
     if (state.ready || state.destroyed) return;
     state.ready = true;
@@ -183,6 +188,7 @@ export function createYouTubeMedia(ref, { title = "", nativeControls = false } =
       frame.title = title || "YouTube";
       frame.style.cssText = "display:block;width:100%;height:100%;border:0";
     }
+    hideCaptions();
     pollTimer = window.setInterval(poll, POLL_MS);
     poll();
     emit("loadeddata");
@@ -209,11 +215,16 @@ export function createYouTubeMedia(ref, { title = "", nativeControls = false } =
             rel: 0,
             modestbranding: 1,
             iv_load_policy: 3,
+            /* no subtitles, even when the uploader turned them on by default */
+            cc_load_policy: 0,
             origin: window.location.origin,
           },
           events: {
             onReady,
             onStateChange,
+            /* YouTube loads its captions module on its own (and again later):
+               unloading it each time keeps subtitles off */
+            onApiChange: hideCaptions,
             /* 2 bad id · 5 cannot play here · 100 removed/private · 101/150 embedding not allowed */
             onError: fail,
           },

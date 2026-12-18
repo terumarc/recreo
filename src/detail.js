@@ -1003,7 +1003,8 @@ function captionPanels(work) {
       if (cut > 0) credits.push([line.slice(0, cut).trim(), line.slice(cut + 1).trim()]);
       else credits.push(["", line]);
     });
-  if (credits.length) panels.push({ key: "credits", label: "Credits", rows: credits.slice(0, CAPTION_ROWS) });
+  /* All of them: a long list is set in columns (see captionHTML) */
+  if (credits.length) panels.push({ key: "credits", label: "Credits", rows: credits });
   return panels;
 }
 
@@ -1021,7 +1022,9 @@ function captionHTML(panels) {
                 }<dd>${escapeHtml(value)}</dd></div></div>`
             )
             .join("")}</dl>`;
-      return `<div class="cap__panel" data-cap="${panel.key}" id="cap-${panel.key}" role="tabpanel" aria-labelledby="cap-tab-${panel.key}">${inner}</div>`;
+      /* More lines than one column holds: the list runs on in columns */
+      const cols = panel.rows && panel.rows.length > CAPTION_ROWS ? " cap__panel--cols" : "";
+      return `<div class="cap__panel${cols}" data-cap="${panel.key}" id="cap-${panel.key}" role="tabpanel" aria-labelledby="cap-tab-${panel.key}">${inner}</div>`;
     })
     .join("");
   const tabs = panels
